@@ -6,7 +6,7 @@ An offline-first music player for **Android, Linux and Windows**.
 Paste a YouTube or YouTube Music link, download the audio with full metadata, and play it anywhere, with no account and no internet needed after the download.
 Devices sync their libraries with each other over Wi-Fi.
 
-> Status: early development. See [PLAN.md](PLAN.md) for the roadmap.
+> Status: early development.
 
 ## Features (planned)
 
