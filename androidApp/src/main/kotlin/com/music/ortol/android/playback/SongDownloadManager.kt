@@ -23,7 +23,10 @@ import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.innertubex.extraction.StreamResolveException
 import com.metrolist.innertubex.sabr.SabrProtocolException
 import com.music.ortol.shared.db.MusicDatabase
+import com.music.ortol.shared.db.entities.toSongItem
 import com.music.ortol.shared.model.SongItem
+import com.music.ortol.shared.repository.DownloadLyricsEnricher
+import com.music.ortol.shared.repository.LyricsRepository
 import com.music.ortol.shared.playback.IncompleteAudioDownloadException
 import com.music.ortol.shared.playback.findPlaybackHttpStatusCode
 import com.music.ortol.shared.settings.Settings
@@ -54,6 +57,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.koin.mp.KoinPlatform
 import timber.log.Timber
 import java.net.SocketException
 import java.net.SocketTimeoutException
@@ -79,6 +83,31 @@ class SongDownloadManager(
         }
 
     private val queueRestored = workerScope.async { requestState.value = restoreQueue() }
+
+    // Separate from the queue worker so lyric lookups never hold up audio downloads.
+    private val lyricsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lyricsEnricher =
+        DownloadLyricsEnricher(
+            scope = lyricsScope,
+            cachedIds = { ids -> database.dao().cachedLyricsIds(ids).toSet() },
+            fetch = ::cacheDownloadLyrics,
+            isDownloaded = { songId -> audioCacheManager.isDownloaded(songId) },
+        )
+
+    init {
+        // Downloads finished before lyrics were saved at download time get them once a lookup succeeds.
+        lyricsScope.launch { lyricsEnricher.restore(database.dao().storedDownloadSongs().map { it.toSongItem() }) }
+    }
+
+    private suspend fun cacheDownloadLyrics(song: SongItem) {
+        try {
+            KoinPlatform.getKoinOrNull()?.getOrNull<LyricsRepository>()?.prefetchDownloadLyrics(song)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag(TAG).w(e, "lyrics remain pending songId=%s", song.id)
+        }
+    }
 
     internal suspend fun flushQueue() {
         queueRestored.await()
@@ -135,6 +164,7 @@ class SongDownloadManager(
         }
 
     suspend fun removeDownload(song: SongItem): Boolean {
+        lyricsEnricher.cancel(setOf(song.id))
         cancel(song).join()
         persistence.flush()
         return audioCacheManager.removeDownload(song.id)
@@ -291,6 +321,7 @@ class SongDownloadManager(
                 }
                 if (audioCacheManager.isDownloaded(song.id, readSpanProbe = true)) {
                     updateRequest(song.id) { it.copy(state = DownloadQueueState.COMPLETED, updatedAt = System.currentTimeMillis()) }
+                    lyricsEnricher.enqueue(song)
                     return@withContext true
                 }
                 showAggregateNotification(force = true)
@@ -340,6 +371,7 @@ class SongDownloadManager(
                                 updatedAt = System.currentTimeMillis(),
                             )
                         }
+                        lyricsEnricher.enqueue(song)
                     }
                     showAggregateNotification(force = true)
                 }

@@ -733,7 +733,7 @@
     <string name="listen_together_share_logs">Jaa Listen Together -lokit</string>
     <string name="listen_together_users">Käyttäjät</string>
     <string name="listen_together_android_user">Android-käyttäjä</string>
-    <string name="listen_together_blocked_by_host">Ylläpitäjän estämä</string>
+    <string name="device_connect_blocked_by_host">Ylläpitäjän estämä</string>
     <string name="listen_together_log_host_changed">Ylläpitäjä vaihtui</string>
     <string name="listen_together_log_join_rejected">Liittymispyyntö evättiin</string>
     <string name="listen_together_log_joined_room">Liityttiin huoneeseen</string>
@@ -1070,7 +1070,7 @@
     <string name="account_login_with_token_hint">Napauta nähdäksesi tai muokataksesi tokeniasi</string>
     <string name="invalid_room_code">Tällä koodilla ei löydy huonetta</string>
     <string name="discord_activity_type">Toiminnan tyyppi</string>
-    <string name="listen_together_connected">Yhdistetty</string>
+    <string name="device_connect_connected">Yhdistetty</string>
     <string name="connect">Yhdistä</string>
     <string name="recognize_music">Tunnista musiikkia</string>
     <string name="lyrics_animation_style">Sanoitusten animaatiot</string>
@@ -1111,7 +1111,7 @@
     <string name="listen_together_auto_approval_suggestions_desc">Hyväksy kappale-ehdotukset automaattisesti ja lisää ne jonoon</string>
     <string name="kick_user">Häädä</string>
     <string name="none">Ei mitään</string>
-    <string name="listen_together_disconnected">Yhteys katkaistu</string>
+    <string name="device_connect_disconnected">Yhteys katkaistu</string>
     <string name="listen_together_logs">Yhteyden lokit</string>
     <string name="subtitle_text_size">Tekstitysten fonttikoko</string>
     <string name="album_art">Kansikuvat</string>
@@ -1242,7 +1242,7 @@
     <string name="new_episodes">Uusia jaksoja</string>
     <string name="listen_together_sync_volume">Synkronoi ylläpitäjän äänenvoimakkuus</string>
     <string name="error_title">Virhe</string>
-    <string name="listen_together_error">Yhteysongelma</string>
+    <string name="device_connect_error">Yhteysongelma</string>
     <string name="lyrics_offset">Sanoitusten poikkeama</string>
     <string name="startup_error_title">Ortolin käynnistysvirhe</string>
     <string name="top_tracks">Suosikkikappaleet</string>

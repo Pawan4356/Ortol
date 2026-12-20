@@ -103,7 +103,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.media3.common.util.UnstableApi
 import coil3.imageLoader
-import com.music.ortol.android.LocalListenTogetherManager
 import com.music.ortol.android.LocalPlaylistAdder
 import com.music.ortol.android.playback.LocalPlayerConnection
 import com.music.ortol.android.ui.player.MusicVideoSurface
@@ -115,15 +114,12 @@ import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.error_occurred
 import com.music.ortol.shared.generated.resources.loading
-import com.music.ortol.shared.generated.resources.mute
 import com.music.ortol.shared.generated.resources.next
 import com.music.ortol.shared.generated.resources.pause
 import com.music.ortol.shared.generated.resources.play
 import com.music.ortol.shared.generated.resources.previous
 import com.music.ortol.shared.generated.resources.subscribed_to_artist
 import com.music.ortol.shared.generated.resources.unknown_artist
-import com.music.ortol.shared.generated.resources.unmute
-import com.music.ortol.shared.listentogether.ListenTogetherRoomRole
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.isLive
 import com.music.ortol.shared.model.previewThumbnailUrl
@@ -188,14 +184,6 @@ fun MiniPlayer(
 
     val currentSong by playerConnection.currentSong.collectAsState(initial = null)
     val isPlaying by playerConnection.isPlaying.collectAsState(initial = false)
-    val volume by playerConnection.volume.collectAsState(initial = 1f)
-    val listenTogetherManager = LocalListenTogetherManager.current
-    val listenTogetherRole by listenTogetherManager?.role?.collectAsState()
-        ?: remember { mutableStateOf(ListenTogetherRoomRole.NONE) }
-    val isInListenTogetherRoom by listenTogetherManager?.isInRoom?.collectAsState()
-        ?: remember { mutableStateOf(false) }
-    val isListenTogetherGuest = isInListenTogetherRoom && listenTogetherRole == ListenTogetherRoomRole.GUEST
-    val isMuted = volume <= 0.01f
     val isPlaybackLoading by playerConnection.isPlaybackLoading.collectAsState(initial = false)
     val playbackResource by playerConnection.currentPlaybackResource.collectAsState(initial = null)
     val isLive = currentSong?.isLive == true || playbackResource?.isLive == true
@@ -364,8 +352,8 @@ fun MiniPlayer(
                     },
                     onResetDragOffset = ::resetDragOffset,
                     swipeThreshold = swipeThreshold,
-                    canSkipNext = canSwipeNext && !isListenTogetherGuest,
-                    canSkipPrevious = canSkipPrevious && !isListenTogetherGuest,
+                    canSkipNext = canSwipeNext,
+                    canSkipPrevious = canSkipPrevious,
                     onSkipNext = { playerConnection.skipToNextTrack() },
                     onSkipPrevious = { playerConnection.skipToPreviousTrack() },
                 ),
@@ -390,11 +378,7 @@ fun MiniPlayer(
                 active = miniPlayerActive,
                 onTogglePlay = {
                     hapticManager.perform(HapticEvent.PRESS)
-                    if (isListenTogetherGuest) {
-                        playerConnection.setVolume(if (volume > 0.01f) 0f else 1f)
-                    } else {
-                        playerConnection.togglePlayPause()
-                    }
+                    playerConnection.togglePlayPause()
                 },
                 onSkipNext = {
                     hapticManager.perform(HapticEvent.PRESS)
@@ -410,8 +394,8 @@ fun MiniPlayer(
                     hapticManager.perform(HapticEvent.PRESS)
                     onExpand()
                 },
-                canSkipNext = canSkipNext && !isListenTogetherGuest,
-                canSkipPrevious = canSkipPrevious && !isListenTogetherGuest,
+                canSkipNext = canSkipNext,
+                canSkipPrevious = canSkipPrevious,
                 playbackEnabled = true,
                 swipeThresholdPx = swipeThreshold,
                 isVisible = true,
@@ -424,20 +408,6 @@ fun MiniPlayer(
                     hapticManager.perform(HapticEvent.PRESS)
                     onDpadExpand()
                 },
-                playbackActionLabel =
-                    if (isListenTogetherGuest) {
-                        stringResource(
-                            if (isMuted) Res.string.unmute else Res.string.mute,
-                        )
-                    } else {
-                        null
-                    },
-                playbackActionIcon =
-                    if (isListenTogetherGuest) {
-                        if (isMuted) OrtolIcons.AutoMirrored.Filled.VolumeOff else OrtolIcons.AutoMirrored.Filled.VolumeUp
-                    } else {
-                        null
-                    },
                 swipeEnabled = false,
                 progress = { progress.value },
                 progressAvailable = !isLive && duration > 0L,
@@ -490,22 +460,16 @@ fun MiniPlayer(
                 onDpadExpand()
             },
             onTogglePlayPause = {
-                hapticManager.toggle(if (isListenTogetherGuest) isMuted else !isPlaying)
-                if (isListenTogetherGuest) {
-                    playerConnection.setVolume(if (volume > 0.01f) 0f else 1f)
-                } else {
-                    playerConnection.togglePlayPause()
-                }
+                hapticManager.toggle(!isPlaying)
+                playerConnection.togglePlayPause()
             },
-            canSkipPrevious = canSkipPrevious && !isListenTogetherGuest,
+            canSkipPrevious = canSkipPrevious,
             onSkipPrevious = { playerConnection.skipToPrevious() },
-            canSkipNext = canSkipNext && !isListenTogetherGuest,
+            canSkipNext = canSkipNext,
             onSkipNext = {
                 hapticManager.perform(HapticEvent.PRESS)
                 playerConnection.skipToNext()
             },
-            isListenTogetherGuest = isListenTogetherGuest,
-            isMuted = isMuted,
             onLike = { songId ->
                 hapticManager.toggle(!SongLikeState.isLiked(songId))
                 SongLikeState.toggleLike(song)
@@ -626,8 +590,6 @@ internal fun MiniPlayerCard(
     onTogglePlayPause: () -> Unit,
     canSkipNext: Boolean,
     onSkipNext: () -> Unit,
-    isListenTogetherGuest: Boolean,
-    isMuted: Boolean,
     onLike: (songId: String) -> Unit,
     videoPlayer: androidx.media3.common.Player?,
     showVideo: Boolean,
@@ -836,8 +798,6 @@ internal fun MiniPlayerCard(
                 onTogglePlayPause = onTogglePlayPause,
                 canSkipNext = canSkipNext,
                 onSkipNext = onSkipNext,
-                isListenTogetherGuest = isListenTogetherGuest,
-                isMuted = isMuted,
                 onLike = onLike,
                 onAddToPlaylist = { addToPlaylist(listOf(currentSong)) },
                 artistId = subscribeArtistId,
@@ -919,8 +879,6 @@ private fun MiniPlayerContent(
     onTogglePlayPause: () -> Unit,
     canSkipNext: Boolean,
     onSkipNext: () -> Unit,
-    isListenTogetherGuest: Boolean,
-    isMuted: Boolean,
     onLike: (songId: String) -> Unit,
     onAddToPlaylist: () -> Unit,
     artistId: String?,
@@ -934,8 +892,6 @@ private fun MiniPlayerContent(
             song = currentSong,
             isPlaying = isPlaying,
             isLoading = isPlaybackLoading,
-            isGuest = isListenTogetherGuest,
-            isMuted = isMuted,
             active = active,
             onTogglePlayPause = onTogglePlayPause,
             marqueeModifier = marqueeModifier,
@@ -993,8 +949,6 @@ private fun MiniPlayerContent(
             secondaryContentColor = secondaryContentColor,
             buttonBorderColor = buttonBorderColor,
             onTogglePlayPause = onTogglePlayPause,
-            isListenTogetherGuest = isListenTogetherGuest,
-            isMuted = isMuted,
             onLike = onLike,
             onAddToPlaylist = onAddToPlaylist,
             artistId = artistId,
@@ -1020,8 +974,6 @@ private fun MiniPlayerContent(
             onTogglePlayPause = onTogglePlayPause,
             canSkipNext = canSkipNext,
             onSkipNext = onSkipNext,
-            isListenTogetherGuest = isListenTogetherGuest,
-            isMuted = isMuted,
             videoPlayer = videoPlayer,
             showVideo = showVideo,
         )
@@ -1046,8 +998,6 @@ private fun ModernMiniPlayerContent(
     secondaryContentColor: Color,
     buttonBorderColor: Color,
     onTogglePlayPause: () -> Unit,
-    isListenTogetherGuest: Boolean,
-    isMuted: Boolean,
     onLike: (songId: String) -> Unit,
     onAddToPlaylist: () -> Unit,
     artistId: String?,
@@ -1076,8 +1026,6 @@ private fun ModernMiniPlayerContent(
             artworkCrossfadeProgress = artworkCrossfadeProgress,
             videoPlayer = videoPlayer,
             showVideo = showVideo,
-            isListenTogetherGuest = isListenTogetherGuest,
-            isMuted = isMuted,
             primaryColor = primaryColor,
             outlineColor = buttonBorderColor,
             onClick = onTogglePlayPause,
@@ -1152,8 +1100,6 @@ private fun VintageMiniPlayerContent(
     onTogglePlayPause: () -> Unit,
     canSkipNext: Boolean,
     onSkipNext: () -> Unit,
-    isListenTogetherGuest: Boolean,
-    isMuted: Boolean,
     videoPlayer: androidx.media3.common.Player?,
     showVideo: Boolean,
 ) {
@@ -1239,16 +1185,12 @@ private fun VintageMiniPlayerContent(
                 Icon(
                     imageVector =
                         when {
-                            isListenTogetherGuest && isMuted -> OrtolIcons.AutoMirrored.Filled.VolumeOff
-                            isListenTogetherGuest -> OrtolIcons.AutoMirrored.Filled.VolumeUp
                             isPlaying -> OrtolIcons.Rounded.Pause
                             else -> OrtolIcons.Rounded.PlayArrow
                         },
                     contentDescription =
                         stringResource(
                             when {
-                                isListenTogetherGuest && isMuted -> Res.string.unmute
-                                isListenTogetherGuest -> Res.string.mute
                                 isPlaying -> Res.string.pause
                                 else -> Res.string.play
                             },
@@ -1284,8 +1226,6 @@ private fun VintageMiniPlayerContent(
 @Composable
 private fun PlayButtonWithProgress(
     isPlaying: Boolean,
-    isListenTogetherGuest: Boolean,
-    isMuted: Boolean,
     isLoading: Boolean,
     progress: () -> Float,
     thumbnailUrl: String?,
@@ -1301,8 +1241,6 @@ private fun PlayButtonWithProgress(
     val actionLabel =
         stringResource(
             when {
-                isListenTogetherGuest && isMuted -> Res.string.unmute
-                isListenTogetherGuest -> Res.string.mute
                 isPlaying -> Res.string.pause
                 else -> Res.string.play
             },
@@ -1377,7 +1315,7 @@ private fun PlayButtonWithProgress(
                     modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f), CircleShape),
                 )
                 ContainedLoadingIndicator(Modifier.size(32.dp))
-            } else if (isListenTogetherGuest || !isPlaying) {
+            } else if (!isPlaying) {
                 Box(
                     modifier =
                         Modifier
@@ -1385,16 +1323,7 @@ private fun PlayButtonWithProgress(
                             .background(Color.Black.copy(alpha = 0.4f), CircleShape),
                 )
                 Icon(
-                    imageVector =
-                        if (isListenTogetherGuest) {
-                            if (isMuted) {
-                                OrtolIcons.AutoMirrored.Filled.VolumeOff
-                            } else {
-                                OrtolIcons.AutoMirrored.Filled.VolumeUp
-                            }
-                        } else {
-                            OrtolIcons.Outlined.PlayArrow
-                        },
+                    imageVector = OrtolIcons.Outlined.PlayArrow,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(20.dp),

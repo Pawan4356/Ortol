@@ -532,7 +532,7 @@
     <string name="listen_together_share_logs">De logboeken van Samen Luisteren delen</string>
     <string name="listen_together_users">Gebruikers</string>
     <string name="listen_together_android_user">Android gebruiker</string>
-    <string name="listen_together_blocked_by_host">Geblokkeerd door host</string>
+    <string name="device_connect_blocked_by_host">Geblokkeerd door host</string>
     <string name="listen_together_log_host_changed">Host veranderd</string>
     <string name="listen_together_log_join_rejected">Toetreden afgewezen</string>
     <string name="listen_together_log_joined_room">Gedeelde kamer</string>
@@ -866,10 +866,10 @@
     <string name="widget_music_player">Muziekspeler</string>
     <string name="widget_turntable">Draaitafel</string>
     <string name="listen_together">Samen Luisteren</string>
-    <string name="listen_together_connected">Verbonden</string>
+    <string name="device_connect_connected">Verbonden</string>
     <string name="listen_together_reconnecting">Opnieuw verbinden…</string>
-    <string name="listen_together_disconnected">Verbinding verbroken</string>
-    <string name="listen_together_error">Verbindingsfout</string>
+    <string name="device_connect_disconnected">Verbinding verbroken</string>
+    <string name="device_connect_error">Verbindingsfout</string>
     <string name="listen_together_room_code">Kamercode</string>
     <string name="mute">Dempen</string>
     <string name="unmute">Dempen opheffen</string>

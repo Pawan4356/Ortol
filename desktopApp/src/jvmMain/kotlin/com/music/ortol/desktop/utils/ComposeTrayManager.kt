@@ -10,7 +10,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.WindowState
 import com.music.ortol.desktop.state.app.DesktopNavigation
 import com.music.ortol.desktop.state.app.UiState
-import com.music.ortol.desktop.state.playback.ListenTogetherState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.desktop.window.DesktopApplicationScope
 import com.music.ortol.desktop.window.IconResources
@@ -208,7 +207,6 @@ object ComposeTrayManager {
         val mediaControls by PlayerState.mediaControls.collectAsState()
         val isPlaying = PlayerState.isPlaying
         val currentTrack = PlayerState.currentTrack
-        val isListenTogetherGuest = ListenTogetherState.isListenTogetherGuest()
 
         val icon = painterResource(Res.drawable.logo)
 
@@ -282,29 +280,27 @@ object ComposeTrayManager {
                             Separator()
                         }
 
-                        if (!isListenTogetherGuest) {
+                        Item(
+                            text = playPauseLabel,
+                            enabled = mediaControls.playPause,
+                            onClick = { PlayerState.togglePlay() },
+                        )
+
+                        if (currentTrack != null) {
                             Item(
-                                text = playPauseLabel,
-                                enabled = mediaControls.playPause,
-                                onClick = { PlayerState.togglePlay() },
+                                text = strNextTrack,
+                                enabled = mediaControls.next,
+                                onClick = { PlayerState.skipNext() },
                             )
 
-                            if (currentTrack != null) {
-                                Item(
-                                    text = strNextTrack,
-                                    enabled = mediaControls.next,
-                                    onClick = { PlayerState.skipNext() },
-                                )
-
-                                Item(
-                                    text = strPreviousTrack,
-                                    enabled = mediaControls.previous,
-                                    onClick = { PlayerState.skipPrevious() },
-                                )
-                            }
-
-                            Separator()
+                            Item(
+                                text = strPreviousTrack,
+                                enabled = mediaControls.previous,
+                                onClick = { PlayerState.skipPrevious() },
+                            )
                         }
+
+                        Separator()
 
                         Item(text = windowToggleLabel, onClick = { toggleWindow() })
                         Item(text = miniplayerToggleLabel, onClick = { toggleMiniplayer() })
@@ -350,26 +346,24 @@ object ComposeTrayManager {
                         Divider()
                     }
 
-                    if (!isListenTogetherGuest) {
-                        Item(
-                            label = playPauseLabel,
-                            isEnabled = mediaControls.playPause,
-                        ) {
-                            PlayerState.togglePlay()
-                        }
-
-                        if (currentTrack != null) {
-                            Item(label = strNextTrack, isEnabled = mediaControls.next) {
-                                PlayerState.skipNext()
-                            }
-
-                            Item(label = strPreviousTrack, isEnabled = mediaControls.previous) {
-                                PlayerState.skipPrevious()
-                            }
-                        }
-
-                        Divider()
+                    Item(
+                        label = playPauseLabel,
+                        isEnabled = mediaControls.playPause,
+                    ) {
+                        PlayerState.togglePlay()
                     }
+
+                    if (currentTrack != null) {
+                        Item(label = strNextTrack, isEnabled = mediaControls.next) {
+                            PlayerState.skipNext()
+                        }
+
+                        Item(label = strPreviousTrack, isEnabled = mediaControls.previous) {
+                            PlayerState.skipPrevious()
+                        }
+                    }
+
+                    Divider()
 
                     Item(label = windowToggleLabel) { toggleWindow() }
                     Item(label = miniplayerToggleLabel) { toggleMiniplayer() }

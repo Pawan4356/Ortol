@@ -9,9 +9,6 @@
  *  - cleartext JSON for [DcMessageTypes.HELLO_COMMIT] followed by
  *    [DcMessageTypes.HELLO], which reveals the committed ephemeral ECDH material, or
  *  - base64( IV(12) || AES-GCM ciphertext ) of a JSON payload (every other message).
- *
- * This is an independent protocol from ListenTogether (whose proto is read-only);
- * we reuse the *patterns* (envelope + kotlinx-serialization) only.
  */
 
 package com.music.ortol.shared.deviceconnect

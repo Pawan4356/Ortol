@@ -746,7 +746,7 @@
     <string name="listen_together_share_logs">Compartilhar registros do Ouvir em Conjunto</string>
     <string name="listen_together_users">Usuários</string>
     <string name="listen_together_android_user">Usuário Android</string>
-    <string name="listen_together_blocked_by_host">Bloqueado pelo anfitrião</string>
+    <string name="device_connect_blocked_by_host">Bloqueado pelo anfitrião</string>
     <string name="listen_together_log_host_changed">Anfitrião alterado</string>
     <string name="listen_together_log_join_rejected">Entrada rejeitada</string>
     <string name="listen_together_log_joined_room">Entrou na sala</string>
@@ -1121,10 +1121,10 @@
     <string name="widget_turntable">Toca-discos</string>
     <string name="listen_together">Ouvir em Conjunto</string>
     <string name="listen_together_server_url">URL do servidor</string>
-    <string name="listen_together_connected">Conectado</string>
+    <string name="device_connect_connected">Conectado</string>
     <string name="listen_together_reconnecting">Reconectando…</string>
-    <string name="listen_together_disconnected">Desconectado</string>
-    <string name="listen_together_error">Erro de conexão</string>
+    <string name="device_connect_disconnected">Desconectado</string>
+    <string name="device_connect_error">Erro de conexão</string>
     <string name="listen_together_room_code">Código da sala</string>
     <string name="mute">Silenciar</string>
     <string name="unmute">Desilenciar</string>

@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.filter_library
 import com.music.ortol.shared.generated.resources.home
-import com.music.ortol.shared.generated.resources.listen_together
 import com.music.ortol.shared.generated.resources.menu_history
 import com.music.ortol.shared.generated.resources.mysterious_fourth_tab
 import com.music.ortol.shared.generated.resources.search
@@ -64,7 +63,6 @@ val Screen.labelRes: StringResource?
             Screen.Settings -> Res.string.settings
             Screen.History -> Res.string.menu_history
             Screen.Statistics -> Res.string.statistics
-            Screen.ListenTogether -> Res.string.listen_together
             else -> null
         }
 
@@ -77,7 +75,6 @@ val Screen.icon: ImageVector?
             Screen.Settings -> OrtolIcons.Outlined.Settings
             Screen.History -> OrtolIcons.Outlined.History
             Screen.Statistics -> OrtolIcons.Outlined.SsidChart
-            Screen.ListenTogether -> OrtolIcons.Outlined.Group
             else -> null
         }
 
@@ -91,7 +88,6 @@ val Screen.iconFilled: ImageVector?
             Screen.Settings -> OrtolIcons.Filled.Settings
             Screen.History -> OrtolIcons.Filled.History
             Screen.Statistics -> OrtolIcons.Filled.SsidChart
-            Screen.ListenTogether -> OrtolIcons.Outlined.Group
             else -> null
         }
 

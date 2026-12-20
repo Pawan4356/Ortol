@@ -5,7 +5,6 @@
 
 package com.music.ortol.desktop.utils
 
-import com.music.ortol.desktop.state.auth.AuthState
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.home
 import com.music.ortol.shared.generated.resources.menu_about_ortol
@@ -69,7 +68,6 @@ import com.music.ortol.shared.generated.resources.search
 import com.music.ortol.shared.generated.resources.settings
 import com.music.ortol.shared.generated.resources.statistics
 import com.music.ortol.shared.generated.resources.user
-import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.utils.OsUtil
 import com.sun.jna.Callback
 import com.sun.jna.Library
@@ -83,20 +81,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
-import java.awt.RenderingHints
-import java.awt.geom.Ellipse2D
-import java.awt.image.BufferedImage
-import java.io.ByteArrayOutputStream
-import java.net.URI
-import javax.imageio.ImageIO
 import kotlin.time.Duration.Companion.milliseconds
 
 object MacMenuBarTemplateHelper {
     private val scope = CoroutineScope(Dispatchers.IO + Job())
     private var syncJob: Job? = null
-
-    private var cachedAvatarUrl: String? = null
-    private var cachedAvatarBytes: ByteArray? = null
 
     @Volatile
     private var cachedUserLabel: String? = null
@@ -278,33 +267,6 @@ object MacMenuBarTemplateHelper {
             scope.launch {
                 sfSymbolMap = symbolResources.entries.associate { (resource, symbol) -> getString(resource) to symbol }
                 cachedUserLabel = getString(Res.string.user)
-                val avatarUrl = AuthState.profilePicUrl ?: Settings.shared.accountThumbnail.takeIf { it.isNotBlank() }
-                if (!avatarUrl.isNullOrBlank()) {
-                    if (cachedAvatarUrl != avatarUrl || cachedAvatarBytes == null) {
-                        try {
-                            val img = ImageIO.read(URI(avatarUrl).toURL())
-                            if (img != null) {
-                                val size = 36
-                                val rounded = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
-                                val g = rounded.createGraphics()
-                                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-                                g.clip = Ellipse2D.Float(0f, 0f, size.toFloat(), size.toFloat())
-                                g.drawImage(img, 0, 0, size, size, null)
-                                g.dispose()
-
-                                val baos = ByteArrayOutputStream()
-                                ImageIO.write(rounded, "PNG", baos)
-                                cachedAvatarBytes = baos.toByteArray()
-                                cachedAvatarUrl = avatarUrl
-                            }
-                        } catch (_: Throwable) {
-                        }
-                    }
-                } else {
-                    cachedAvatarBytes = null
-                    cachedAvatarUrl = null
-                }
-
                 // Yield briefly for AWT / Compose to populate NSApp mainMenu
                 delay(50.milliseconds)
                 val dispatch = libDispatch
@@ -313,7 +275,7 @@ object MacMenuBarTemplateHelper {
                     val cb =
                         object : DispatchCallback {
                             override fun callback(context: Pointer?) {
-                                executeApply(cachedAvatarBytes)
+                                executeApply()
                             }
                         }
                     activeCallback = cb
@@ -341,7 +303,7 @@ object MacMenuBarTemplateHelper {
                             menu: Pointer?,
                         ) {
                             if (menu != null) {
-                                executeApplySingleMenu(menu, cachedAvatarBytes)
+                                executeApplySingleMenu(menu)
                             }
                         }
                     }
@@ -360,7 +322,7 @@ object MacMenuBarTemplateHelper {
         return menuDelegateInstance
     }
 
-    private fun executeApply(avatarBytes: ByteArray?) {
+    private fun executeApply() {
         val objc = libObjC ?: return
 
         try {
@@ -379,7 +341,7 @@ object MacMenuBarTemplateHelper {
                 if (delegate != null && setDelegateSel != null) {
                     invokeMsgSendPointer(menu, setDelegateSel, delegate)
                 }
-                executeApplySingleMenu(menu, avatarBytes)
+                executeApplySingleMenu(menu)
 
                 val itemArraySel = objc.sel_registerName("itemArray") ?: return
                 val countSel = objc.sel_registerName("count") ?: return
@@ -403,14 +365,10 @@ object MacMenuBarTemplateHelper {
         }
     }
 
-    private fun executeApplySingleMenu(
-        menu: Pointer?,
-        avatarBytes: ByteArray?,
-    ) {
+    private fun executeApplySingleMenu(menu: Pointer?) {
         val objc = libObjC ?: return
         if (menu == null) return
 
-        var userAvatarNsImage: Pointer? = null
         try {
             val itemArraySel = objc.sel_registerName("itemArray") ?: return
             val countSel = objc.sel_registerName("count") ?: return
@@ -427,11 +385,6 @@ object MacMenuBarTemplateHelper {
             val nsImageClass = objc.objc_getClass("NSImage") ?: return
             val symbolSel = objc.sel_registerName("imageWithSystemSymbolName:accessibilityDescription:")
 
-            val nsDataClass = objc.objc_getClass("NSData")
-            val dataWithBytesSel = objc.sel_registerName("dataWithBytes:length:")
-            val allocSel = objc.sel_registerName("alloc")
-            val initWithDataSel = objc.sel_registerName("initWithData:")
-
             fun toNSString(str: String): Pointer? {
                 val bytes = str.toByteArray(Charsets.UTF_8)
                 return Memory(bytes.size.toLong() + 1).use { mem ->
@@ -447,18 +400,6 @@ object MacMenuBarTemplateHelper {
                 return invokeMsgSendPointer(nsImageClass, symbolSel, nameNsStr, null)
             }
 
-            fun createAvatarImage(): Pointer? {
-                if (avatarBytes == null || avatarBytes.isEmpty()) return null
-                if (nsDataClass == null || dataWithBytesSel == null || allocSel == null || initWithDataSel == null) return null
-                val nsData =
-                    Memory(avatarBytes.size.toLong()).use { mem ->
-                        mem.write(0, avatarBytes, 0, avatarBytes.size)
-                        invokeMsgSendPointer(nsDataClass, dataWithBytesSel, mem, avatarBytes.size.toLong())
-                    } ?: return null
-                val uninitImg = invokeMsgSendPointer(nsImageClass, allocSel) ?: return null
-                return invokeMsgSendPointer(uninitImg, initWithDataSel, nsData)
-            }
-
             val items = invokeMsgSendPointer(menu, itemArraySel) ?: return
             val count = invokeMsgSendLong(items, countSel)
 
@@ -472,37 +413,26 @@ object MacMenuBarTemplateHelper {
                 var appliedSfSymbol = false
                 if (!rawTitle.isNullOrBlank()) {
                     val cleanedTitle = rawTitle.replace("…", "").replace("...", "").trim()
-                    val currentAccount = Settings.shared.accountName
-                    val isUserAccountItem =
-                        (currentAccount.isNotBlank() && rawTitle == currentAccount) ||
-                            rawTitle == cachedUserLabel
+                    val isUserAccountItem = rawTitle == cachedUserLabel
+                    val matchedSymbol =
+                        sfSymbolMap.entries
+                            .firstOrNull { entry ->
+                                val key = entry.key
+                                key.equals(rawTitle, ignoreCase = true) ||
+                                    key.equals(cleanedTitle, ignoreCase = true)
+                            }?.value
+                    val symbolName =
+                        sfSymbolMap[rawTitle]
+                            ?: sfSymbolMap[cleanedTitle]
+                            ?: matchedSymbol
+                            ?: if (isUserAccountItem) "person.crop.circle" else null
 
-                    if (isUserAccountItem && userAvatarNsImage == null) userAvatarNsImage = createAvatarImage()
-                    if (isUserAccountItem && userAvatarNsImage != null) {
-                        invokeMsgSendPointer(userAvatarNsImage, setTemplateSel, false)
-                        invokeMsgSendPointer(item, setImageSel, userAvatarNsImage)
-                        appliedSfSymbol = true
-                    } else {
-                        val matchedSymbol =
-                            sfSymbolMap.entries
-                                .firstOrNull { entry ->
-                                    val key = entry.key
-                                    key.equals(rawTitle, ignoreCase = true) ||
-                                        key.equals(cleanedTitle, ignoreCase = true)
-                                }?.value
-                        val symbolName =
-                            sfSymbolMap[rawTitle]
-                                ?: sfSymbolMap[cleanedTitle]
-                                ?: matchedSymbol
-                                ?: if (isUserAccountItem) "person.crop.circle" else null
-
-                        if (symbolName != null) {
-                            val symbolImg = getSystemSymbol(symbolName)
-                            if (symbolImg != null) {
-                                invokeMsgSendPointer(symbolImg, setTemplateSel, true)
-                                invokeMsgSendPointer(item, setImageSel, symbolImg)
-                                appliedSfSymbol = true
-                            }
+                    if (symbolName != null) {
+                        val symbolImg = getSystemSymbol(symbolName)
+                        if (symbolImg != null) {
+                            invokeMsgSendPointer(symbolImg, setTemplateSel, true)
+                            invokeMsgSendPointer(item, setImageSel, symbolImg)
+                            appliedSfSymbol = true
                         }
                     }
                 }
@@ -515,8 +445,6 @@ object MacMenuBarTemplateHelper {
                 }
             }
         } catch (_: Throwable) {
-        } finally {
-            invokeMsgSendPointer(userAvatarNsImage, objc.sel_registerName("release"))
         }
     }
 }

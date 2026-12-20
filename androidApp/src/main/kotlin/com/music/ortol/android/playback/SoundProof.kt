@@ -3,7 +3,6 @@ package com.music.ortol.android.playback
 import android.util.AtomicFile
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.util.writeBytes
-import com.music.ortol.android.listentogether.AndroidListenTogetherManager
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.isPodcast
 import com.music.ortol.shared.network.bodyAsBytesLimited
@@ -112,7 +111,6 @@ internal object SoundProof {
         blocked: Set<String> = names.value,
     ): Boolean {
         if (blocked.isEmpty() || song.isLocal || song.isUploaded || song.isPodcast) return false
-        if (AndroidListenTogetherManager.isGuestPlaybackLocked) return false
         return song.artists.any { it.name.trim().lowercase() in blocked } ||
             song.canonicalArtists.orEmpty().any { it.name.trim().lowercase() in blocked }
     }

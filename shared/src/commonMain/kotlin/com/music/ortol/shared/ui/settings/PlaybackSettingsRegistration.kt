@@ -198,17 +198,15 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 ) { settings.audioTrackPlaybackParams = it }
             }
             if (host.platform == SettingsPlatform.DESKTOP) {
-                val playbackSpeed = host.playbackSpeedOverride ?: settings.playbackSpeed
+                val playbackSpeed = settings.playbackSpeed
                 inlineSlider(
                     id = "playbackSpeed",
                     title = stringResource(Res.string.playback_speed),
-                    description = host.playbackSpeedDescription,
                     valueLabel = stringResource(Res.string.playback_speed_value, formatPlaybackSpeed(playbackSpeed)),
                     value = playbackSpeed.coerceIn(0.5f, 2f),
                     defaultValue = settings.defaultValue(settings::playbackSpeed),
                     range = 0.5f..2f,
                     steps = 29,
-                    enabled = host.playbackSpeedEnabled,
                 ) { value ->
                     val rounded = (value * 20).roundToInt() / 20f
                     settings.playbackSpeed = rounded

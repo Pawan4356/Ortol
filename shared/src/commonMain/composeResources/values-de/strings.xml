@@ -745,7 +745,7 @@
     <string name="listen_together_share_logs">Gemeinsam Hören-Protokolle teilen</string>
     <string name="listen_together_users">Benutzer</string>
     <string name="listen_together_android_user">Android-Benutzer</string>
-    <string name="listen_together_blocked_by_host">Durch Host blockiert</string>
+    <string name="device_connect_blocked_by_host">Durch Host blockiert</string>
     <string name="listen_together_log_host_changed">Host gewechselt</string>
     <string name="listen_together_log_join_rejected">Beitritt abgelehnt</string>
     <string name="listen_together_log_joined_room">Raum beigetreten</string>
@@ -1096,10 +1096,10 @@
     <string name="widget_turntable">Plattenspieler</string>
     <string name="listen_together">Gemeinsam Hören</string>
     <string name="listen_together_server_url">Server-URL</string>
-    <string name="listen_together_connected">Verbunden</string>
+    <string name="device_connect_connected">Verbunden</string>
     <string name="listen_together_reconnecting">Wiederverbinden…</string>
-    <string name="listen_together_disconnected">Verbindung getrennt</string>
-    <string name="listen_together_error">Verbindungsfehler</string>
+    <string name="device_connect_disconnected">Verbindung getrennt</string>
+    <string name="device_connect_error">Verbindungsfehler</string>
     <string name="listen_together_room_code">Raumcode</string>
     <string name="mute">Stumm</string>
     <string name="unmute">Stummschaltung aufheben</string>

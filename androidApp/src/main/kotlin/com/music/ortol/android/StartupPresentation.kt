@@ -11,7 +11,6 @@ internal class StartupPresentation(
     var homeRequired = false
     var homeLaidOut = false
     var homeCacheReady = false
-    var avatarReady = true
 
     fun keepSplash(
         nowMs: Long,
@@ -21,6 +20,6 @@ internal class StartupPresentation(
     ): Boolean {
         if (recovering || restoringBackup) return false
         if (!startupReady || !contentLaidOut || (homeRequired && !homeLaidOut)) return true
-        return nowMs - startedAtMs < 1_200L && (!avatarReady || (homeRequired && !homeCacheReady))
+        return nowMs - startedAtMs < 1_200L && homeRequired && !homeCacheReady
     }
 }

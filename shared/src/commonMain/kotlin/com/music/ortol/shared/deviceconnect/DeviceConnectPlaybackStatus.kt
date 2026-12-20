@@ -21,8 +21,8 @@ import com.music.ortol.shared.generated.resources.device_connect_sync_conflict
 import com.music.ortol.shared.generated.resources.device_connect_sync_stale_queue
 import com.music.ortol.shared.generated.resources.device_connect_sync_too_large
 import com.music.ortol.shared.generated.resources.device_connect_unshareable_queue
-import com.music.ortol.shared.generated.resources.listen_together_blocked_by_host
-import com.music.ortol.shared.generated.resources.listen_together_error
+import com.music.ortol.shared.generated.resources.device_connect_blocked_by_host
+import com.music.ortol.shared.generated.resources.device_connect_error
 import com.music.ortol.shared.generated.resources.unavailable
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,11 +59,11 @@ fun DeviceConnectPlaybackStatus(state: DcSyncState) {
         when (state.error) {
             DcSyncError.CONFLICT -> Res.string.device_connect_sync_conflict
             DcSyncError.UNSHAREABLE_QUEUE -> Res.string.device_connect_unshareable_queue
-            DcSyncError.NOT_ALLOWED -> Res.string.listen_together_blocked_by_host
+            DcSyncError.NOT_ALLOWED -> Res.string.device_connect_blocked_by_host
             DcSyncError.STALE_QUEUE -> Res.string.device_connect_sync_stale_queue
             DcSyncError.TOO_LARGE -> Res.string.device_connect_sync_too_large
             DcSyncError.UNAVAILABLE -> Res.string.unavailable
-            DcSyncError.INVALID_MESSAGE -> Res.string.listen_together_error
+            DcSyncError.INVALID_MESSAGE -> Res.string.device_connect_error
             null -> if (state.sessionId != null && !state.playbackAvailable) Res.string.unavailable else return
         }
     Text(

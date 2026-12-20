@@ -551,7 +551,7 @@
     <string name="listen_together_servers">Servidores</string>
     <string name="listen_together_users">Utilizadores</string>
     <string name="listen_together_android_user">Utilizador Android</string>
-    <string name="listen_together_blocked_by_host">Bloqueado pelo anfitrião</string>
+    <string name="device_connect_blocked_by_host">Bloqueado pelo anfitrião</string>
     <string name="listen_together_log_host_changed">Anfitrião alterado</string>
     <string name="listen_together_log_join_rejected">Entrada rejeitada</string>
     <string name="listen_together_log_joined_room">Entrou na sala</string>

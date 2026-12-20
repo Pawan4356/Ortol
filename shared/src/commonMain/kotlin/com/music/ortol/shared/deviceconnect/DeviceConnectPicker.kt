@@ -29,8 +29,8 @@ import com.music.ortol.shared.generated.resources.device_connect_pairing
 import com.music.ortol.shared.generated.resources.device_connect_waiting_approval
 import com.music.ortol.shared.generated.resources.device_connect_waiting_peer
 import com.music.ortol.shared.generated.resources.error_title
-import com.music.ortol.shared.generated.resources.listen_together_connected
-import com.music.ortol.shared.generated.resources.listen_together_disconnected
+import com.music.ortol.shared.generated.resources.device_connect_connected
+import com.music.ortol.shared.generated.resources.device_connect_disconnected
 import com.music.ortol.shared.generated.resources.reject
 import com.music.ortol.shared.generated.resources.scrobble_connecting
 import com.music.ortol.shared.ui.components.AlertDialog
@@ -70,7 +70,7 @@ fun deviceConnectPeerStatus(
             }
 
             peer.state == DeviceConnectManager.PeerState.CONNECTED && showConnected -> {
-                Res.string.listen_together_connected
+                Res.string.device_connect_connected
             }
 
             peer.state == DeviceConnectManager.PeerState.CONNECTING -> {
@@ -94,7 +94,7 @@ fun deviceConnectPeerStatus(
             }
 
             peer.state == DeviceConnectManager.PeerState.DISCONNECTED && !showAvailable -> {
-                Res.string.listen_together_disconnected
+                Res.string.device_connect_disconnected
             }
 
             showAvailable -> {
@@ -106,7 +106,7 @@ fun deviceConnectPeerStatus(
             }
 
             peer.state == DeviceConnectManager.PeerState.DISCONNECTED -> {
-                Res.string.listen_together_disconnected
+                Res.string.device_connect_disconnected
             }
 
             else -> {

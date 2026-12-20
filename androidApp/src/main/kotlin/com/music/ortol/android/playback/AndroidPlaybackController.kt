@@ -1,7 +1,6 @@
 package com.music.ortol.android.playback
 
 import com.music.ortol.android.deviceconnect.AndroidDeviceConnect
-import com.music.ortol.android.listentogether.AndroidListenTogetherManager
 import com.music.ortol.shared.cast.CastDevice
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.indexOfPlaylistOccurrence

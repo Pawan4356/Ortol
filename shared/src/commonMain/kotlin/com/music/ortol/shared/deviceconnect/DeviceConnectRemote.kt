@@ -49,15 +49,13 @@ class DeviceConnectRemote(
 
     private fun availableDefaultDevice(): String? =
         defaultDeviceId()?.takeIf {
-            !transferBlocked() && port?.canStartDefaultPlayback == true && it in peers && it != localDeviceId()
+            port?.canStartDefaultPlayback == true && it in peers && it != localDeviceId()
         }
 
     val isFollowing: Boolean get() = isActive && state.value.targetId != localDeviceId()
     val targetSupportsPlaybackPitch: Boolean get() = state.value.targetId in pitchPeers
     val queueRevision: Long? get() = canonical?.queueRevision
     val trackRevision: Long? get() = canonical?.trackRevision
-
-    @Volatile var transferBlocked: () -> Boolean = { false }
 
     @Volatile private var peers = emptySet<String>()
     private val clockPeers = mutableSetOf<String>()
@@ -251,7 +249,7 @@ class DeviceConnectRemote(
 
     fun discoverPlayback() {
         enqueue {
-            if (isActive || peers.isEmpty() || transferBlocked()) return@enqueue
+            if (isActive || peers.isEmpty()) return@enqueue
             if (port?.snapshot()?.playing != false) return@enqueue
             peers.toList().forEach { val _ = send(it, DcSyncMessage(DcSyncMessageType.ATTACH, auto = true)) }
         }
@@ -462,7 +460,6 @@ class DeviceConnectRemote(
     ) {
         val playback = port ?: return fail(DcSyncError.UNAVAILABLE)
         if (deviceId !in peers) return fail(DcSyncError.UNAVAILABLE)
-        if (transferBlocked()) return fail(DcSyncError.NOT_ALLOWED)
         completedPullSessions -= deviceId
         val previousTarget = state.value.targetId?.takeIf { isFollowing && it != deviceId }
         val local = (requestedPlayback ?: playback.snapshot()).forWire()
@@ -502,7 +499,6 @@ class DeviceConnectRemote(
     private suspend fun pullBack() {
         if (!isFollowing) return
         val target = state.value.targetId ?: return
-        if (transferBlocked()) return fail(DcSyncError.NOT_ALLOWED)
         if (awaitingTarget != null && !awaitingPull) {
             // The target may retain an existing session ID. Wait for its state before requesting the handoff.
             pullAfterConfirmation = true
@@ -591,7 +587,7 @@ class DeviceConnectRemote(
         }
         if (completedPullSessions[peerId] == snapshot.sessionId) return
         if (!isFollowing) {
-            if (isActive || peerId in ignoredIdleStatePeers || transferBlocked() || port?.snapshot()?.playing != false) return
+            if (isActive || peerId in ignoredIdleStatePeers || port?.snapshot()?.playing != false) return
             if (snapshot.sessionId.isBlank()) return
             beginControlling(peerId, snapshot.sessionId, null)
         }
@@ -682,7 +678,6 @@ class DeviceConnectRemote(
         auto: Boolean,
     ) {
         if (isFollowing) return if (auto) Unit else sendError(peerId, DcSyncError.NOT_ALLOWED)
-        if (transferBlocked()) return if (auto) Unit else sendError(peerId, DcSyncError.NOT_ALLOWED)
         val starting = canonical == null
         if (starting) {
             if (auto && port?.snapshot()?.let { it.playing && it.queue.displayedItems.isNotEmpty() } != true) return
@@ -734,7 +729,6 @@ class DeviceConnectRemote(
             receiveTransferBack(snapshot)
             return
         }
-        if (transferBlocked()) return sendError(peerId, DcSyncError.NOT_ALLOWED)
         if (snapshot.sessionId.isBlank() || !validDcPlayback(snapshot.playback) || !snapshot.playback.isShareableDeviceConnectState()) {
             return sendError(peerId, DcSyncError.INVALID_MESSAGE)
         }

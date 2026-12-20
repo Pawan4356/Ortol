@@ -29,7 +29,6 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun IntegrationsScreen(
     onNavigateBack: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onNavigateToListenTogether: () -> Unit = {},
     initialPage: SettingsPageId? = null,
 ) {
     val copiedMessage = stringResource(Res.string.copied)

@@ -24,11 +24,9 @@ import androidx.compose.ui.window.WindowState
 import com.music.ortol.desktop.input.triggerSearchShortcut
 import com.music.ortol.desktop.state.app.AppState
 import com.music.ortol.desktop.state.app.UiState
-import com.music.ortol.desktop.state.auth.AuthState
 import com.music.ortol.desktop.state.content.ArtistState
 import com.music.ortol.desktop.state.content.LibraryState
 import com.music.ortol.desktop.state.content.PlaylistAlbumState
-import com.music.ortol.desktop.state.playback.ListenTogetherState
 import com.music.ortol.desktop.state.playback.LyricsState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.desktop.storage.DownloadManager
@@ -152,7 +150,6 @@ fun FrameWindowScope.DesktopMenuBar(
 ) {
     val currentTrack = PlayerState.currentTrack
     val isTrackActive = currentTrack != null
-    val isListenTogetherGuest = ListenTogetherState.isListenTogetherGuest()
     val isLiked =
         currentTrack?.let {
             SongLikeState.isLikedAsState(it.id)
@@ -220,8 +217,6 @@ fun FrameWindowScope.DesktopMenuBar(
         UiState.showPersistentPlayerDrawer,
         navigator.canGoBack,
         navigator.canGoForward,
-        AuthState.isSignedIn,
-        AuthState.profilePicUrl,
         windowState.placement,
         Settings.shared.systemInDarkTheme,
     ) {
@@ -488,28 +483,28 @@ fun FrameWindowScope.DesktopMenuBar(
                     },
                 icon = menuIcon(if (PlayerState.isPlaying) pausePainter else playPainter),
                 onClick = { PlayerState.togglePlay() },
-                enabled = isTrackActive && !isListenTogetherGuest,
+                enabled = isTrackActive,
             )
             Item(
                 text = stringResource(Res.string.menu_stop),
                 icon = menuIcon(stopPainter),
                 onClick = { PlayerState.stop() },
                 shortcut = KeyShortcut(Key.Period, meta = true),
-                enabled = isTrackActive && !isListenTogetherGuest,
+                enabled = isTrackActive,
             )
             Item(
                 text = stringResource(Res.string.menu_next),
                 icon = menuIcon(nextPainter),
                 onClick = { PlayerState.skipNext() },
                 shortcut = KeyShortcut(Key.DirectionRight, meta = true),
-                enabled = isTrackActive && !isListenTogetherGuest,
+                enabled = isTrackActive,
             )
             Item(
                 text = stringResource(Res.string.menu_previous),
                 icon = menuIcon(previousPainter),
                 onClick = { PlayerState.skipPrevious() },
                 shortcut = KeyShortcut(Key.DirectionLeft, meta = true),
-                enabled = isTrackActive && !isListenTogetherGuest,
+                enabled = isTrackActive,
             )
             Item(
                 text = stringResource(Res.string.menu_go_to_current_song),
@@ -564,46 +559,44 @@ fun FrameWindowScope.DesktopMenuBar(
                     }
                 },
             )
-            if (!isListenTogetherGuest) {
-                Separator()
-                Menu(stringResource(Res.string.menu_shuffle)) {
-                    RadioButtonItem(
-                        text = stringResource(Res.string.menu_shuffle_off),
-                        icon = menuIcon(shufflePainter),
-                        selected = !PlayerState.shuffleEnabled,
-                        onClick = {
-                            if (PlayerState.shuffleEnabled) PlayerState.toggleShuffle()
-                        },
-                    )
-                    RadioButtonItem(
-                        text = stringResource(Res.string.menu_shuffle_on),
-                        icon = menuIcon(shufflePainter),
-                        selected = PlayerState.shuffleEnabled,
-                        onClick = {
-                            if (!PlayerState.shuffleEnabled) PlayerState.toggleShuffle()
-                        },
-                    )
-                }
-                Menu(stringResource(Res.string.menu_repeat)) {
-                    RadioButtonItem(
-                        text = stringResource(Res.string.menu_repeat_off),
-                        icon = menuIcon(repeatPainter),
-                        selected = PlayerState.repeatMode == RepeatMode.OFF,
-                        onClick = { PlayerState.repeatMode = RepeatMode.OFF },
-                    )
-                    RadioButtonItem(
-                        text = stringResource(Res.string.menu_repeat_all),
-                        icon = menuIcon(repeatPainter),
-                        selected = PlayerState.repeatMode == RepeatMode.ALL,
-                        onClick = { PlayerState.repeatMode = RepeatMode.ALL },
-                    )
-                    RadioButtonItem(
-                        text = stringResource(Res.string.menu_repeat_one),
-                        icon = menuIcon(repeatPainter),
-                        selected = PlayerState.repeatMode == RepeatMode.ONE,
-                        onClick = { PlayerState.repeatMode = RepeatMode.ONE },
-                    )
-                }
+            Separator()
+            Menu(stringResource(Res.string.menu_shuffle)) {
+                RadioButtonItem(
+                    text = stringResource(Res.string.menu_shuffle_off),
+                    icon = menuIcon(shufflePainter),
+                    selected = !PlayerState.shuffleEnabled,
+                    onClick = {
+                        if (PlayerState.shuffleEnabled) PlayerState.toggleShuffle()
+                    },
+                )
+                RadioButtonItem(
+                    text = stringResource(Res.string.menu_shuffle_on),
+                    icon = menuIcon(shufflePainter),
+                    selected = PlayerState.shuffleEnabled,
+                    onClick = {
+                        if (!PlayerState.shuffleEnabled) PlayerState.toggleShuffle()
+                    },
+                )
+            }
+            Menu(stringResource(Res.string.menu_repeat)) {
+                RadioButtonItem(
+                    text = stringResource(Res.string.menu_repeat_off),
+                    icon = menuIcon(repeatPainter),
+                    selected = PlayerState.repeatMode == RepeatMode.OFF,
+                    onClick = { PlayerState.repeatMode = RepeatMode.OFF },
+                )
+                RadioButtonItem(
+                    text = stringResource(Res.string.menu_repeat_all),
+                    icon = menuIcon(repeatPainter),
+                    selected = PlayerState.repeatMode == RepeatMode.ALL,
+                    onClick = { PlayerState.repeatMode = RepeatMode.ALL },
+                )
+                RadioButtonItem(
+                    text = stringResource(Res.string.menu_repeat_one),
+                    icon = menuIcon(repeatPainter),
+                    selected = PlayerState.repeatMode == RepeatMode.ONE,
+                    onClick = { PlayerState.repeatMode = RepeatMode.ONE },
+                )
             }
             Separator()
             Item(

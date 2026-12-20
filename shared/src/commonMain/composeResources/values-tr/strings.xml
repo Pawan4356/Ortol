@@ -745,7 +745,7 @@
     <string name="listen_together_share_logs">Birlikte Dinle günlüklerini paylaş</string>
     <string name="listen_together_users">Kullanıcılar</string>
     <string name="listen_together_android_user">Android kullanıcısı</string>
-    <string name="listen_together_blocked_by_host">Oda sahibi tarafından engellendi</string>
+    <string name="device_connect_blocked_by_host">Oda sahibi tarafından engellendi</string>
     <string name="listen_together_log_host_changed">Oda sahibi değişti</string>
     <string name="listen_together_log_join_rejected">Katılma reddedildi</string>
     <string name="listen_together_log_joined_room">Odaya katılındı</string>
@@ -1099,10 +1099,10 @@
     <string name="widget_turntable">Pikap (Turntable)</string>
     <string name="listen_together">Birlikte Dinle</string>
     <string name="listen_together_server_url">Sunucu URL’si</string>
-    <string name="listen_together_connected">Bağlandı</string>
+    <string name="device_connect_connected">Bağlandı</string>
     <string name="listen_together_reconnecting">Yeniden bağlanılıyor…</string>
-    <string name="listen_together_disconnected">Bağlantı kesildi</string>
-    <string name="listen_together_error">Bağlantı hatası</string>
+    <string name="device_connect_disconnected">Bağlantı kesildi</string>
+    <string name="device_connect_error">Bağlantı hatası</string>
     <string name="listen_together_room_code">Oda kodu</string>
     <string name="mute">Sessize al</string>
     <string name="unmute">Sesi aç</string>

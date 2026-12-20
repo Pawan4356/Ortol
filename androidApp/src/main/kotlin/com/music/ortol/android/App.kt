@@ -46,11 +46,10 @@ import com.music.ortol.android.widget.MusicWidgetReceiver
 import com.music.ortol.android.widget.WidgetThemeConfig
 import com.music.ortol.shared.api.lastfm.LastFM
 import com.music.ortol.shared.api.lastfm.LastFmGalleryBrowser
-import com.music.ortol.shared.auth.AuthManager
+import com.music.ortol.shared.auth.AnonymousYouTubeSession
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.checkAndroidDatabaseVersion
 import com.music.ortol.shared.equalizer.EqualizerProfiles
-import com.music.ortol.shared.listentogether.network.isAllowedListenTogetherServerUrl
 import com.music.ortol.shared.playlist.PendingPlaylistAdds
 import com.music.ortol.shared.playback.PlaybackClientStats
 import com.music.ortol.shared.settings.Settings
@@ -184,7 +183,7 @@ class App :
                         infrastructureReady = true
                         withContext(Dispatchers.IO) {
                             Snapshot.withMutableSnapshot { SongLikeState.initialize() }
-                            AuthManager().restorePersistedSession()
+                            AnonymousYouTubeSession.applyStored()
                         }
                         if (onboardingManager.isComplete) startDatabaseDependentServices()
                     },
@@ -273,7 +272,6 @@ class App :
         hadLegacyInstallationAtStartup = legacyInstallMigration.hasLegacyInstallation()
         onboardingManager = OnboardingManager(this, hadLegacyInstallationAtStartup)
         setPlaybackServicesEnabled(onboardingManager.isComplete)
-        migrateCleartextIntegrations()
         migrateLegacyEqualizerProfiles()
         EqualizerProfiles.ensureDefaultProfile()
 
@@ -314,17 +312,6 @@ class App :
         if (Settings.shared.equalizerProfilesJson.isNotEmpty()) return
         val legacy = getSharedPreferences("nanosonic_eq_profiles", MODE_PRIVATE)
         EqualizerProfiles.migrateLegacy(legacy.getString("eq_profiles", null), legacy.getString("active_profile_id", null))
-    }
-
-    private fun migrateCleartextIntegrations() {
-        if (!isAllowedListenTogetherServerUrl(Settings.shared.listenTogetherServerUrl)) {
-            Settings.shared.listenTogetherServerUrl = Settings.DEFAULT_LISTEN_TOGETHER_SERVER_URL
-        }
-        Settings.shared.listenTogetherCustomServers =
-            Settings.shared.listenTogetherCustomServers
-                .lineSequence()
-                .filter(::isAllowedListenTogetherServerUrl)
-                .joinToString("\n")
     }
 
     fun completeOnboarding() {

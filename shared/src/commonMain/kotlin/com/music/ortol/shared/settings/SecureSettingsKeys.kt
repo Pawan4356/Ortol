@@ -27,12 +27,7 @@ internal val secureSettingsKeys =
         "accountThumbnail",
         "discordAccessToken",
         "discordRefreshToken",
-        "listenTogetherDesktopSession",
-        "listenTogetherServerUrl",
-        "listenTogetherCustomServers",
-        "listenTogetherServerMetadata",
         "deviceConnectPairedDevices",
         RemoteApiClientsKey,
-        "listenTogetherPairedRoomCode",
         "spotifySession",
     )

@@ -1,7 +1,7 @@
-package com.music.ortol.desktop.storage
+package com.music.ortol.shared.repository
 
-import com.music.ortol.desktop.utils.AppLogger
 import com.music.ortol.shared.model.SongItem
+import com.music.ortol.shared.utils.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -12,11 +12,15 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.util.concurrent.ConcurrentHashMap
 
-internal class DownloadLyricsEnricher(
+/**
+ * Saves lyrics for downloaded songs so they show offline. A song whose lookup could not finish, for example
+ * because the device was offline, is retried with backoff while it stays downloaded.
+ */
+class DownloadLyricsEnricher(
     private val scope: CoroutineScope,
     private val cachedIds: suspend (List<String>) -> Set<String>,
     private val fetch: suspend (SongItem) -> Unit,
-    private val isDownloaded: (String) -> Boolean,
+    private val isDownloaded: suspend (String) -> Boolean,
 ) {
     private val jobs = ConcurrentHashMap<String, Job>()
 
@@ -48,7 +52,7 @@ internal class DownloadLyricsEnricher(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                AppLogger.error("DownloadManager", "Lyrics remain pending for ${song.id}", e)
+                                Logger.e(TAG, "Lyrics remain pending for ${song.id}", e)
                                 false
                             }
                         if (completed) break
@@ -63,6 +67,10 @@ internal class DownloadLyricsEnricher(
     }
 
     fun cancel(ids: Set<String>) {
-        cancelDownloadJobs(ids, jobs)
+        ids.forEach { jobs.remove(it)?.cancel() }
+    }
+
+    private companion object {
+        const val TAG = "DownloadLyrics"
     }
 }

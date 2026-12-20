@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.music.ortol.desktop.state.app.AppState
-import com.music.ortol.desktop.state.playback.ListenTogetherState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.desktop.state.playback.SuggestedSongKeys
 import com.music.ortol.desktop.storage.DownloadManager
@@ -66,7 +65,6 @@ internal fun DesktopQueueContent(
 ) {
     val queueState by PlayerState.queue.state.collectAsState()
     val metadataRevision by SongMetadataState.revision.collectAsState()
-    val isListenTogetherGuest = ListenTogetherState.isListenTogetherGuest()
     val relatedSongs = PlayerState.relatedSongs
     val suggestionKeys = remember { SuggestedSongKeys() }
     val keyedSuggestions = remember(relatedSongs) { suggestionKeys.update(relatedSongs) }
@@ -207,7 +205,6 @@ internal fun DesktopQueueContent(
                         currentEntryKey = queueState.entries.getOrNull(queueState.currentIndex)?.key,
                         isPlaying = PlayerState.isPlaying,
                     ),
-                isListenTogetherGuest = isListenTogetherGuest,
                 isDesktopPanel = true,
                 onDismiss = onDismiss,
                 backHandlerEnabled = false,
@@ -334,7 +331,7 @@ internal fun DesktopQueueContent(
                     expanded = menuExpanded,
                     offset = menuOffset,
                     onRemoveFromPlaylist =
-                        if (!isListenTogetherGuest && tracks.any { it.entryKey == entryKey && it.canRemove }) {
+                        if (tracks.any { it.entryKey == entryKey && it.canRemove }) {
                             { PlayerState.removeQueueOccurrence(entryKey)?.let(::showRemovalUndo) }
                         } else {
                             null

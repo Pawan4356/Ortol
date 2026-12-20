@@ -9,9 +9,6 @@ import androidx.compose.runtime.Composable
 import com.music.ortol.android.ui.screens.settings.IntegrationsScreen as SettingsIntegrationsScreen
 
 @Composable
-fun IntegrationsScreen(
-    onNavigateBack: () -> Unit,
-    onNavigateToListenTogether: () -> Unit,
-) {
-    SettingsIntegrationsScreen(onNavigateBack = onNavigateBack, onNavigateToListenTogether = onNavigateToListenTogether)
+fun IntegrationsScreen(onNavigateBack: () -> Unit) {
+    SettingsIntegrationsScreen(onNavigateBack = onNavigateBack)
 }

@@ -61,7 +61,6 @@ enum class SettingsPageId {
     DISCORD,
     DEVICE_CONNECT,
     REMOTE_API,
-    LISTEN_TOGETHER,
     EQUALIZER,
 }
 
@@ -121,10 +120,7 @@ data class SharedSettingsHost(
     val onAppIconClick: (() -> Unit)? = null,
     val onSeedColorSelected: (Long) -> Unit = {},
     val lyricsPreview: @Composable (Modifier) -> Unit = { LyricsSettingsPreview(it) },
-    val playbackSpeedEnabled: Boolean = true,
     val isAudioProcessingAvailable: Boolean = true,
-    val playbackSpeedOverride: Float? = null,
-    val playbackSpeedDescription: String? = null,
     val homeSections: List<SettingsHomeSection> = emptyList(),
     val onHomeSectionVisibilityChanged: (String, Boolean) -> Unit = { _, _ -> },
     val fontPrimaryActions: List<SettingsHostAction> = emptyList(),

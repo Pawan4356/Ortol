@@ -131,8 +131,6 @@ fun ExpressiveMiniPlayer(
     // Swipes always change track, even where the buttons seek within a podcast episode.
     onSwipeNext: () -> Unit = onSkipNext,
     onSwipePrevious: () -> Unit = onSkipPrevious,
-    playbackActionLabel: String? = null,
-    playbackActionIcon: ImageVector? = null,
 ) {
     val settings = Settings.shared
     val buttons = settings.expressiveMiniPlayerButtons
@@ -154,7 +152,7 @@ fun ExpressiveMiniPlayer(
             motionEnabled = artworkMotionEnabled,
         )
     var dragOffsetX by remember { mutableFloatStateOf(0f) }
-    val playLabel = playbackActionLabel ?: stringResource(if (isPlaying) Res.string.pause else Res.string.play)
+    val playLabel = stringResource(if (isPlaying) Res.string.pause else Res.string.play)
     var isFocused by remember { mutableStateOf(false) }
 
     PlayerSheetSurface(
@@ -336,9 +334,7 @@ fun ExpressiveMiniPlayer(
 
                                 ExpressiveMiniPlayerButton.PLAY_PAUSE -> {
                                     ExpressiveMiniButton(
-                                        icon =
-                                            playbackActionIcon
-                                                ?: if (isPlaying) OrtolIcons.Rounded.Pause else OrtolIcons.Rounded.PlayArrow,
+                                        icon = if (isPlaying) OrtolIcons.Rounded.Pause else OrtolIcons.Rounded.PlayArrow,
                                         description = playLabel,
                                         background = scheme.primary,
                                         tint = scheme.onPrimary,

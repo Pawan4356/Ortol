@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.music.ortol.desktop.state.auth.AuthState
 import com.music.ortol.desktop.state.content.LibraryContentState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.desktop.ui.screens.PlaylistNameDialog
@@ -54,6 +53,7 @@ import com.music.ortol.shared.state.SongMetadataState
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
 import com.music.ortol.shared.ui.components.Dialog
 import com.music.ortol.shared.ui.components.PlaylistChoice
+import com.music.ortol.shared.ui.components.isAutoPlaylistIcon
 import com.music.ortol.shared.ui.components.PlaylistChooserContent
 import com.music.ortol.shared.ui.components.PlaylistDuplicatePrompt
 import com.music.ortol.shared.ui.components.PopupVisibility
@@ -119,8 +119,8 @@ fun AddToPlaylistDialog() {
     var name by remember(songs) { mutableStateOf("") }
     var createdPlaylistId by remember(songs) { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(songs, AuthState.isSignedIn) {
-        PlayerState.fetchUserPlaylists(songs, AuthState.isSignedIn)
+    LaunchedEffect(songs) {
+        PlayerState.fetchUserPlaylists(songs, signedIn = false)
     }
 
     fun dismiss() {
@@ -177,12 +177,17 @@ fun AddToPlaylistDialog() {
             PlaylistChooserContent(
                 playlists =
                     sortedPlaylists.takeUnless { PlayerState.isUserPlaylistsLoading }.orEmpty().map { playlist ->
+                        val artwork = libraryArtwork(playlist.id, playlist.thumbnail, playlist.customThumbnail)
                         PlaylistChoice(
                             id = playlist.id,
                             title = playlist.title,
-                            artwork = libraryArtwork(playlist.id, playlist.thumbnail, playlist.customThumbnail),
+                            artwork = artwork,
                             songCount = songCounts[playlist.id],
                             author = playlist.author,
+                            generatedCoverSeed =
+                                playlist.id.takeIf {
+                                    playlist.isLocal && playlist.customThumbnail.isNullOrBlank() && !artwork.isAutoPlaylistIcon()
+                                },
                         )
                     },
                 membership = membership,

@@ -33,8 +33,12 @@ fun OnboardingPreferences(
                 )
             }
 
+            OnboardingPage.DOWNLOADS -> {
+                mapOf(SettingsPageId.PLAYER to setOf("audioQuality", "autoDownloadOnLike"))
+            }
+
             OnboardingPage.PLAYBACK -> {
-                mapOf(SettingsPageId.PLAYER to setOf("musicVideoPlaybackEnabled", "castEnabled"))
+                mapOf(SettingsPageId.PLAYER to setOf("audioNormalization", "skipSilence"))
             }
 
             else -> {

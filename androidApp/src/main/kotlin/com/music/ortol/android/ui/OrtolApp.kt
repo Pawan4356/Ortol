@@ -52,7 +52,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -133,7 +132,6 @@ import androidx.compose.ui.zIndex
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -150,12 +148,9 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationEventDispatcherOwnerHostDefaultKey
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.music.ortol.android.App
 import com.music.ortol.android.BuildConfig
-import com.music.ortol.android.LocalListenTogetherManager
 import com.music.ortol.android.LocalMiniPlayerBottomInset
 import com.music.ortol.android.LocalPlayerExpanded
 import com.music.ortol.android.LocalPlayerExpandedOrExpanding
@@ -164,10 +159,8 @@ import com.music.ortol.android.LocalStartupPresentation
 import com.music.ortol.android.MainActivity
 import com.music.ortol.android.deviceconnect.AndroidDeviceConnect
 import com.music.ortol.android.extensions.findActivity
-import com.music.ortol.android.listentogether.AndroidListenTogetherManager
 import com.music.ortol.android.locale.AppLocale
 import com.music.ortol.android.playback.AndroidPlaybackController
-import com.music.ortol.android.playback.ListenTogetherPlaybackRequest
 import com.music.ortol.android.playback.LocalPlayerConnection
 import com.music.ortol.android.playback.PlayerConnection
 import com.music.ortol.android.playback.SongDownloadManager
@@ -222,7 +215,7 @@ import com.music.ortol.android.utils.isAndroidAutomotive
 import com.music.ortol.android.viewmodels.LibraryViewModel
 import com.music.ortol.android.viewmodels.PlaybackViewModel
 import com.music.ortol.shared.api.musicvideo.MusicVideoResolver
-import com.music.ortol.shared.auth.AuthManager
+import com.music.ortol.shared.auth.AnonymousYouTubeSession
 import com.music.ortol.shared.constants.MiniPlayerHeight
 import com.music.ortol.shared.constants.ModernMiniPlayerBottomSpacing
 import com.music.ortol.shared.constants.WideNavigationRailCollapsedWidth
@@ -236,7 +229,6 @@ import com.music.ortol.shared.download.findYouTubeLink
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.action_not_now
 import com.music.ortol.shared.generated.resources.back
-import com.music.ortol.shared.generated.resources.cancel
 import com.music.ortol.shared.generated.resources.continue_playback_message
 import com.music.ortol.shared.generated.resources.continue_playback_title
 import com.music.ortol.shared.generated.resources.devtools_title
@@ -244,11 +236,6 @@ import com.music.ortol.shared.generated.resources.downloads
 import com.music.ortol.shared.generated.resources.error
 import com.music.ortol.shared.generated.resources.filter_library
 import com.music.ortol.shared.generated.resources.home
-import com.music.ortol.shared.generated.resources.listen_together
-import com.music.ortol.shared.generated.resources.listen_together_guest_choice_message
-import com.music.ortol.shared.generated.resources.listen_together_guest_choice_title
-import com.music.ortol.shared.generated.resources.listen_together_guest_queue
-import com.music.ortol.shared.generated.resources.listen_together_guest_solo
 import com.music.ortol.shared.generated.resources.menu_history
 import com.music.ortol.shared.generated.resources.menu_stop
 import com.music.ortol.shared.generated.resources.mysterious_fourth_tab
@@ -264,7 +251,6 @@ import com.music.ortol.shared.generated.resources.updates_available_title
 import com.music.ortol.shared.generated.resources.updates_changelog_preview
 import com.music.ortol.shared.generated.resources.updates_pending_parenthetical
 import com.music.ortol.shared.generated.resources.youtube_music
-import com.music.ortol.shared.listentogether.parseListenTogetherInvitation
 import com.music.ortol.shared.model.BuiltinPlaylist
 import com.music.ortol.shared.model.SearchFilter
 import com.music.ortol.shared.model.SongItem
@@ -300,7 +286,6 @@ import com.music.ortol.shared.ui.design.expressive.components.ExpressiveMiniPlay
 import com.music.ortol.shared.ui.haptics.HapticEvent
 import com.music.ortol.shared.ui.haptics.rememberOrtolHaptics
 import com.music.ortol.shared.ui.icons.OrtolIcons
-import com.music.ortol.shared.ui.listentogether.ListenTogetherGlobalEvents
 import com.music.ortol.shared.ui.menu.ContentUndoHintsSnackbar
 import com.music.ortol.shared.ui.menu.HiddenHomeItemsSnackbar
 import com.music.ortol.shared.ui.menu.LocalContextMenuAnchor
@@ -339,7 +324,6 @@ import com.music.ortol.shared.ui.settings.SettingsPageId
 import com.music.ortol.shared.ui.theme.resolveThemeSeedColor
 import com.music.ortol.shared.ui.utils.LocalMouseScrollFactors
 import com.music.ortol.shared.utils.BlockScreenshots
-import com.music.ortol.shared.utils.extractListenTogetherRoomCode
 import com.music.ortol.shared.utils.parseYouTubePodcastId
 import com.music.ortol.shared.utils.parseYouTubeStartPositionMs
 import com.music.ortol.shared.utils.parseYouTubeUrl
@@ -362,7 +346,6 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
-import coil3.compose.AsyncImage as CoilAsyncImage
 
 private const val NAVIGATION_ROUTE_METADATA_KEY = "ortol:route"
 
@@ -380,7 +363,6 @@ fun OrtolApp(
     val directionToNavigationRail = if (LocalLayoutDirection.current == LayoutDirection.Ltr) FocusDirection.Left else FocusDirection.Right
     val stopPlaybackLabel = stringResource(Res.string.menu_stop)
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val authManager = remember { AuthManager() }
     val playbackNetworkState by PlaybackNetworkStateStore.state.collectAsState()
     LifecycleStartEffect(Unit) {
         App.instance.playbackNetworkMonitor.refresh()
@@ -395,9 +377,8 @@ fun OrtolApp(
     val pureBlack = Settings.shared.isPureBlackTheme(darkTheme)
 
     val coroutineScope = rememberCoroutineScope()
-    LaunchedEffect(authManager) {
-        authManager.restorePersistedSession()
-        authManager.restoreSession()
+    LaunchedEffect(Unit) {
+        AnonymousYouTubeSession.restore()
     }
 
     LaunchedEffect(Unit) {
@@ -494,7 +475,6 @@ fun OrtolApp(
             }
         }
         var pendingSearchQuery by remember { mutableStateOf<String?>(null) }
-        var pendingRoomCode by rememberSaveable { mutableStateOf<String?>(null) }
         var pendingCancelAllDownloads by rememberSaveable { mutableStateOf(false) }
         var continuePlaybackPromptHandled by rememberSaveable { mutableStateOf(false) }
         var showContinuePlaybackPrompt by rememberSaveable { mutableStateOf(false) }
@@ -630,12 +610,9 @@ fun OrtolApp(
 
         val playerConnection = playbackViewModel.playerConnection
         val playbackController = remember(playerConnection) { AndroidPlaybackController(playerConnection, coroutineScope) }
-        var listenTogetherManager by remember(playerConnection) {
-            mutableStateOf(AndroidListenTogetherManager.currentManager)
-        }
         val playerPlatform =
-            remember(context, playerConnection, listenTogetherManager) {
-                AndroidPlayerPlatform(context.findActivity(), playerConnection, listenTogetherManager)
+            remember(context, playerConnection) {
+                AndroidPlayerPlatform(context.findActivity(), playerConnection)
             }
         val playerViewModel: PlayerViewModel = koinInject()
         val downloadManager: SongDownloadManager = koinInject()
@@ -651,9 +628,6 @@ fun OrtolApp(
         UnavailableSongSnackbar(snackbarHostState)
         YouTubeSyncSnackbar(snackbarHostState)
         LyricsTranslationSnackbar(snackbarHostState, playerViewModel.lyricsTranslationFailures)
-        listenTogetherManager?.let { manager ->
-            ListenTogetherGlobalEvents(manager) { snackbarHostState.showSnackbar(it) }
-        }
         PlaylistSaveFeedback(snackbarHostState)
         val addToPlaylist = rememberSongsPlaylistAdder(database)
         val downloadRequests by downloadManager.requests.collectAsState()
@@ -872,15 +846,12 @@ fun OrtolApp(
             LocalPlayerConnection provides playerConnection,
             LocalPlayerSession provides playerConnection,
             LocalPlayerPlatform provides playerPlatform,
-            LocalListenTogetherManager provides listenTogetherManager,
             LocalUseDesktopUi provides useDesktopUi,
             LocalContextMenuAnchor provides menuAnchor,
             LocalMouseScrollFactors provides rememberMouseScrollFactors(),
             LocalPlaylistAdder provides addToPlaylist,
         ) {
             val appAccountButton: @Composable (Modifier) -> Unit = { buttonModifier ->
-                val accountName = authManager.accountName
-                val accountThumbnail = authManager.accountThumbnail
                 var showAccountMenu by remember { mutableStateOf(false) }
                 val updatePending = stringResource(Res.string.update_pending)
                 Box {
@@ -898,11 +869,7 @@ fun OrtolApp(
                             ).navigationPopupSource(),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
-                        TopBarProfileAvatar(
-                            accountName = accountName,
-                            accountThumbnail = accountThumbnail,
-                            hasPendingUpdate = hasPendingUpdate,
-                        )
+                        TopBarProfileAvatar(hasPendingUpdate = hasPendingUpdate)
                     }
                     if (showAccountMenu) {
                         AccountMenu(
@@ -961,7 +928,6 @@ fun OrtolApp(
                         }
                     }
                 }
-                ListenTogetherPlaybackRequestHandler(playerConnection)
                 BoxWithConstraints(
                     Modifier
                         .weight(1f)
@@ -988,7 +954,7 @@ fun OrtolApp(
                     ContentUndoHintsSnackbar(snackbarHostState) { page ->
                         coroutineScope.launch {
                             if (hasMedia) playerBottomSheetState.collapseSoft()
-                            navigator.navigate(page.settingsPage?.let { Screen.SettingsPage(it) } ?: Screen.ListenTogetherBlockedUsers)
+                            navigator.navigate(Screen.SettingsPage(page.settingsPage))
                         }
                     }
                     val calculateFloatingActionsBottomInset by rememberUpdatedState {
@@ -1025,11 +991,6 @@ fun OrtolApp(
                     LifecycleStartEffect(libraryViewModel, libraryActive) {
                         libraryViewModel.shared.setActive(libraryActive)
                         onStopOrDispose { libraryViewModel.shared.setActive(false) }
-                    }
-                    val listenTogetherVisible = currentRoute == Screen.ListenTogether && !isPlayerExpandedOrExpanding
-                    LifecycleResumeEffect(listenTogetherVisible) {
-                        AndroidListenTogetherManager.setScreenVisible(listenTogetherVisible)
-                        onPauseOrDispose { AndroidListenTogetherManager.setScreenVisible(false) }
                     }
 
                     val isPlayerExpanded = playerBottomSheetState.isExpanded
@@ -1075,12 +1036,6 @@ fun OrtolApp(
                             return@LaunchedEffect
                         }
                         val destination = intent.toIncomingDestination()
-                        if (!Settings.shared.listenTogetherEnabled &&
-                            (destination is IncomingDestination.ListenTogether || destination == IncomingDestination.ListenTogetherRoom)
-                        ) {
-                            onIncomingIntentConsumed(intent)
-                            return@LaunchedEffect
-                        }
                         if (destination != null && destination !is IncomingDestination.Search) {
                             pendingSearchQuery = null
                         }
@@ -1108,11 +1063,6 @@ fun OrtolApp(
                             IncomingDestination.CancelAllDownloads -> {
                                 pendingCancelAllDownloads = true
                                 navigator.navigate(Screen.Downloads)
-                            }
-
-                            IncomingDestination.ListenTogetherRoom -> {
-                                pendingRoomCode = null
-                                navigator.navigate(Screen.ListenTogether)
                             }
 
                             is IncomingDestination.Updates -> {
@@ -1179,13 +1129,6 @@ fun OrtolApp(
 
                             is IncomingDestination.Browse -> {
                                 navigator.navigate(Screen.Browse(destination.id, destination.params, destination.title))
-                            }
-
-                            is IncomingDestination.ListenTogether -> {
-                                pendingRoomCode = destination.roomCode
-                                pendingOpenPlayer = false
-                                if (hasMedia) playerBottomSheetState.collapseSoft()
-                                navigator.navigate(Screen.ListenTogether)
                             }
 
                             is IncomingDestination.PasteVideo -> {
@@ -1437,22 +1380,6 @@ fun OrtolApp(
                                                             )
                                                         }
                                                     }
-                                                    if (Settings.shared.listenTogetherEnabled && Screen.ListenTogether !in railScreens) {
-                                                        TopBarIconButton(
-                                                            floating = useFloatingTopBar,
-                                                            onClick = { navigator.navigate(Screen.ListenTogether) },
-                                                            modifier =
-                                                                Modifier.focusOutline(
-                                                                    CircleShape,
-                                                                ),
-                                                        ) {
-                                                            Icon(
-                                                                OrtolIcons.Outlined.Group,
-                                                                contentDescription = stringResource(Res.string.listen_together),
-                                                                modifier = Modifier.size(24.dp),
-                                                            )
-                                                        }
-                                                    }
                                                     if (!hasDesktopCaption) {
                                                         appAccountButton(if (useFloatingTopBar) Modifier.floatingBarCircle() else Modifier)
                                                     }
@@ -1535,7 +1462,6 @@ fun OrtolApp(
                                                     val navEntryProvider =
                                                         remember(
                                                             navigator,
-                                                            authManager,
                                                             context,
                                                             coroutineScope,
                                                             floatingActionsBottomInset,
@@ -1545,12 +1471,10 @@ fun OrtolApp(
                                                         ) {
                                                             getEntryProvider(
                                                                 navigator,
-                                                                authManager,
                                                                 context,
                                                                 coroutineScope,
                                                                 { pendingSearchQuery },
                                                                 { pendingSearchQuery = null },
-                                                                { pendingRoomCode },
                                                                 { pendingCancelAllDownloads },
                                                                 { pendingCancelAllDownloads = false },
                                                                 floatingActionsBottomInset,
@@ -1807,10 +1731,6 @@ fun OrtolApp(
                                     playerBottomSheetState.collapseSoft()
                                     navigator.navigate(Screen.Artist(artistId))
                                 },
-                                onNavigateToListenTogether = {
-                                    playerBottomSheetState.collapseSoft()
-                                    navigator.navigate(Screen.ListenTogether)
-                                },
                                 onNavigateToIntegrations = {
                                     playerBottomSheetState.collapseSoft()
                                     navigator.navigate(Screen.Integrations)
@@ -1900,76 +1820,7 @@ fun OrtolApp(
 }
 
 @Composable
-private fun ListenTogetherPlaybackRequestHandler(playerConnection: PlayerConnection) {
-    var request by remember { mutableStateOf<ListenTogetherPlaybackRequest?>(null) }
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(playerConnection) {
-        playerConnection.listenTogetherPlaybackRequests.collect { request = it }
-    }
-
-    PopupContent(request) { pending ->
-        AlertDialog(
-            onDismissRequest = { request = null },
-            icon = {
-                Icon(
-                    imageVector = OrtolIcons.Filled.Groups,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            },
-            title = { Text(stringResource(Res.string.listen_together_guest_choice_title)) },
-            text = { Text(stringResource(Res.string.listen_together_guest_choice_message)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        AndroidListenTogetherManager.suggestTrack(pending.song)
-                        request = null
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(Res.string.listen_together_guest_queue))
-                }
-            },
-            dismissButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { request = null }, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(Res.string.cancel))
-                    }
-                    TextButton(
-                        onClick = {
-                            request = null
-                            scope.launch {
-                                if (AndroidListenTogetherManager.leaveRoomAndWait()) {
-                                    if (pending.queue.isNotEmpty()) {
-                                        playerConnection.playQueue(
-                                            pending.queue,
-                                            pending.startIndex,
-                                            pending.queueTitle,
-                                            shuffleModeEnabled = pending.shuffleModeEnabled,
-                                        )
-                                    } else {
-                                        playerConnection.playSong(pending.song, "")
-                                    }
-                                }
-                            }
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(stringResource(Res.string.listen_together_guest_solo))
-                    }
-                }
-            },
-        )
-    }
-}
-
-@Composable
-private fun TopBarProfileAvatar(
-    accountName: String,
-    accountThumbnail: String,
-    hasPendingUpdate: Boolean,
-) {
+private fun TopBarProfileAvatar(hasPendingUpdate: Boolean) {
     Box(modifier = Modifier.size(30.dp)) {
         Box(
             modifier =
@@ -1980,46 +1831,12 @@ private fun TopBarProfileAvatar(
                     .background(MaterialTheme.colorScheme.surfaceContainer),
             contentAlignment = Alignment.Center,
         ) {
-            if (accountName.isNotEmpty() && accountThumbnail.isNotEmpty()) {
-                val context = LocalContext.current
-                val startupPresentation = LocalStartupPresentation.current
-                var avatarReady by remember(accountThumbnail) { mutableStateOf(false) }
-                var avatarLoaded by remember(accountThumbnail) { mutableStateOf(false) }
-                SideEffect { startupPresentation?.avatarReady = avatarReady }
-                val request =
-                    remember(context, accountThumbnail) {
-                        ImageRequest
-                            .Builder(context)
-                            .data(accountThumbnail)
-                            .crossfade(false)
-                            .build()
-                    }
-                if (!avatarLoaded) {
-                    Icon(
-                        OrtolIcons.Outlined.AccountCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-                CoilAsyncImage(
-                    model = request,
-                    contentDescription = stringResource(Res.string.profile),
-                    onSuccess = {
-                        avatarLoaded = true
-                        avatarReady = true
-                    },
-                    onError = { avatarReady = true },
-                    modifier = Modifier.fillMaxSize().clip(CircleShape),
-                )
-            } else {
-                Icon(
-                    OrtolIcons.Outlined.AccountCircle,
-                    contentDescription = stringResource(Res.string.profile),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
+            Icon(
+                OrtolIcons.Outlined.AccountCircle,
+                contentDescription = stringResource(Res.string.profile),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
+            )
         }
         if (hasPendingUpdate) {
             Box(
@@ -2110,8 +1927,6 @@ sealed class IncomingDestination {
 
     object CancelAllDownloads : IncomingDestination()
 
-    object ListenTogetherRoom : IncomingDestination()
-
     data class Updates(
         val installError: String? = null,
         val attemptToken: String? = null,
@@ -2151,10 +1966,6 @@ sealed class IncomingDestination {
         val id: String,
         val params: String?,
         val title: String?,
-    ) : IncomingDestination()
-
-    data class ListenTogether(
-        val roomCode: String,
     ) : IncomingDestination()
 
     data class PlayVideo(
@@ -2222,10 +2033,6 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
             IncomingDestination.CancelAllDownloads
         }
 
-        MainActivity.ACTION_LISTEN_TOGETHER -> {
-            IncomingDestination.ListenTogetherRoom
-        }
-
         MainActivity.ACTION_UPDATES -> {
             IncomingDestination.Updates(
                 installError = getStringExtra(MainActivity.EXTRA_UPDATE_INSTALL_ERROR),
@@ -2249,8 +2056,6 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
 
 private fun incomingUrlDestination(rawUri: String): IncomingDestination? {
     parseYouTubePodcastId(rawUri)?.let { return IncomingDestination.Podcast(it) }
-    parseListenTogetherInvitation(rawUri)?.let { return IncomingDestination.ListenTogether(it) }
-    extractListenTogetherRoomCode(rawUri)?.let { return IncomingDestination.ListenTogether(it) }
     when (val parsed = parseYouTubeUrl(rawUri)) {
         is YouTubeUrlParser.ParsedUrl.Video -> {
             return IncomingDestination.PlayVideo(parsed.id, null, parseYouTubeStartPositionMs(rawUri))
@@ -2302,8 +2107,6 @@ fun Intent.widgetTargetDestination(): IncomingDestination? {
     }
 }
 
-fun String.sanitizeRoomCode(): String = filter { it.isLetterOrDigit() }.uppercase().take(8)
-
 fun resolveAndPersistStartupScreen(): Screen {
     val default =
         when {
@@ -2331,13 +2134,11 @@ fun NavKey.isVisibleNavigationScreen(): Boolean =
 
 fun getEntryProvider(
     navigator: Navigator,
-    authManager: AuthManager,
     context: Context,
     scope: CoroutineScope,
     // Getters: nav3 keeps a retained entry's content across provider changes, so entries must read the current value.
     pendingSearchQuery: () -> String?,
     onSearchQueryConsumed: () -> Unit,
-    pendingRoomCode: () -> String?,
     pendingCancelAllDownloads: () -> Boolean,
     onCancelAllDownloadsPromptShown: () -> Unit,
     floatingActionsBottomInset: State<Dp>,
@@ -2501,7 +2302,6 @@ fun getEntryProvider(
         entry<Screen.Integrations>(metadata = navTabMetadata) {
             IntegrationsScreen(
                 onNavigateBack = { navigator.goBack() },
-                onNavigateToListenTogether = { navigator.navigate(Screen.ListenTogetherSettings) },
             )
         }
 

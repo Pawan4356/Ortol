@@ -38,7 +38,7 @@ Turn on **Skip AI music with SoundProof** in Content settings to check the queue
 
 Metrolist follows [SoundProof's default skip rules](https://github.com/NuclearBlox/SoundProof-extension/blob/main/Utils/processCurrentSong.js). It skips verified AI artists and artists with at least three votes when the AI vote margin rounds to 50% or more of all votes. It compares displayed and original artist names without regard to case. Artists who share a name can match the same entry. Local files, uploads and podcasts are exempt.
 
-Metrolist removes matches before choosing the next track for crossfade or gapless playback. If a list update flags a prepared track, the player discards that preload and prepares the next eligible track. The update leaves queues controlled by another device or a Listen Together host alone.
+Metrolist removes matches before choosing the next track for crossfade or gapless playback. If a list update flags a prepared track, the player discards that preload and prepares the next eligible track. The update leaves queues controlled by another device alone.
 
 The filtered list uses data from NuclearBlox's SoundProof under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) and [Soul0verAI by xoundbyte](https://github.com/xoundbyte/soul-over-ai) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
@@ -66,9 +66,9 @@ The handover requires a prepared player that has finished prebuffering, is regis
 
 Android and iOS share the disabled-by-default **Resume on Bluetooth connect** preference. On iOS, a new Bluetooth A2DP, HFP or LE output must become the active audio route while a prepared local queue is paused. Existing outputs at player startup, wired headphones, speakers, input-only devices and route overrides do not trigger playback. Detection reads the current route without activating the audio session or selecting an output.
 
-An interruption, route change, queue change, playback command or resource replacement cancels a queued resume. Unprepared, failed and ended items, pending playback or video requests, Listen Together guests and remote playback owners cannot resume through this setting. The iOS controller's `isLocalPlaybackOwner` check must include pending and active Cast or Device Connect ownership when those integrations are bound.
+An interruption, route change, queue change, playback command or resource replacement cancels a queued resume. Unprepared, failed and ended items, pending playback or video requests and remote playback owners cannot resume through this setting. The iOS controller's `isLocalPlaybackOwner` check must include pending and active Cast or Device Connect ownership when those integrations are bound.
 
-On a real iPhone or iPad, verify the preference off and on with a paused prepared queue. Connect, disconnect and reconnect Bluetooth audio, start the app with it already connected, and switch between Bluetooth, wired headphones and speakers. Repeat during an interruption and while issuing Pause, changing tracks or leaving a Listen Together room. A restored queue without a prepared item must remain paused. Verify remote ownership with Cast and Device Connect after integration.
+On a real iPhone or iPad, verify the preference off and on with a paused prepared queue. Connect, disconnect and reconnect Bluetooth audio, start the app with it already connected, and switch between Bluetooth, wired headphones and speakers. Repeat during an interruption and while issuing Pause or changing tracks. A restored queue without a prepared item must remain paused. Verify remote ownership with Cast and Device Connect after integration.
 
 ## Seek diagnostics
 
@@ -84,7 +84,7 @@ Seek-bar release requires a changed value and the same song and duration as the 
 
 ## SponsorBlock
 
-Android, desktop and iOS can skip promotional segments in podcast episodes when enabled in Playback settings. iOS schedules AVPlayer boundaries at segment starts so short segments can also be skipped in the background. Turning the setting off, changing the podcast or closing the playback scope cancels observation and clears those boundaries. Listen Together guests do not skip independently; hosts send their skip position to the room. Skip notices use the app's selected language.
+Android, desktop and iOS can skip promotional segments in podcast episodes when enabled in Playback settings. iOS schedules AVPlayer boundaries at segment starts so short segments can also be skipped in the background. Turning the setting off, changing the podcast or closing the playback scope cancels observation and clears those boundaries. Skip notices use the app's selected language.
 
 The shared observer sends a four-character SHA-256 prefix to the [SponsorBlock API](https://wiki.sponsor.ajay.app/w/API_Docs#GET_/api/skipSegments/:sha256HashPrefix) and matches video IDs locally. Invalid ranges and non-skip actions are ignored. Network failure does not interrupt playback. [SponsorBlock data](https://sponsor.ajay.app/) uses [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 

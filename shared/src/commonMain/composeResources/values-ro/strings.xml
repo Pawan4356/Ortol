@@ -757,7 +757,7 @@
     <string name="listen_together_share_logs">Partajează jurnalele funcției Asculați împreună</string>
     <string name="listen_together_users">Utilizatori</string>
     <string name="listen_together_android_user">Utilizator Android</string>
-    <string name="listen_together_blocked_by_host">Blocat de gazdă</string>
+    <string name="device_connect_blocked_by_host">Blocat de gazdă</string>
     <string name="listen_together_log_host_changed">Gazda s-a schimbat</string>
     <string name="listen_together_log_join_rejected">Alăturare respinsă</string>
     <string name="listen_together_log_joined_room">S-a alăturat camerei</string>
@@ -1133,10 +1133,10 @@
     <string name="widget_turntable">Platan</string>
     <string name="listen_together">Ascultați împreună</string>
     <string name="listen_together_server_url">URL server</string>
-    <string name="listen_together_connected">Conectat</string>
+    <string name="device_connect_connected">Conectat</string>
     <string name="listen_together_reconnecting">Se reconectează…</string>
-    <string name="listen_together_disconnected">Deconectat</string>
-    <string name="listen_together_error">Eroare de conexiune</string>
+    <string name="device_connect_disconnected">Deconectat</string>
+    <string name="device_connect_error">Eroare de conexiune</string>
     <string name="listen_together_room_code">Cod cameră</string>
     <string name="mute">Mut</string>
     <string name="unmute">Pornește sunetul</string>

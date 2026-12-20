@@ -636,7 +636,7 @@
     <string name="listen_together_share_logs">Bagikan log Dengar Bersama</string>
     <string name="listen_together_users">Pengguna</string>
     <string name="listen_together_android_user">Pengguna Android</string>
-    <string name="listen_together_blocked_by_host">Diblokir oleh host</string>
+    <string name="device_connect_blocked_by_host">Diblokir oleh host</string>
     <string name="listen_together_log_host_changed">Host telah berubah</string>
     <string name="listen_together_log_join_rejected">Permintaan gabung ditolak</string>
     <string name="listen_together_log_kicked_from_room">Dikeluarkan dari ruangan</string>
@@ -982,10 +982,10 @@
     </plurals>
     <string name="listen_together">Dengar Bersama</string>
     <string name="listen_together_server_url">URL Server</string>
-    <string name="listen_together_connected">Terhubung</string>
+    <string name="device_connect_connected">Terhubung</string>
     <string name="listen_together_reconnecting">Menghubungkan ulang…</string>
-    <string name="listen_together_disconnected">Terputus</string>
-    <string name="listen_together_error">Kesalahan koneksi</string>
+    <string name="device_connect_disconnected">Terputus</string>
+    <string name="device_connect_error">Kesalahan koneksi</string>
     <string name="listen_together_room_code">Kode ruangan</string>
     <string name="listen_together_logs">Log koneksi</string>
     <string name="listen_together_no_logs">Belum ada log</string>

@@ -30,15 +30,14 @@ import com.music.ortol.shared.generated.resources.downloaded
 import com.music.ortol.shared.generated.resources.filter_library
 import com.music.ortol.shared.generated.resources.history
 import com.music.ortol.shared.generated.resources.home
-import com.music.ortol.shared.generated.resources.listen_together
 import com.music.ortol.shared.generated.resources.podcast
 import com.music.ortol.shared.generated.resources.statistics
 import com.music.ortol.shared.generated.resources.top_playlist_title
 import com.music.ortol.shared.generated.resources.uploaded_playlist_name
 import com.music.ortol.shared.settings.NavItem
 import com.music.ortol.shared.settings.NavigationId
-import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.ui.navigation.Screen
+import com.music.ortol.shared.ui.navigation.screenForNavigationId
 import org.jetbrains.compose.resources.stringResource
 
 object LayoutUtils {
@@ -95,7 +94,7 @@ object LayoutUtils {
         remember {
             derivedStateOf {
                 LibraryState.sidebarNavItems.filter {
-                    it.visible && (it.id != NavigationId.LISTEN_TOGETHER || Settings.shared.listenTogetherEnabled)
+                    it.visible && screenForNavigationId(it.id) != null
                 }
             }
         }
@@ -115,7 +114,6 @@ object LayoutUtils {
                 NavigationId.LIBRARY -> stringResource(Res.string.filter_library)
                 NavigationId.HISTORY -> stringResource(Res.string.history)
                 NavigationId.STATISTICS -> stringResource(Res.string.statistics)
-                NavigationId.LISTEN_TOGETHER -> stringResource(Res.string.listen_together)
                 else -> appName
             }
         val autoPlaylistTitle =
@@ -208,7 +206,6 @@ object LayoutUtils {
             Screen.Library,
             Screen.History,
             Screen.Statistics,
-            Screen.ListenTogether,
             -> {
                 clearContentSelection(clearSearch = true)
             }

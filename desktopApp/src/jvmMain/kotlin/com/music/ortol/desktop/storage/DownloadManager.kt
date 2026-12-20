@@ -12,7 +12,6 @@ import com.music.ortol.shared.db.upsertHistorySong
 import com.music.ortol.shared.db.withDatabaseTransaction
 import com.music.ortol.shared.model.AlbumTiny
 import com.music.ortol.shared.model.ArtistTiny
-import com.music.ortol.shared.model.LyricsProvider
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.artworkExplicitness
 import com.music.ortol.shared.model.isPodcast
@@ -21,6 +20,7 @@ import com.music.ortol.shared.network.HttpFailureLog
 import com.music.ortol.shared.network.sharedHttpEngine
 import com.music.ortol.shared.network.sharedHttpTransportHandlesFailures
 import com.music.ortol.shared.playback.downloadSabrAudio
+import com.music.ortol.shared.repository.DownloadLyricsEnricher
 import com.music.ortol.shared.repository.LyricsRepository
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTubeRepository
@@ -223,8 +223,8 @@ object DownloadManager {
                     ?.toSet()
                     .orEmpty()
             },
-            fetch = ::cacheDownloadLyrics,
-            isDownloaded = ::isDownloaded,
+            fetch = { song -> cacheDownloadLyrics(song) },
+            isDownloaded = { songId -> isDownloaded(songId) },
         )
     }
     private val metadataLock = Any()
@@ -400,14 +400,7 @@ object DownloadManager {
 
     private suspend fun cacheDownloadLyrics(song: SongItem) {
         try {
-            val lyricsRepo = KoinPlatform.getKoinOrNull()?.getOrNull<LyricsRepository>() ?: return
-            val preferred =
-                LyricsProvider.preferredProvidersForFetch(
-                    LyricsProvider.parseUserOrderFromStoredCsv(Settings.shared.lyricsProviderOrder),
-                    LyricsProvider.parseEnabledFromStoredCsv(Settings.shared.lyricsEnabledProviders),
-                    Settings.shared.lyricsYoutubeCaptionsEnabled,
-                )
-            lyricsRepo.prefetchDownloadLyrics(song, preferred)
+            KoinPlatform.getKoinOrNull()?.getOrNull<LyricsRepository>()?.prefetchDownloadLyrics(song)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1267,15 +1260,3 @@ object DownloadManager {
 internal fun deleteDownloadFiles(files: List<File>) {
     files.forEach { Files.deleteIfExists(it.toPath()) }
 }
-
-internal suspend fun LyricsRepository.prefetchDownloadLyrics(
-    song: SongItem,
-    preferredProviders: List<LyricsProvider>,
-) = getLyrics(
-    videoId = song.id,
-    title = song.title,
-    artist = song.artists.joinToString(", ") { it.name },
-    duration = song.duration?.times(1000L),
-    album = song.album?.name,
-    preferredProviders = preferredProviders,
-)

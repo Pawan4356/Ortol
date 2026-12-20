@@ -29,6 +29,7 @@ import com.music.ortol.shared.model.LyricsTimingKind
 import com.music.ortol.shared.model.LyricsTranslationProgress
 import com.music.ortol.shared.model.MlxDocument
 import com.music.ortol.shared.model.MlxSong
+import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.WordTimestamp
 import com.music.ortol.shared.model.lyricsProviderLabel
 import com.music.ortol.shared.settings.Settings
@@ -538,6 +539,17 @@ class LyricsRepository(
         }
 
         return getUserLyrics(videoId)?.let { LyricsWithProviderModel(it, USER_LYRICS_PROVIDER, isUserSelected = true) } ?: selectedResult
+    }
+
+    /** Looks up and saves lyrics for a downloaded song so they are available offline. */
+    suspend fun prefetchDownloadLyrics(song: SongItem) {
+        getLyrics(
+            videoId = song.id,
+            title = song.title,
+            artist = song.artists.joinToString(", ") { it.name },
+            duration = song.duration?.times(1000L),
+            album = song.album?.name,
+        )
     }
 
     fun getProviderResultsFlow(

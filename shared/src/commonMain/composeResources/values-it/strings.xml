@@ -791,7 +791,7 @@
     <string name="play_track_by_artist">Riproduci %1$s di %2$s</string>
     <string name="share_artist">Condividi artista</string>
     <string name="choose_youtube_channel">Scegli un canale YouTube</string>
-    <string name="listen_together_blocked_by_host">Bloccato dall'host</string>
+    <string name="device_connect_blocked_by_host">Bloccato dall'host</string>
     <string name="listen_together_log_server_error">Errore server</string>
     <string name="listen_together_log_waiting_for_buffers">Attendendo i buffer di riproduzione</string>
     <string name="local_file">File locale</string>
@@ -1204,10 +1204,10 @@
     <string name="widget_turntable">Giradischi</string>
     <string name="listen_together">Listen Together</string>
     <string name="listen_together_server_url">URL server</string>
-    <string name="listen_together_connected">Connesso</string>
+    <string name="device_connect_connected">Connesso</string>
     <string name="listen_together_reconnecting">Riconnessione in corso…</string>
-    <string name="listen_together_disconnected">Disconnesso</string>
-    <string name="listen_together_error">Errore di connessione</string>
+    <string name="device_connect_disconnected">Disconnesso</string>
+    <string name="device_connect_error">Errore di connessione</string>
     <string name="listen_together_room_code">Codice stanza</string>
     <string name="mute">Silenzia</string>
     <string name="unmute">Riattiva audio</string>

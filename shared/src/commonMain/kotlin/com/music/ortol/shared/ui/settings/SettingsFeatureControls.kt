@@ -89,6 +89,7 @@ import com.music.ortol.shared.ui.components.sliders.PlaybackProgressSlider
 import com.music.ortol.shared.ui.haptics.HapticEvent
 import com.music.ortol.shared.ui.haptics.rememberOrtolHaptics
 import com.music.ortol.shared.ui.icons.OrtolIcons
+import com.music.ortol.shared.ui.theme.ThemeSeedPresets
 import com.music.ortol.shared.ui.theme.parseThemeSeedColor
 import com.music.ortol.shared.ui.theme.themeColorScheme
 import org.jetbrains.compose.resources.stringResource
@@ -412,17 +413,7 @@ internal fun ThemeSeedColorSetting(
             if (color != latestSelectedColor) latestOnColorSelected(color.value.toLong())
         }
     }
-    val presets =
-        remember {
-            listOf(
-                Color(0xFF6750A4) to Res.string.theme_color_purple,
-                Color(0xFF006A6A) to Res.string.theme_color_teal,
-                Color(0xFF386A20) to Res.string.theme_color_green,
-                Color(0xFF8C4A60) to Res.string.theme_color_rose,
-                Color(0xFF9C4146) to Res.string.theme_color_red,
-                Color(0xFF765A00) to Res.string.theme_color_gold,
-            )
-        }
+    val presets = ThemeSeedPresets
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

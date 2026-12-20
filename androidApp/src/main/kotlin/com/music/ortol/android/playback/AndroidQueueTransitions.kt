@@ -4,7 +4,6 @@ import android.os.SystemClock
 import androidx.compose.runtime.snapshotFlow
 import androidx.media3.common.Player
 import com.music.ortol.android.deviceconnect.AndroidDeviceConnect
-import com.music.ortol.android.listentogether.AndroidListenTogetherManager
 import com.metrolist.innertubex.extraction.AudioQuality
 import com.metrolist.innertubex.extraction.strategy.PlaybackClientCatalog
 import com.music.ortol.shared.api.musicvideo.MusicVideoResolver
@@ -331,7 +330,7 @@ internal class AndroidQueueTransitions(
 
     fun scheduleNextTrackPreload(trigger: NextTrackPreloadTrigger) {
         if (trigger.invalidationGeneration != nextTrackPreloadInvalidation.value) return
-        if (AndroidDeviceConnect.manager.remote.isActive || AndroidListenTogetherManager.isGuestPlaybackLocked) return
+        if (AndroidDeviceConnect.manager.remote.isActive) return
         val nextVideoId = trigger.nextVideoId ?: return
         val preloadToken = nextTrackPreloadToken
         if (
@@ -382,7 +381,6 @@ internal class AndroidQueueTransitions(
                                 videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
                                 networkConnected = PlaybackNetworkStateStore.current.connected,
                                 remotePlaybackActive = AndroidDeviceConnect.manager.remote.isActive,
-                                guestPlaybackLocked = AndroidListenTogetherManager.isGuestPlaybackLocked,
                             ),
                         isCounterpartAllowed = { !BlockedContent.isBlocked(it) && !SoundProof.matches(it) },
                         resolveMusicTrack = musicVideoResolver::resolveMusicTrack,
@@ -462,7 +460,7 @@ internal class AndroidQueueTransitions(
         ) {
             return
         }
-        if (AndroidDeviceConnect.manager.remote.isActive || AndroidListenTogetherManager.isGuestPlaybackLocked) return
+        if (AndroidDeviceConnect.manager.remote.isActive) return
         val upcoming =
             upcomingPreCacheSongs(
                 queue = player.songQueue.value,
@@ -540,7 +538,7 @@ internal class AndroidQueueTransitions(
     }
 
     fun startAndroidCrossfade() {
-        if (AndroidDeviceConnect.manager.remote.isActive || AndroidListenTogetherManager.isGuestPlaybackLocked) return
+        if (AndroidDeviceConnect.manager.remote.isActive) return
         val token = nextTrackPreloadToken ?: return
         val resource = nextTrackPreloadResource ?: return
         val expectedInstanceId = nextTrackPreloadExpectedInstanceId
@@ -625,7 +623,7 @@ internal class AndroidQueueTransitions(
                     }
                 crossfadeFramesActive = true
                 runCrossfadeFrames(playbackActive) {
-                    if (AndroidDeviceConnect.manager.remote.isActive || AndroidListenTogetherManager.isGuestPlaybackLocked) {
+                    if (AndroidDeviceConnect.manager.remote.isActive) {
                         cancelAndroidCrossfade()
                         cancelNextTrackPreload()
                         return@launch
@@ -837,7 +835,7 @@ internal class AndroidQueueTransitions(
         val token = nextTrackPreloadToken ?: return false
         val resource = nextTrackPreloadResource ?: return false
         if (!isPreloadedPlaybackModeCurrent() || nextTrackPreloadExpectedInstanceId != completedPlaybackInstanceId ||
-            AndroidDeviceConnect.manager.remote.isActive || AndroidListenTogetherManager.isGuestPlaybackLocked
+            AndroidDeviceConnect.manager.remote.isActive
         ) {
             cancelNextTrackPreload()
             return false
@@ -886,7 +884,6 @@ internal class AndroidQueueTransitions(
         wantVideo: Boolean,
     ): Boolean =
         !AndroidDeviceConnect.manager.remote.isActive &&
-            !AndroidListenTogetherManager.isGuestPlaybackLocked &&
             sessionId == queue.queueSessionId &&
             trigger.invalidationGeneration == nextTrackPreloadInvalidation.value &&
             player.currentPlaybackInstanceId == trigger.currentPlaybackInstanceId &&

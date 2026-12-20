@@ -96,7 +96,6 @@ import com.music.ortol.desktop.ui.components.deviceConnectSideSheetWidth
 import com.music.ortol.desktop.window.DesktopWindowScope
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.close
-import com.music.ortol.shared.generated.resources.desktop_navigation_together
 import com.music.ortol.shared.generated.resources.done
 import com.music.ortol.shared.generated.resources.edit_sidebar
 import com.music.ortol.shared.generated.resources.filter_library
@@ -174,7 +173,6 @@ private fun navIcons(navId: String): Pair<ImageVector, ImageVector> =
         NavigationId.LIBRARY -> OrtolIcons.Outlined.LibraryMusic to OrtolIcons.Default.LibraryMusic
         NavigationId.HISTORY -> OrtolIcons.Outlined.MusicHistory to OrtolIcons.Filled.MusicHistory
         NavigationId.STATISTICS -> OrtolIcons.Outlined.SsidChart to OrtolIcons.Filled.SsidChart
-        NavigationId.LISTEN_TOGETHER -> OrtolIcons.Outlined.Group to OrtolIcons.Filled.Groups
         else -> OrtolIcons.Default.QuestionMark to OrtolIcons.Default.QuestionMark
     }
 
@@ -201,7 +199,6 @@ private fun DesktopNavigationScaffold(
     val isNavigationRail = !adaptiveLayout.navigationSuiteType.isNavigationBar
     val allItems =
         LibraryState.sidebarNavItems.mapNotNull { item ->
-            if (item.id == NavigationId.LISTEN_TOGETHER && !Settings.shared.listenTogetherEnabled) return@mapNotNull null
             val icons = navIcons(item.id)
             val labelResource =
                 when (item.id) {
@@ -209,7 +206,6 @@ private fun DesktopNavigationScaffold(
                     NavigationId.LIBRARY -> Res.string.filter_library
                     NavigationId.HISTORY -> Res.string.menu_history
                     NavigationId.STATISTICS -> Res.string.statistics
-                    NavigationId.LISTEN_TOGETHER -> Res.string.desktop_navigation_together
                     else -> return@mapNotNull null
                 }
             AdaptiveNavigationItem(

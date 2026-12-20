@@ -90,7 +90,6 @@ private fun clearStoredYouTubeSession() {
             "accountThumbnail" to "",
         ),
     )
-    resetDelegatedSessionLookup()
     val _ = runCatching { Settings.shared.lastLibraryRefreshEpoch = 0L }
     val _ = runCatching { Settings.shared.lastLibraryRefreshAccount = "" }
     val _ = runCatching { Settings.shared.lastRemoteLibraryItemKeysJson = "[]" }

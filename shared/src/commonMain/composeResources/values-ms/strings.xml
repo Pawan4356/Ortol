@@ -704,7 +704,7 @@
     <string name="listen_together_share_logs">Kongsi log Dengar Bersama</string>
     <string name="listen_together_users">Pengguna</string>
     <string name="listen_together_android_user">Pengguna Android</string>
-    <string name="listen_together_blocked_by_host">Disekat oleh hos</string>
+    <string name="device_connect_blocked_by_host">Disekat oleh hos</string>
     <string name="listen_together_log_host_changed">Hos telah berubah</string>
     <string name="listen_together_log_join_rejected">Sertai ditolak</string>
     <string name="listen_together_log_joined_room">Bilik yang disertai</string>

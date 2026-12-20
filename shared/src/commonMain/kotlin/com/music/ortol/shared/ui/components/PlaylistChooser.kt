@@ -118,11 +118,17 @@ internal fun PlaylistChooser(
     PlaylistChooserContent(
         playlists =
             sortedPlaylists.map { playlist ->
+                val artwork = libraryArtwork(playlist.id, playlist.thumbnailUrl, playlist.playlist.customThumbnailUrl)
+                val isLocal = playlist.playlist.isLocal || playlist.playlist.browseId == null
                 PlaylistChoice(
                     id = playlist.id,
                     title = playlist.title,
-                    artwork = libraryArtwork(playlist.id, playlist.thumbnailUrl, playlist.playlist.customThumbnailUrl),
+                    artwork = artwork,
                     songCount = playlist.songCount,
+                    generatedCoverSeed =
+                        playlist.id.takeIf {
+                            isLocal && playlist.playlist.customThumbnailUrl.isNullOrBlank() && !artwork.isAutoPlaylistIcon()
+                        },
                 )
             },
         membership = membership,
@@ -147,6 +153,8 @@ data class PlaylistChoice(
     val artwork: String?,
     val songCount: Int?,
     val author: String? = null,
+    /** Set for a user playlist without its own image: it shows a [GeneratedPlaylistCover] instead of [artwork]. */
+    val generatedCoverSeed: String? = null,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -280,13 +288,16 @@ fun PlaylistChooserContent(
                     item =
                         Material3MenuItemData(
                             icon = {
-                                PlaylistCoverImage(
-                                    url = playlist.artwork,
-                                    modifier =
-                                        contentModifier
-                                            .size(40.dp)
-                                            .clip(ComponentShapes.SmallThumbnailShape),
-                                )
+                                val coverModifier =
+                                    contentModifier
+                                        .size(40.dp)
+                                        .clip(ComponentShapes.SmallThumbnailShape)
+                                val seed = playlist.generatedCoverSeed
+                                if (seed != null) {
+                                    GeneratedPlaylistCover(seed, coverModifier)
+                                } else {
+                                    PlaylistCoverImage(url = playlist.artwork, modifier = coverModifier)
+                                }
                             },
                             title = { Text(playlist.title, modifier = contentModifier) },
                             description = {

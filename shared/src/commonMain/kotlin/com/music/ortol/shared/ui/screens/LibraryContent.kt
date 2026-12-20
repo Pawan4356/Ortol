@@ -1214,10 +1214,10 @@ private fun LibraryItem(
         } else {
             null
         }
-    val localArtwork =
+    val localArtworkSeed =
         (item as? PlaylistItem)
             ?.takeIf { it.isLocal && it.customThumbnail.isNullOrBlank() }
-            ?.artworkThumbnails
+            ?.id
     if (isGridView) {
         Box {
             GridCard(
@@ -1226,7 +1226,7 @@ private fun LibraryItem(
                 subtitle = subtitle,
                 thumbnail =
                     (item as? PlaylistItem)?.let { libraryArtwork(it.id, it.thumbnail, it.customThumbnail) } ?: item.displayThumbnailUrl,
-                localArtwork = localArtwork,
+                localArtworkSeed = localArtworkSeed,
                 isPlaylistArtwork = item is PlaylistItem,
                 icon = null,
                 artistId = artistId,
@@ -1255,7 +1255,7 @@ private fun LibraryItem(
                                 it.customThumbnail,
                             )
                         } ?: item.displayThumbnailUrl,
-                    localArtwork = localArtwork,
+                    localArtworkSeed = localArtworkSeed,
                     isPlaylistArtwork = item is PlaylistItem,
                     icon = null,
                     artistId = artistId,

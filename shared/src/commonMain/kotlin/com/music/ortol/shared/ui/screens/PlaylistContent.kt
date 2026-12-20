@@ -62,7 +62,6 @@ import com.music.ortol.shared.model.playlistLazyItemKeys
 import com.music.ortol.shared.model.playlistOccurrenceIdentity
 import com.music.ortol.shared.model.playlistSearchIndices
 import com.music.ortol.shared.model.playlistTotalDuration
-import com.music.ortol.shared.model.withLocalArtwork
 import com.music.ortol.shared.ui.components.CollectionHeaderHorizontalPadding
 import com.music.ortol.shared.ui.components.CollectionHeaderNavigation
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
@@ -187,7 +186,6 @@ fun PlaylistContent(
     val canEdit = playlist?.canEdit == true
     val onAddSong = onAddSong.takeIf { canEdit }
     val onEdit = onEdit.takeIf { canEdit }
-    val headerPlaylist = remember(playlist, artworkSongs) { playlist?.withLocalArtwork(artworkSongs) }
     val reportedSongCount = playlist?.songCount?.takeIf { it.isNotBlank() }
     val totalSongLabel =
         reportedSongCount?.toIntOrNull()?.let { text.songCount(it) }
@@ -417,7 +415,7 @@ fun PlaylistContent(
                                     } else {
                                         PlaylistHeader(
                                             modifier = Modifier.onSecondaryClick(onMoreOptions),
-                                            playlist = headerPlaylist,
+                                            playlist = playlist,
                                             onEdit = onEdit,
                                             cover = cover,
                                             previewThumbnail = previewThumbnail,
@@ -617,7 +615,7 @@ fun PlaylistContent(
                                     } else {
                                         PlaylistHeader(
                                             modifier = Modifier.onSecondaryClick(onMoreOptions),
-                                            playlist = headerPlaylist,
+                                            playlist = playlist,
                                             titleModifier =
                                                 Modifier.onGloballyPositioned {
                                                     titleBottom =

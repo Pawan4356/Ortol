@@ -45,7 +45,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -125,14 +124,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.ortol.desktop.deviceconnect.DesktopDeviceConnect
 import com.music.ortol.desktop.state.app.UiState
-import com.music.ortol.desktop.state.auth.AuthState
 import com.music.ortol.desktop.state.content.ArtistState
 import com.music.ortol.desktop.state.content.BrowseState
 import com.music.ortol.desktop.state.content.LibraryState
 import com.music.ortol.desktop.state.content.PlaylistAlbumState
 import com.music.ortol.desktop.state.content.PodcastState
 import com.music.ortol.desktop.state.content.SearchState
-import com.music.ortol.desktop.state.playback.ListenTogetherState
 import com.music.ortol.desktop.state.playback.LyricsState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.desktop.storage.DownloadManager
@@ -320,7 +317,6 @@ fun DesktopWindowScope.TopBarWithPlayer(
     val deviceConnectState by DesktopDeviceConnect.manager.remote.state
         .collectAsState()
     val swapControls = PlayerState.swapPlayerControls
-    val isListenTogetherGuest = ListenTogetherState.isListenTogetherGuest()
     val isMacOS = OsUtil.isMac
     var showAccountPanel by remember { mutableStateOf(false) }
     val navItems: @Composable () -> Unit = {
@@ -689,14 +685,10 @@ fun DesktopWindowScope.TopBarWithPlayer(
 
                         if (swapControls) {
                             songCard()
-                            if (!isListenTogetherGuest) {
-                                controlsRow()
-                            }
+                            controlsRow()
                             actionButtons()
                         } else {
-                            if (!isListenTogetherGuest) {
-                                controlsRow()
-                            }
+                            controlsRow()
                             songCard()
                             Spacer(Modifier.width(4.dp))
                             actionButtons()
@@ -924,20 +916,12 @@ private fun AccountMenuButton(
             modifier = Modifier.size(40.dp).navigationPopupSource(),
             shapes = IconButtonDefaults.shapes(),
         ) {
-            val profilePicUrl = AuthState.profilePicUrl
-            if (AuthState.isSignedIn && !profilePicUrl.isNullOrBlank()) {
-                AsyncImage(
-                    url = profilePicUrl,
-                    modifier = Modifier.size(28.dp).clip(CircleShape),
-                )
-            } else {
-                Icon(
-                    OrtolIcons.Outlined.AccountCircle,
-                    contentDescription = stringResource(Res.string.cd_account_menu),
-                    modifier = Modifier.size(24.dp),
-                    tint = if (showAccountMenu) colorScheme.primary else colorScheme.onSurfaceVariant,
-                )
-            }
+            Icon(
+                OrtolIcons.Outlined.AccountCircle,
+                contentDescription = stringResource(Res.string.cd_account_menu),
+                modifier = Modifier.size(24.dp),
+                tint = if (showAccountMenu) colorScheme.primary else colorScheme.onSurfaceVariant,
+            )
         }
         if (showAccountMenu) {
             AccountMenu(

@@ -39,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -62,14 +61,16 @@ import com.music.ortol.shared.generated.resources.onboarding_backup_picker_error
 import com.music.ortol.shared.generated.resources.onboarding_backup_picker_title
 import com.music.ortol.shared.generated.resources.onboarding_backup_restore_failed
 import com.music.ortol.shared.generated.resources.onboarding_begin_setup
+import com.music.ortol.shared.generated.resources.onboarding_downloads_description
+import com.music.ortol.shared.generated.resources.onboarding_downloads_location_hint
+import com.music.ortol.shared.generated.resources.onboarding_downloads_title
 import com.music.ortol.shared.generated.resources.onboarding_finish_description
 import com.music.ortol.shared.generated.resources.onboarding_finish_title
 import com.music.ortol.shared.generated.resources.onboarding_language_lyrics_description
 import com.music.ortol.shared.generated.resources.onboarding_playback_description
 import com.music.ortol.shared.generated.resources.onboarding_settings_hint
 import com.music.ortol.shared.generated.resources.onboarding_step_of
-import com.music.ortol.shared.generated.resources.onboarding_welcome_privacy_description
-import com.music.ortol.shared.generated.resources.privacy_policy
+import com.music.ortol.shared.generated.resources.onboarding_welcome_description
 import com.music.ortol.shared.generated.resources.restore_from_backup
 import com.music.ortol.shared.generated.resources.settings_localization
 import com.music.ortol.shared.generated.resources.settings_playback
@@ -100,6 +101,7 @@ fun DesktopOnboarding(onComplete: () -> Unit) {
         remember {
             buildList {
                 add(OnboardingPage.WELCOME)
+                add(OnboardingPage.DOWNLOADS)
                 add(OnboardingPage.LANGUAGE_LYRICS)
                 add(OnboardingPage.PLAYBACK)
                 add(OnboardingPage.FINISH)
@@ -157,46 +159,50 @@ fun DesktopOnboarding(onComplete: () -> Unit) {
         return OnboardingPageContent(
             page = page,
             title =
-                when (page) {
-                    OnboardingPage.WELCOME -> stringResource(Res.string.side_menu_welcome)
-                    OnboardingPage.LANGUAGE_LYRICS -> stringResource(Res.string.settings_localization)
-                    OnboardingPage.PLAYBACK -> stringResource(Res.string.settings_playback)
-                    OnboardingPage.FINISH -> stringResource(Res.string.onboarding_finish_title)
-                    else -> error("Unsupported desktop onboarding page")
-                },
+                stringResource(
+                    when (page) {
+                        OnboardingPage.WELCOME -> Res.string.side_menu_welcome
+                        OnboardingPage.DOWNLOADS -> Res.string.onboarding_downloads_title
+                        OnboardingPage.LANGUAGE_LYRICS -> Res.string.settings_localization
+                        OnboardingPage.PLAYBACK -> Res.string.settings_playback
+                        OnboardingPage.FINISH -> Res.string.onboarding_finish_title
+                        OnboardingPage.NOTIFICATIONS -> error("Unsupported desktop onboarding page")
+                    },
+                ),
             description =
-                when (page) {
-                    OnboardingPage.WELCOME -> {
-                        stringResource(Res.string.onboarding_welcome_privacy_description)
-                    }
-
-                    OnboardingPage.LANGUAGE_LYRICS -> {
-                        stringResource(Res.string.onboarding_language_lyrics_description)
-                    }
-
-                    OnboardingPage.PLAYBACK -> {
-                        stringResource(Res.string.onboarding_playback_description)
-                    }
-
-                    OnboardingPage.FINISH -> {
-                        stringResource(Res.string.onboarding_finish_description)
-                    }
-                },
+                stringResource(
+                    when (page) {
+                        OnboardingPage.WELCOME -> Res.string.onboarding_welcome_description
+                        OnboardingPage.DOWNLOADS -> Res.string.onboarding_downloads_description
+                        OnboardingPage.LANGUAGE_LYRICS -> Res.string.onboarding_language_lyrics_description
+                        OnboardingPage.PLAYBACK -> Res.string.onboarding_playback_description
+                        OnboardingPage.FINISH -> Res.string.onboarding_finish_description
+                        OnboardingPage.NOTIFICATIONS -> error("Unsupported desktop onboarding page")
+                    },
+                ),
             icon =
                 when (page) {
                     OnboardingPage.WELCOME -> OrtolIcons.Outlined.MusicNote
+                    OnboardingPage.DOWNLOADS -> OrtolIcons.Outlined.Download
                     OnboardingPage.LANGUAGE_LYRICS -> OrtolIcons.Outlined.Language
                     OnboardingPage.PLAYBACK -> OrtolIcons.Outlined.PlayArrow
                     OnboardingPage.FINISH -> OrtolIcons.Filled.Check
+                    OnboardingPage.NOTIFICATIONS -> OrtolIcons.Outlined.NotificationsNone
                 },
             step = index + 1,
             stepCount = pages.size,
             primaryLabel =
-                when (page) {
-                    OnboardingPage.WELCOME -> stringResource(Res.string.onboarding_begin_setup)
-                    OnboardingPage.LANGUAGE_LYRICS, OnboardingPage.PLAYBACK -> stringResource(Res.string.continue_action)
-                    OnboardingPage.FINISH -> stringResource(Res.string.finish)
-                },
+                stringResource(
+                    when (page) {
+                        OnboardingPage.WELCOME -> Res.string.onboarding_begin_setup
+                        OnboardingPage.FINISH -> Res.string.finish
+                        OnboardingPage.DOWNLOADS,
+                        OnboardingPage.NOTIFICATIONS,
+                        OnboardingPage.LANGUAGE_LYRICS,
+                        OnboardingPage.PLAYBACK,
+                        -> Res.string.continue_action
+                    },
+                ),
             secondaryLabel = null,
             isWorking = isWorking,
             error = error.takeIf { index == pageIndex },
@@ -218,7 +224,7 @@ fun DesktopOnboarding(onComplete: () -> Unit) {
     val previousContent = if (pageIndex > 0) pageContent(pageIndex - 1) else null
 
     DesktopOnboardingCard(content, previousContent) { targetPage ->
-        if (targetPage == OnboardingPage.LANGUAGE_LYRICS || targetPage == OnboardingPage.PLAYBACK) {
+        if (targetPage == OnboardingPage.DOWNLOADS || targetPage == OnboardingPage.LANGUAGE_LYRICS || targetPage == OnboardingPage.PLAYBACK) {
             OnboardingPreferences(
                 page = targetPage,
                 host =
@@ -232,6 +238,14 @@ fun DesktopOnboarding(onComplete: () -> Unit) {
                             DesktopLocaleManager.apply(selected)
                         },
                     ),
+            )
+        }
+        if (targetPage == OnboardingPage.DOWNLOADS) {
+            Text(
+                stringResource(Res.string.onboarding_downloads_location_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 20.dp),
             )
         }
         if (targetPage == OnboardingPage.FINISH) {
@@ -330,15 +344,6 @@ private fun DesktopOnboardingPage(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (content.page == OnboardingPage.WELCOME) {
-                        val uriHandler = LocalUriHandler.current
-                        TextButton(
-                            onClick = { val _ = runCatching { uriHandler.openUri("https://metrolist.cc/privacy") } },
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(Res.string.privacy_policy))
-                        }
-                    }
                     Spacer(Modifier.weight(1f))
                     content.onBack?.let { back ->
                         TextButton(

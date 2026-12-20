@@ -145,7 +145,6 @@ fun FullscreenPlayerContent(
     onOpenCast: () -> Unit,
     isCasting: Boolean,
     isBuffering: Boolean = false,
-    canControlPlayback: Boolean,
     backHandlerEnabled: Boolean = true,
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
@@ -263,7 +262,6 @@ fun FullscreenPlayerContent(
                     onToggleSubtitle = { viewModel.setSubtitleActive(!uiState.isSubtitleActive) },
                     onOpenCast = onOpenCast,
                     isCasting = isCasting,
-                    canControlPlayback = canControlPlayback,
                     visible = controlsVisible,
                     onVisibilityChange = { controlsVisible = it },
                     viewModel = viewModel,
@@ -358,7 +356,6 @@ private fun FullscreenControlsOverlay(
     onOpenCast: () -> Unit,
     isCasting: Boolean,
     isBuffering: Boolean = false,
-    canControlPlayback: Boolean,
     visible: Boolean,
     onVisibilityChange: (Boolean) -> Unit,
     viewModel: PlayerViewModel,
@@ -446,25 +443,23 @@ private fun FullscreenControlsOverlay(
                     }
                 }
 
-                if (canControlPlayback) {
-                    Box(
-                        modifier = Modifier.align(Alignment.Center).widthIn(max = 300.dp).fillMaxWidth(),
-                    ) {
-                        PlayerPrimaryControls(
-                            isPlaying = isPlaying,
-                            isLoading = isPlaybackLoading && contentActive,
-                            playText = stringResource(Res.string.play),
-                            pauseText = stringResource(Res.string.pause),
-                            onSkipPrevious = onSkipPrevious,
-                            onTogglePlay = onTogglePlay,
-                            onSkipNext = onSkipNext,
-                            onLongSkipPrevious = onLongSkipPrevious,
-                            onLongSkipNext = onLongSkipNext,
-                            buttonHeight = 56.dp,
-                            showLabels = true,
-                            useRoundedRect = Settings.shared.useRoundedRectPlayButton,
-                        )
-                    }
+                Box(
+                    modifier = Modifier.align(Alignment.Center).widthIn(max = 300.dp).fillMaxWidth(),
+                ) {
+                    PlayerPrimaryControls(
+                        isPlaying = isPlaying,
+                        isLoading = isPlaybackLoading && contentActive,
+                        playText = stringResource(Res.string.play),
+                        pauseText = stringResource(Res.string.pause),
+                        onSkipPrevious = onSkipPrevious,
+                        onTogglePlay = onTogglePlay,
+                        onSkipNext = onSkipNext,
+                        onLongSkipPrevious = onLongSkipPrevious,
+                        onLongSkipNext = onLongSkipNext,
+                        buttonHeight = 56.dp,
+                        showLabels = true,
+                        useRoundedRect = Settings.shared.useRoundedRectPlayButton,
+                    )
                 }
 
                 Column(
@@ -510,7 +505,7 @@ private fun FullscreenControlsOverlay(
                         duration = duration,
                         isPlaying = isPlaying,
                         textBackgroundColor = Color.White,
-                        canSeek = canControlPlayback,
+                        canSeek = true,
                         isCasting = isCasting,
                         songId = currentSong?.id,
                         showTimers = false,
@@ -544,15 +539,15 @@ private fun FullscreenControlsOverlay(
                                 isLyricsActive = uiState.isLyricsVisible,
                                 isQueueActive = uiState.isQueueVisible,
                                 isShuffled = uiState.isShuffleOn,
-                                onShuffleClick = onToggleShuffle.takeIf { canControlPlayback },
-                                onRepeatClick = onToggleRepeat.takeIf { canControlPlayback },
+                                onShuffleClick = onToggleShuffle,
+                                onRepeatClick = onToggleRepeat,
                                 repeatMode =
                                     when (uiState.repeatMode) {
                                         1 -> RepeatMode.ONE
                                         2 -> RepeatMode.ALL
                                         else -> RepeatMode.OFF
                                     },
-                                onSleepTimerClick = onShowSleepTimer.takeIf { canControlPlayback },
+                                onSleepTimerClick = onShowSleepTimer,
                                 isSleepTimerActive = sleepTimerState.isActive,
                                 sleepTimerDisplay =
                                     sleepTimerState.remainingMs
@@ -561,7 +556,7 @@ private fun FullscreenControlsOverlay(
                                 sleepTimerContentDescription = sleepTimerContentDescription(sleepTimerState),
                                 onSubtitleClick = onToggleSubtitle,
                                 isSubtitleActive = uiState.isSubtitleActive,
-                                onCastClick = onOpenCast.takeIf { canControlPlayback },
+                                onCastClick = onOpenCast,
                                 isCasting = isCasting,
                                 touchTarget = 40.dp,
                             )

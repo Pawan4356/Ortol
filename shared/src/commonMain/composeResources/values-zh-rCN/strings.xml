@@ -783,7 +783,7 @@
     <string name="search_songs_artists_podcasts">搜索歌曲、艺人、播客</string>
     <string name="connect">连接</string>
     <string name="listen_together_logs">连接日志</string>
-    <string name="listen_together_error">连接错误</string>
+    <string name="device_connect_error">连接错误</string>
     <string name="clear">清除</string>
     <string name="copy">复制</string>
     <string name="discord_advanced_mode">高级模式</string>
@@ -791,7 +791,7 @@
     <string name="hide_video_songs">隐藏视频歌曲</string>
     <string name="kick_user">踢出</string>
     <string name="discord_activity_name">活动名称</string>
-    <string name="listen_together_connected">已连接</string>
+    <string name="device_connect_connected">已连接</string>
     <string name="discord_activity_type">活动类型</string>
     <string name="reject">拒绝</string>
     <string name="approve">批准</string>
@@ -818,7 +818,7 @@
     <string name="not_set">未设置</string>
     <string name="listen_together_auto_approval_suggestions">自动批准歌曲建议</string>
     <string name="continue_action">继续</string>
-    <string name="listen_together_disconnected">已断开连接</string>
+    <string name="device_connect_disconnected">已断开连接</string>
     <string name="widget_playlists_description">带有迷你播放器控制的播放列表快捷方式</string>
     <string name="listen_together_description">与好友实时一起听音乐。创建房间成为房主，或使用邀请码加入现有房间</string>
     <string name="choose_something_below">请在下方选择</string>

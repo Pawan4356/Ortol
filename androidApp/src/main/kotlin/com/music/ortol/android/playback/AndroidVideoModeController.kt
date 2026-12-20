@@ -4,14 +4,12 @@ import android.os.SystemClock
 import androidx.compose.runtime.snapshotFlow
 import androidx.media3.common.Player
 import com.music.ortol.android.deviceconnect.AndroidDeviceConnect
-import com.music.ortol.android.listentogether.AndroidListenTogetherManager
 import com.music.ortol.shared.api.musicvideo.CounterpartPositionMap
 import com.music.ortol.shared.api.musicvideo.MusicTrackResult
 import com.music.ortol.shared.api.musicvideo.MusicVideoResolver
 import com.music.ortol.shared.api.musicvideo.MusicVideoResult
 import com.music.ortol.shared.deviceconnect.DcPlaybackAction
 import com.music.ortol.shared.deviceconnect.DcPlaybackCommand
-import com.music.ortol.shared.deviceconnect.DcSyncError
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.music_track_unavailable
 import com.music.ortol.shared.generated.resources.music_video_not_found
@@ -241,11 +239,6 @@ internal class AndroidVideoModeController(
 
     fun toggleVideoMode() {
         if (!Settings.shared.musicVideoPlaybackEnabled || _isVideoModeResolving.value) return
-        val sync = AndroidDeviceConnect.manager.remote
-        if (AndroidListenTogetherManager.isGuestPlaybackLocked) {
-            if (sync.isActive) sync.reportError(DcSyncError.NOT_ALLOWED)
-            return
-        }
         player.currentSong.value ?: return
         setVideoMode(!_isVideoViewerVisible.value)
     }
@@ -460,7 +453,7 @@ internal class AndroidVideoModeController(
                     fun canCommit(): Boolean =
                         (!wantVideo || Settings.shared.musicVideoPlaybackEnabled) &&
                             isCurrentVideoModeTarget(target, generation) &&
-                            (playbackSong.id == sourceSong.id || (!sync.isActive && !AndroidListenTogetherManager.isGuestPlaybackLocked))
+                            (playbackSong.id == sourceSong.id || (!sync.isActive))
 
                     if (!canCommit()) return@launch
                     val result = fetchPlaybackResource(playbackSong, wantVideo)

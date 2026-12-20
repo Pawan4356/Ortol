@@ -54,7 +54,6 @@ import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.lifecycleScope
 import com.music.ortol.android.deviceconnect.AndroidDeviceConnect
 import com.music.ortol.android.display.applyRefreshRatePreference
-import com.music.ortol.android.listentogether.AndroidListenTogetherManager
 import com.music.ortol.android.locale.AppLocale
 import com.music.ortol.android.onboarding.OnboardingDestination
 import com.music.ortol.android.onboarding.OnboardingScreen
@@ -112,7 +111,6 @@ class MainActivity : ComponentActivity() {
         const val ACTION_SEARCH = "com.music.ortol.action.SEARCH"
         const val ACTION_DOWNLOADS = "com.music.ortol.action.DOWNLOADS"
         const val ACTION_DOWNLOADS_CANCEL_ALL = "com.music.ortol.action.DOWNLOADS_CANCEL_ALL"
-        const val ACTION_LISTEN_TOGETHER = "com.music.ortol.action.LISTEN_TOGETHER"
         const val ACTION_LIBRARY = "com.music.ortol.action.LIBRARY"
         const val ACTION_UPDATES = "com.music.ortol.action.UPDATES"
         const val EXTRA_UPDATE_INSTALL_ERROR = "update_install_error"
@@ -158,7 +156,7 @@ class MainActivity : ComponentActivity() {
                     Log.i(
                         "OrtolStartup",
                         "splash released elapsedMs=${now - startedAt} home=${startupPresentation.homeRequired} " +
-                            "cacheReady=${startupPresentation.homeCacheReady} avatarReady=${startupPresentation.avatarReady} " +
+                            "cacheReady=${startupPresentation.homeCacheReady} " +
                             "recovery=${recovery.isRecovering} restore=${app.restoringBackup}",
                     )
                 }
@@ -262,7 +260,7 @@ class MainActivity : ComponentActivity() {
                     wantVideo = Settings.shared.videoViewerVisible,
                     canPlayLocally =
                         PlaybackNetworkStateStore.current.connected &&
-                            !AndroidListenTogetherManager.isGuestPlaybackLocked && !AndroidDeviceConnect.manager.remote.isActive,
+                            !AndroidDeviceConnect.manager.remote.isActive,
                 ) { source ->
                     get<StreamResolver>().resolve(
                         source.id,
@@ -340,8 +338,6 @@ class MainActivity : ComponentActivity() {
                     } else {
                         OrtolTheme {
                             OnboardingScreen(
-                                migration = app.legacyInstallMigration,
-                                hasLegacyInstallationOverride = app.hadLegacyInstallationAtStartup,
                                 onComplete = { destination ->
                                     app.completeOnboarding()
                                     incomingIntentState.value =

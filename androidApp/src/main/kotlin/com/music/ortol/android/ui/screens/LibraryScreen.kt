@@ -74,7 +74,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.music.ortol.android.LocalMiniPlayerBottomInset
 import com.music.ortol.android.extensions.isInternetConnected
-import com.music.ortol.android.listentogether.AndroidListenTogetherManager
 import com.music.ortol.android.playback.LocalPlayerConnection
 import com.music.ortol.android.ui.component.SwipeGestureHandler
 import com.music.ortol.android.ui.component.tabContentTopPadding
@@ -199,7 +198,6 @@ fun LibraryScreen(
     val errorOccurredText = stringResource(Res.string.error_occurred)
 
     val playerConnection = LocalPlayerConnection.current
-    val isGuestPlaybackLocked by AndroidListenTogetherManager.isGuestPlaybackLockedFlow.collectAsStateWithLifecycle()
     val currentSong by playerConnection?.currentSong?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
     val isPlaying by playerConnection?.isPlaying?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(false) }
     val rootActive = LocalRootContentActive.current
@@ -600,8 +598,7 @@ fun LibraryScreen(
                                 enabled =
                                     playerConnection != null &&
                                         Settings.shared.swipeToSong &&
-                                        ((item is SongItem && !item.isUnavailable && !isGridView) || searchQuery.isNotBlank()) &&
-                                        !isGuestPlaybackLocked,
+                                        ((item is SongItem && !item.isUnavailable && !isGridView) || searchQuery.isNotBlank()),
                                 shape = gridCellShape(),
                                 content = content,
                             )

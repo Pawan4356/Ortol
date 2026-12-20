@@ -4,43 +4,25 @@ package com.music.ortol.android.onboarding
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
 import com.music.ortol.android.R
-import com.music.ortol.android.ui.component.Material3SettingsGroup
-import com.music.ortol.android.ui.component.Material3SettingsItem
 import com.music.ortol.shared.generated.resources.Res
-import com.music.ortol.shared.generated.resources.migrated
-import com.music.ortol.shared.generated.resources.onboarding_account_picture
-import com.music.ortol.shared.generated.resources.onboarding_no_saved_accounts
 import com.music.ortol.shared.generated.resources.onboarding_restore_backup
 import com.music.ortol.shared.generated.resources.onboarding_settings_hint
-import com.music.ortol.shared.generated.resources.ready_to_migrate
-import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.state.GlobalYouTube
-import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.onboarding.OnboardingPage
@@ -52,7 +34,6 @@ import com.music.ortol.shared.ui.onboarding.OnboardingContent as SharedOnboardin
 internal fun OnboardingContent(
     content: OnboardingPageContent,
     preferences: @Composable (OnboardingPage) -> Unit,
-    accounts: List<OnboardingAccount>,
     onRestore: () -> Unit,
     previousContent: OnboardingPageContent? = null,
 ) {
@@ -68,39 +49,15 @@ internal fun OnboardingContent(
             )
         },
         featureContent = { page ->
-            if (page == OnboardingPage.LANGUAGE_LYRICS || page == OnboardingPage.PLAYBACK) preferences(page)
-            EditorialFeature(page, accounts, onRestore)
+            if (page == OnboardingPage.DOWNLOADS || page == OnboardingPage.LANGUAGE_LYRICS || page == OnboardingPage.PLAYBACK) {
+                preferences(page)
+            }
+            if (page == OnboardingPage.FINISH) FinishActions(onRestore)
             if (content.isWorking) {
                 ContainedLoadingIndicator(Modifier.padding(top = 28.dp).size(48.dp))
             }
         },
     )
-}
-
-@Composable
-private fun EditorialFeature(
-    page: OnboardingPage,
-    accounts: List<OnboardingAccount>,
-    onRestore: () -> Unit,
-) {
-    when (page) {
-        OnboardingPage.MIGRATION,
-        OnboardingPage.MIGRATION_COMPLETE,
-        -> {
-            MigratedAccountsCard(accounts, migrated = page == OnboardingPage.MIGRATION_COMPLETE)
-        }
-
-        OnboardingPage.FINISH -> {
-            FinishActions(onRestore)
-        }
-
-        OnboardingPage.LANGUAGE_LYRICS,
-        OnboardingPage.PLAYBACK,
-        OnboardingPage.WELCOME,
-        OnboardingPage.NOTIFICATIONS,
-        -> {
-        }
-    }
 }
 
 @Composable
@@ -122,81 +79,5 @@ private fun FinishActions(onRestore: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 12.dp),
         )
-    }
-}
-
-@Composable
-private fun MigratedAccountsCard(
-    accounts: List<OnboardingAccount>,
-    migrated: Boolean,
-) {
-    Box(Modifier.fillMaxWidth().padding(top = 32.dp)) {
-        Material3SettingsGroup(
-            items =
-                if (accounts.isEmpty()) {
-                    listOf(
-                        Material3SettingsItem(
-                            icon = OrtolIcons.Filled.Info,
-                            title = { Text(stringResource(Res.string.onboarding_no_saved_accounts)) },
-                        ),
-                    )
-                } else {
-                    accounts.map { account ->
-                        Material3SettingsItem(
-                            leadingContent = { OnboardingAccountAvatar(account, migrated) },
-                            title = { Text(account.displayName, maxLines = 1) },
-                            description = { Text(account.service) },
-                        )
-                    }
-                },
-            horizontalPadding = 0.dp,
-        )
-    }
-}
-
-@Composable
-private fun OnboardingAccountAvatar(
-    account: OnboardingAccount,
-    migrated: Boolean,
-) {
-    val resolvedImage by
-        produceState(account.imageUrl, account.service, account.displayName) {
-            if (value.isNullOrBlank() && account.fetchGoogleImage && Settings.shared.innerTubeCookie.isNotBlank()) {
-                GlobalYouTube.updateCookie(Settings.shared.innerTubeCookie)
-                value = GlobalYouTubeRepository.instance.getAccountInfo()?.thumbnailUrl
-                if (!value.isNullOrBlank()) Settings.shared.accountThumbnail = value.orEmpty()
-            }
-        }
-    Box(Modifier.size(54.dp)) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            modifier = Modifier.size(50.dp).align(Alignment.Center),
-        ) {
-            if (resolvedImage.isNullOrBlank()) {
-                Icon(account.fallbackIcon, contentDescription = null, modifier = Modifier.padding(13.dp))
-            } else {
-                SubcomposeAsyncImage(
-                    model = resolvedImage,
-                    contentDescription = stringResource(Res.string.onboarding_account_picture, account.service),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                    loading = { Icon(account.fallbackIcon, contentDescription = null, modifier = Modifier.padding(13.dp)) },
-                    error = { Icon(account.fallbackIcon, contentDescription = null, modifier = Modifier.padding(13.dp)) },
-                )
-            }
-        }
-        Surface(
-            shape = CircleShape,
-            color = if (migrated) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = if (migrated) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.size(21.dp).align(Alignment.BottomEnd),
-        ) {
-            Icon(
-                if (migrated) OrtolIcons.Filled.Check else OrtolIcons.Filled.Info,
-                contentDescription = stringResource(if (migrated) Res.string.migrated else Res.string.ready_to_migrate),
-                modifier = Modifier.padding(4.dp),
-            )
-        }
     }
 }

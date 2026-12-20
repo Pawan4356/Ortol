@@ -14,8 +14,6 @@ import com.music.ortol.shared.api.PlaylistPage
 import com.music.ortol.shared.api.SongVote
 import com.music.ortol.shared.api.YouTubeRepository
 import com.music.ortol.shared.auth.YouTubeSyncState
-import com.music.ortol.shared.auth.isDelegatedSessionLookupPending
-import com.music.ortol.shared.auth.requestDelegatedSessionResolution
 import com.music.ortol.shared.auth.supportedYouTubeAuthCredential
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.entities.toSongItem
@@ -372,26 +370,6 @@ object SongLikeState {
         enqueueSnapshot()
     }
 
-    internal fun migrateCookieOrderAccount(
-        cookie: String,
-        authUser: String,
-        resolvedDataSyncId: String,
-        commitIdentity: () -> Unit,
-    ) {
-        val oldAccount = cookieOrderAccount(cookie, authUser)
-        val newAccount = resolvedDataSyncId.takeIf(String::isNotBlank)?.let { "$it|$authUser" }
-        if (oldAccount == null || newAccount == null || oldAccount == newAccount) {
-            commitIdentity()
-            return
-        }
-        remoteSyncGate.withLock {
-            commitIdentity()
-            val settings = Settings.shared
-            if (settings.likedSongsOrderAccount.removePrefix(OFFLINE_ACCOUNT) != oldAccount) return
-            migrateCookieOrderState(settings, oldAccount, newAccount)
-        }
-    }
-
     private fun pendingCookieOrderSourceAccount(
         settings: Settings,
         previous: String,
@@ -406,12 +384,6 @@ object SongLikeState {
         return oldAccount.takeIf { it in orders || OFFLINE_ACCOUNT + it in orders }
     }
 
-    internal fun hasPendingCookieOrderMigration(): Boolean =
-        remoteSyncGate.withLock {
-            val settings = Settings.shared
-            pendingCookieOrderSourceAccount(settings, settings.likedSongsOrderAccount, currentOrderAccount(settings)) != null
-        }
-
     private fun tryCompleteCookieOrderMigration(
         settings: Settings,
         previous: String,
@@ -421,13 +393,6 @@ object SongLikeState {
         migrateCookieOrderState(settings, oldAccount, current)
         return true
     }
-
-    internal fun completePendingCookieOrderMigration() =
-        remoteSyncGate.withLock {
-            val settings = Settings.shared
-            tryCompleteCookieOrderMigration(settings, settings.likedSongsOrderAccount, currentOrderAccount(settings))
-            Unit
-        }
 
     fun activateCurrentAccount(): String =
         remoteSyncGate.withLock {
@@ -1120,10 +1085,6 @@ object SongLikeState {
                     Settings.shared.likedSongsOrderAccount to pendingVotes()
                 }
             if (pending.isEmpty() || !runCatching { repository.isYouTubeHistoryAvailable() }.getOrDefault(false)) {
-                return@withLock
-            }
-            if (isDelegatedSessionLookupPending()) {
-                requestDelegatedSessionResolution()
                 return@withLock
             }
             val requestSession = voteSession(repository, account) ?: return@withLock

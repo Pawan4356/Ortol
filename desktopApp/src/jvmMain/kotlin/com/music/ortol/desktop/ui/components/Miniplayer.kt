@@ -102,7 +102,6 @@ import com.materialkolor.ktx.isLight
 import com.music.ortol.desktop.state.app.UiState
 import com.music.ortol.desktop.state.content.ArtistState
 import com.music.ortol.desktop.state.content.PlaylistAlbumState
-import com.music.ortol.desktop.state.playback.ListenTogetherState
 import com.music.ortol.desktop.state.playback.LyricsState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.desktop.ui.DesktopDensityProvider
@@ -361,7 +360,6 @@ private fun StandardMiniplayer(
     adaptive: Boolean = false,
     onLyricBoundsChanged: (Rect?) -> Unit = {},
 ) {
-    val isListenTogetherGuest = ListenTogetherState.isListenTogetherGuest()
     Surface(
         modifier =
             Modifier
@@ -511,10 +509,8 @@ private fun StandardMiniplayer(
                         Spacer(Modifier.height(if (adaptive && !showMetadata) 16.dp else 8.dp))
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (!isListenTogetherGuest) {
-                                PlaybackControls(colorScheme)
-                                Spacer(Modifier.width(8.dp))
-                            }
+                            PlaybackControls(colorScheme)
+                            Spacer(Modifier.width(8.dp))
                             MiniplayerVolume(
                                 iconTint = colorScheme.onSurfaceVariant,
                                 sliderColors = SliderDefaults.colors(),
@@ -536,7 +532,6 @@ private fun StandardMiniplayer(
                 if (showProgress) {
                     MiniplayerProgress(
                         colorScheme = colorScheme,
-                        enabled = !isListenTogetherGuest,
                         modifier =
                             Modifier
                                 .fillMaxWidth()
@@ -683,7 +678,6 @@ private fun FocusModeMiniplayer(
     isNightMode: Boolean,
     transparentWindow: Boolean,
 ) {
-    val isListenTogetherGuest = ListenTogetherState.isListenTogetherGuest()
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
     var hasFocus by remember { mutableStateOf(false) }
@@ -802,85 +796,83 @@ private fun FocusModeMiniplayer(
                                     ),
                         )
 
-                        if (!isListenTogetherGuest) {
-                            Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(24.dp))
 
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        ) {
+                            IconButton(
+                                onClick = { PlayerState.skipPrevious() },
+                                enabled = PlayerState.canSkipPrevious,
+                                modifier = Modifier.size(40.dp),
+                                colors =
+                                    IconButtonDefaults.iconButtonColors(
+                                        containerColor = colorScheme.secondaryContainer,
+                                        contentColor = colorScheme.onSecondaryContainer,
+                                    ),
+                                shapes = IconButtonDefaults.shapes(),
                             ) {
-                                IconButton(
-                                    onClick = { PlayerState.skipPrevious() },
-                                    enabled = PlayerState.canSkipPrevious,
-                                    modifier = Modifier.size(40.dp),
-                                    colors =
-                                        IconButtonDefaults.iconButtonColors(
-                                            containerColor = colorScheme.secondaryContainer,
-                                            contentColor = colorScheme.onSecondaryContainer,
-                                        ),
-                                    shapes = IconButtonDefaults.shapes(),
-                                ) {
-                                    Icon(
-                                        OrtolIcons.Rounded.SkipPrevious,
-                                        stringResource(Res.string.previous),
-                                        modifier = Modifier.size(28.dp),
-                                        tint = colorScheme.onSecondaryContainer,
-                                    )
-                                }
+                                Icon(
+                                    OrtolIcons.Rounded.SkipPrevious,
+                                    stringResource(Res.string.previous),
+                                    modifier = Modifier.size(28.dp),
+                                    tint = colorScheme.onSecondaryContainer,
+                                )
+                            }
 
-                                Surface(
-                                    onClick = { PlayerState.togglePlay() },
-                                    shape = CircleShape,
-                                    color = Color.White.copy(alpha = 0.2f),
-                                    modifier = Modifier.size(56.dp),
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        if (PlayerState.isPlaybackLoading) {
-                                            val loadingText = stringResource(Res.string.loading)
-                                            LoadingIndicator(
-                                                modifier = Modifier.size(28.dp).semantics { contentDescription = loadingText },
-                                                color = Color.White,
-                                            )
-                                        } else {
-                                            val playPauseIcon =
-                                                if (PlayerState.isPlaying) {
-                                                    OrtolIcons.Rounded.Pause
-                                                } else {
-                                                    OrtolIcons.Rounded.PlayArrow
-                                                }
-                                            val playPauseDesc =
-                                                if (PlayerState.isPlaying) {
-                                                    stringResource(Res.string.pause)
-                                                } else {
-                                                    stringResource(Res.string.play)
-                                                }
-                                            Icon(
-                                                imageVector = playPauseIcon,
-                                                contentDescription = playPauseDesc,
-                                                modifier = Modifier.size(32.dp),
-                                                tint = Color.White,
-                                            )
-                                        }
+                            Surface(
+                                onClick = { PlayerState.togglePlay() },
+                                shape = CircleShape,
+                                color = Color.White.copy(alpha = 0.2f),
+                                modifier = Modifier.size(56.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    if (PlayerState.isPlaybackLoading) {
+                                        val loadingText = stringResource(Res.string.loading)
+                                        LoadingIndicator(
+                                            modifier = Modifier.size(28.dp).semantics { contentDescription = loadingText },
+                                            color = Color.White,
+                                        )
+                                    } else {
+                                        val playPauseIcon =
+                                            if (PlayerState.isPlaying) {
+                                                OrtolIcons.Rounded.Pause
+                                            } else {
+                                                OrtolIcons.Rounded.PlayArrow
+                                            }
+                                        val playPauseDesc =
+                                            if (PlayerState.isPlaying) {
+                                                stringResource(Res.string.pause)
+                                            } else {
+                                                stringResource(Res.string.play)
+                                            }
+                                        Icon(
+                                            imageVector = playPauseIcon,
+                                            contentDescription = playPauseDesc,
+                                            modifier = Modifier.size(32.dp),
+                                            tint = Color.White,
+                                        )
                                     }
                                 }
+                            }
 
-                                IconButton(
-                                    onClick = { PlayerState.skipNext() },
-                                    modifier = Modifier.size(40.dp),
-                                    colors =
-                                        IconButtonDefaults.iconButtonColors(
-                                            containerColor = colorScheme.secondaryContainer,
-                                            contentColor = colorScheme.onSecondaryContainer,
-                                        ),
-                                    shapes = IconButtonDefaults.shapes(),
-                                ) {
-                                    Icon(
-                                        OrtolIcons.Rounded.SkipNext,
-                                        stringResource(Res.string.next),
-                                        modifier = Modifier.size(28.dp),
-                                        tint = colorScheme.onSecondaryContainer,
-                                    )
-                                }
+                            IconButton(
+                                onClick = { PlayerState.skipNext() },
+                                modifier = Modifier.size(40.dp),
+                                colors =
+                                    IconButtonDefaults.iconButtonColors(
+                                        containerColor = colorScheme.secondaryContainer,
+                                        contentColor = colorScheme.onSecondaryContainer,
+                                    ),
+                                shapes = IconButtonDefaults.shapes(),
+                            ) {
+                                Icon(
+                                    OrtolIcons.Rounded.SkipNext,
+                                    stringResource(Res.string.next),
+                                    modifier = Modifier.size(28.dp),
+                                    tint = colorScheme.onSecondaryContainer,
+                                )
                             }
                         }
 
@@ -900,7 +892,6 @@ private fun FocusModeMiniplayer(
 
                     MiniplayerProgress(
                         colorScheme = colorScheme,
-                        enabled = !isListenTogetherGuest,
                         modifier =
                             Modifier
                                 .align(Alignment.BottomCenter)
@@ -1110,11 +1101,10 @@ private fun MiniplayerVolume(
 @Composable
 private fun MiniplayerProgress(
     colorScheme: ColorScheme,
-    enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val isLive = playerIsLiveStream()
-    val canSeek = enabled && !isLive
+    val canSeek = !isLive
     val playerDuration by PlayerState.playbackDuration.collectAsState()
     var sliderWidthPx by remember { mutableIntStateOf(0) }
     val smoothPosition = rememberPlayerProgressPosition(playerDuration, sliderWidthPx, isLive)

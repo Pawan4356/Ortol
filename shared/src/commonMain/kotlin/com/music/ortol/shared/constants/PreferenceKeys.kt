@@ -5,8 +5,6 @@
 
 package com.music.ortol.shared.constants
 
-val ListenTogetherEnabledKey = "listenTogetherEnabled"
-val ListenTogetherServerMetadataKey = "listenTogetherServerMetadata"
 val TokenLoginWarningDismissedKey = "tokenLoginWarningDismissed"
 val DelegatedSessionIdKey = "delegatedSessionId"
 val DelegatedSessionDataSyncIdKey = "delegatedSessionDataSyncId"
@@ -33,7 +31,6 @@ val HiddenLibraryUndoHintShownKey = "hiddenLibraryUndoHintShown"
 val HiddenHomeUndoHintShownKey = "hiddenHomeUndoHintShown"
 val BlockedArtistsUndoHintShownKey = "blockedArtistsUndoHintShown"
 val BlockedSongsUndoHintShownKey = "blockedSongsUndoHintShown"
-val BlockedUsersUndoHintShownKey = "blockedUsersUndoHintShown"
 
 val ArtistNameAliasesJsonKey = "artistNameAliasesJson"
 val PreferWordSyncedLyricsKey = "preferWordSyncedLyrics"

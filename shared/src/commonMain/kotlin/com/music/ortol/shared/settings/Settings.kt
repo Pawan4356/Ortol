@@ -52,7 +52,6 @@ import com.music.ortol.shared.constants.AutoInstallUpdatesKey
 import com.music.ortol.shared.constants.AutoPureBlackKey
 import com.music.ortol.shared.constants.BlockedArtistsUndoHintShownKey
 import com.music.ortol.shared.constants.BlockedSongsUndoHintShownKey
-import com.music.ortol.shared.constants.BlockedUsersUndoHintShownKey
 import com.music.ortol.shared.constants.CachedCollectionSortDirectionKey
 import com.music.ortol.shared.constants.CachedCollectionSortKey
 import com.music.ortol.shared.constants.CachedSongsCustomOrderKey
@@ -139,7 +138,6 @@ import com.music.ortol.shared.constants.LikedSongsCustomOrdersJsonKey
 import com.music.ortol.shared.constants.LikedSongsOrderAccountKey
 import com.music.ortol.shared.constants.LikedSongsOrderCustomizedKey
 import com.music.ortol.shared.constants.LikedSongsRecencyJsonKey
-import com.music.ortol.shared.constants.ListenTogetherServerMetadataKey
 import com.music.ortol.shared.constants.LoudnessLevelKey
 import com.music.ortol.shared.constants.LyricsActiveByRealTimingKey
 import com.music.ortol.shared.constants.LyricsAlwaysShowBackgroundLinesKey
@@ -294,8 +292,6 @@ class Settings(
         settings.removeExisting(
             PromptContinuePlaybackKey,
             "keepScreenOn",
-            "listenTogetherPairedRoomCode",
-            "listenTogetherAutoJoinPairedRoom",
             "deviceConnectRequireApproval",
             "deviceConnectLastUsedDeviceId",
         )
@@ -737,19 +733,6 @@ class Settings(
 
     var songShareLink by preference(SongShareLinkKey, SongShareLink.YOUTUBE_MUSIC.name)
     var systemInDarkTheme by preference(false)
-    // Listen Together is cut from Ortol; it stays off until its leftover code is deleted in Phase 2.
-    var listenTogetherEnabled: Boolean
-        get() = false
-        set(@Suppress("UNUSED_PARAMETER") value) {}
-    var listenTogetherDesktopSession by preference("")
-    var listenTogetherUsername by preference("")
-    var listenTogetherServerUrl by preference(DEFAULT_LISTEN_TOGETHER_SERVER_URL)
-    var listenTogetherCustomServers by preference("")
-    var listenTogetherServerMetadata by preference(ListenTogetherServerMetadataKey, "{}")
-    var listenTogetherAutoApproveJoinRequests by preference(false)
-    var listenTogetherAutoApproveSongSuggestions by preference(false)
-    var listenTogetherSyncHostVolume by preference(true)
-    var listenTogetherBlockedUsers by preference("")
 
     var deviceConnectEnabled by preference(false)
     var deviceConnectDeviceId by preference("")
@@ -1023,7 +1006,6 @@ class Settings(
     var hiddenHomeUndoHintShown by preference(HiddenHomeUndoHintShownKey, false)
     var blockedArtistsUndoHintShown by preference(BlockedArtistsUndoHintShownKey, false)
     var blockedSongsUndoHintShown by preference(BlockedSongsUndoHintShownKey, false)
-    var blockedUsersUndoHintShown by preference(BlockedUsersUndoHintShownKey, false)
 
     var hiddenLibraryPlaylistsJson by preference("[]")
     var hiddenHomeItemsJson by preference(HiddenHomeItemsJsonKey, "[]")
@@ -1047,7 +1029,6 @@ class Settings(
             NavItem(NavigationId.LIBRARY),
             NavItem(NavigationId.HISTORY),
             NavItem(NavigationId.STATISTICS),
-            NavItem(NavigationId.LISTEN_TOGETHER),
         ).joinToString(",") { "${it.id}:${it.visible}" },
     )
     var desktopQueuePaneWidth by preference(DesktopQueuePaneWidthKey, 360f)
@@ -1470,7 +1451,6 @@ class Settings(
         private val backupCredentialKeys =
             secureSettingsKeys -
                 setOf(
-                    "listenTogetherPairedRoomCode",
                     "deviceConnectPairedDevices",
                     RemoteApiClientsKey,
                     "spotifySession",
@@ -1510,7 +1490,6 @@ class Settings(
                     RemoteApiAllowNetworkKey,
                     "deviceConnectDeviceId",
                     "deviceConnectLastUsedDeviceId",
-                    "listenTogetherAutoJoinPairedRoom",
                     "cachedAvailableUpdateJson",
                     "cachedUpdateReleasesJson",
                     "pendingUpdateReleaseJson",
@@ -1531,7 +1510,6 @@ class Settings(
                 )
         private val backupExcludedKeys = nonPortableKeys - backupCredentialKeys
         private const val PORTABLE_SETTINGS_VERSION = 1
-        const val DEFAULT_LISTEN_TOGETHER_SERVER_URL = "wss://metroserverx.meowery.eu/ws"
         const val DEFAULT_FARADAY_PLAYER_CONFIG_URL =
             "https://raw.githubusercontent.com/MetrolistGroup/faraday/master/registry/player_configs.json"
 
@@ -1604,7 +1582,6 @@ internal val retiredPortableSettingTypes =
         "discordRpcShowButtons" to SettingType.BOOLEAN,
         "pinnedAppItemIds" to SettingType.STRING,
         "historyActionPlacement" to SettingType.INT,
-        "listenTogetherActionPlacement" to SettingType.INT,
         "statisticsActionPlacement" to SettingType.INT,
         "discordRpcButton1Visible" to SettingType.BOOLEAN,
         "discordRpcButton2Visible" to SettingType.BOOLEAN,

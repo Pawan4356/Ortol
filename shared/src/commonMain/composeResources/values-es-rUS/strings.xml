@@ -751,7 +751,7 @@
     <string name="listen_together_share_logs">Compartir registros de Listen Together</string>
     <string name="listen_together_users">Usuarios</string>
     <string name="listen_together_android_user">Usuario Android</string>
-    <string name="listen_together_blocked_by_host">Bloqueado por el anfitrión</string>
+    <string name="device_connect_blocked_by_host">Bloqueado por el anfitrión</string>
     <string name="listen_together_log_host_changed">Cambió el anfitrión</string>
     <string name="listen_together_log_join_rejected">Solicitud de unión rechazada</string>
     <string name="listen_together_log_joined_room">Se unió a la sala</string>
@@ -1126,10 +1126,10 @@
     <string name="widget_turntable">Plato</string>
     <string name="listen_together">Listen Together</string>
     <string name="listen_together_server_url">URL del servidor</string>
-    <string name="listen_together_connected">Conectado</string>
+    <string name="device_connect_connected">Conectado</string>
     <string name="listen_together_reconnecting">Reconectando…</string>
-    <string name="listen_together_disconnected">Desconectado</string>
-    <string name="listen_together_error">Error de conexión</string>
+    <string name="device_connect_disconnected">Desconectado</string>
+    <string name="device_connect_error">Error de conexión</string>
     <string name="listen_together_room_code">Código de sala</string>
     <string name="mute">Silenciar</string>
     <string name="unmute">Activar sonido</string>

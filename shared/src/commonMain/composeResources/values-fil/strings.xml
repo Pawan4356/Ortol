@@ -698,7 +698,7 @@
     <string name="listen_together_server">Server</string>
     <string name="listen_together_servers">Servers</string>
     <string name="listen_together_share_logs">Ibahagi ang mga log ng Listen Together</string>
-    <string name="listen_together_blocked_by_host">Hinarang ng host</string>
+    <string name="device_connect_blocked_by_host">Hinarang ng host</string>
     <string name="listen_together_log_host_changed">Binago ang host</string>
     <string name="listen_together_log_join_rejected">Tinanggihan ang pagsali</string>
     <string name="listen_together_log_joined_room">Sumali sa kwarto</string>
@@ -1095,10 +1095,10 @@
     <string name="widget_turntable">Turntable</string>
     <string name="listen_together">Makinig nang Sama-sama</string>
     <string name="listen_together_server_url">Server URL</string>
-    <string name="listen_together_connected">Konektado</string>
+    <string name="device_connect_connected">Konektado</string>
     <string name="listen_together_reconnecting">Muling kumokonekta…</string>
-    <string name="listen_together_disconnected">Naputol ang koneksyon</string>
-    <string name="listen_together_error">Error sa koneksyon</string>
+    <string name="device_connect_disconnected">Naputol ang koneksyon</string>
+    <string name="device_connect_error">Error sa koneksyon</string>
     <string name="listen_together_room_code">Code ng room</string>
     <string name="mute">Mute</string>
     <string name="unmute">Unmute</string>

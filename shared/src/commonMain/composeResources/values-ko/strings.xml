@@ -1976,7 +1976,7 @@
     <string name="discord_refresh_rate_limited">잠시 후 다시 새로고침하세요</string>
     <string name="listen_together_log_reconnected_to_room">방에 다시 연결됨</string>
     <string name="spotify_import_choose_destination">저장 위치 선택</string>
-    <string name="listen_together_blocked_by_host">호스트가 차단했습니다</string>
+    <string name="device_connect_blocked_by_host">호스트가 차단했습니다</string>
     <string name="song_mix_title">%1$s 믹스</string>
     <string name="privacy_blocklists">차단 목록</string>
     <string name="spotify_import_error_load_playlists">선택한 Spotify 재생목록을 불러오지 못했습니다.</string>
@@ -2387,7 +2387,7 @@
     <string name="stands_with_palestine">이 프로젝트는 팔레스타인과 함께합니다</string>
     <string name="listen_together">같이 듣기</string>
     <string name="cache_size_warning_message">새 캐시 한도가 현재 사용량(%1$s)보다 작습니다. 새 한도에 맞추기 위해 %2$s에서 일부 파일이 삭제될 수 있습니다. 계속할까요?</string>
-    <string name="listen_together_error">연결 오류</string>
+    <string name="device_connect_error">연결 오류</string>
     <string name="discord_activity_listening">듣는 중</string>
     <string name="discord_activity_competing">경쟁 중</string>
     <string name="restore_confirm_message">백업에서 앱 데이터를 복원합니다.</string>
@@ -2488,7 +2488,7 @@
     <string name="listen_together_auto_approval_suggestions">노래 제안 자동 승인</string>
     <string name="discord_activity_name">활동 이름</string>
     <string name="pin_to_speed_dial">스피드 다이얼에 고정</string>
-    <string name="listen_together_connected">연결됨</string>
+    <string name="device_connect_connected">연결됨</string>
     <string name="auto_playlist">자동 재생목록</string>
     <string name="auto_download_on_like">좋아요 표시 시 자동 다운로드</string>
     <string name="lyrics_offset">가사 타이밍 조정</string>
@@ -2519,7 +2519,7 @@
     <string name="approve">승인</string>
     <string name="credits_license_desc">Ortol는 GPL-3.0 라이선스를 따릅니다</string>
     <string name="cached_playlist">캐시된 노래</string>
-    <string name="listen_together_disconnected">연결 끊김</string>
+    <string name="device_connect_disconnected">연결 끊김</string>
     <string name="ai_deepl_formality_more">더 격식 있게</string>
     <string name="listen_together_room_created">방 생성됨: %1$s</string>
     <string name="close">닫기</string>

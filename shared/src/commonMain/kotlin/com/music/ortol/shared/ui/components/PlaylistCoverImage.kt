@@ -17,10 +17,12 @@ fun PlaylistCoverImage(
     playlist: PlaylistItem,
     modifier: Modifier = Modifier,
 ) {
-    PlaylistCoverImage(
-        url = libraryArtwork(playlist.id, playlist.thumbnail, playlist.customThumbnail),
-        modifier = modifier,
-    )
+    val url = libraryArtwork(playlist.id, playlist.thumbnail, playlist.customThumbnail)
+    if (playlist.isLocal && playlist.customThumbnail.isNullOrBlank() && !url.isAutoPlaylistIcon()) {
+        GeneratedPlaylistCover(playlist.id, modifier)
+    } else {
+        PlaylistCoverImage(url = url, modifier = modifier)
+    }
 }
 
 @Composable

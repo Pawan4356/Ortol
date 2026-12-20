@@ -2,19 +2,14 @@ package com.music.ortol.android.onboarding
 
 import android.Manifest
 import android.os.Build
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -24,24 +19,15 @@ import com.music.ortol.android.locale.AppLocale
 import com.music.ortol.android.locale.rememberAppLanguageChoices
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.back
-import com.music.ortol.shared.generated.resources.brand_google
 import com.music.ortol.shared.generated.resources.continue_action
 import com.music.ortol.shared.generated.resources.finish
 import com.music.ortol.shared.generated.resources.no
 import com.music.ortol.shared.generated.resources.onboarding_begin_setup
-import com.music.ortol.shared.generated.resources.onboarding_continue_without_migration
+import com.music.ortol.shared.generated.resources.onboarding_downloads_description
+import com.music.ortol.shared.generated.resources.onboarding_downloads_title
 import com.music.ortol.shared.generated.resources.onboarding_finish_description
 import com.music.ortol.shared.generated.resources.onboarding_finish_title
 import com.music.ortol.shared.generated.resources.onboarding_language_lyrics_description
-import com.music.ortol.shared.generated.resources.onboarding_library_migrated_description
-import com.music.ortol.shared.generated.resources.onboarding_library_migrated_title
-import com.music.ortol.shared.generated.resources.onboarding_migrate_library
-import com.music.ortol.shared.generated.resources.onboarding_migration_complete_description
-import com.music.ortol.shared.generated.resources.onboarding_migration_complete_title
-import com.music.ortol.shared.generated.resources.onboarding_migration_description
-import com.music.ortol.shared.generated.resources.onboarding_migration_failed
-import com.music.ortol.shared.generated.resources.onboarding_migration_recovery_description
-import com.music.ortol.shared.generated.resources.onboarding_migration_title
 import com.music.ortol.shared.generated.resources.onboarding_notifications_denied
 import com.music.ortol.shared.generated.resources.onboarding_notifications_description
 import com.music.ortol.shared.generated.resources.onboarding_notifications_title
@@ -56,61 +42,30 @@ import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.onboarding.OnboardingPage
 import com.music.ortol.shared.ui.onboarding.OnboardingPageContent
 import com.music.ortol.shared.ui.onboarding.OnboardingPreferences
+import com.music.ortol.shared.ui.settings.SettingsChangeEffect
 import com.music.ortol.shared.ui.settings.SettingsHostChoice
 import com.music.ortol.shared.ui.settings.SettingsPageId
 import com.music.ortol.shared.ui.settings.SettingsPlatform
 import com.music.ortol.shared.ui.settings.SharedSettingsHost
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+private val onboardingPages = OnboardingPage.entries
+
 @Composable
-internal fun OnboardingScreen(
-    migration: LegacyInstallMigration,
-    onComplete: (destination: OnboardingDestination) -> Unit,
-    hasLegacyInstallationOverride: Boolean? = null,
-) {
+internal fun OnboardingScreen(onComplete: (destination: OnboardingDestination) -> Unit) {
     val languages = rememberAppLanguageChoices()
     val context = LocalContext.current
-    val hasLegacyInstallation =
-        rememberSaveable {
-            hasLegacyInstallationOverride ?: migration.hasLegacyInstallation()
-        }
-    var libraryStartedFresh by rememberSaveable { mutableStateOf(false) }
-    val pages =
-        remember(hasLegacyInstallation, libraryStartedFresh) {
-            buildList {
-                add(OnboardingPage.WELCOME)
-                if (hasLegacyInstallation && !libraryStartedFresh) add(OnboardingPage.MIGRATION)
-                if (hasLegacyInstallation && !libraryStartedFresh) add(OnboardingPage.MIGRATION_COMPLETE)
-                add(OnboardingPage.NOTIFICATIONS)
-                add(OnboardingPage.LANGUAGE_LYRICS)
-                add(OnboardingPage.PLAYBACK)
-                add(OnboardingPage.FINISH)
-            }
-        }
     var currentPageName by rememberSaveable { mutableStateOf(OnboardingPage.WELCOME.name) }
-    var startingFresh by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    val migrationInProgress by migration.operationInProgress.collectAsState()
-    val migrationResult by migration.operationResult.collectAsState()
-    val working = migrationInProgress
 
     fun nextPage() {
         error = null
-        val currentIndex = pages.indexOfFirst { it.name == currentPageName }.coerceAtLeast(0)
-        if (currentIndex < pages.lastIndex) {
-            currentPageName = pages[currentIndex + 1].name
+        val currentIndex = onboardingPages.indexOfFirst { it.name == currentPageName }.coerceAtLeast(0)
+        if (currentIndex < onboardingPages.lastIndex) {
+            currentPageName = onboardingPages[currentIndex + 1].name
         } else {
             onComplete(OnboardingDestination.HOME)
         }
-    }
-
-    fun runMigration() {
-        startingFresh = false
-        migration.clearResult()
-        error = null
-        scope.launch { migration.migrate() }
     }
 
     val notificationsDenied = stringResource(Res.string.onboarding_notifications_denied)
@@ -119,129 +74,44 @@ internal fun OnboardingScreen(
             Settings.shared.updateNotifications = granted
             if (granted) nextPage() else error = notificationsDenied
         }
-    val safePageIndex = pages.indexOfFirst { it.name == currentPageName }.coerceAtLeast(0)
-    val page = pages[safePageIndex]
-
-    val migrationFailed = stringResource(Res.string.onboarding_migration_failed)
-    LaunchedEffect(page, migrationResult, migrationInProgress) {
-        val result = migrationResult ?: return@LaunchedEffect
-        if (page != OnboardingPage.MIGRATION || migrationInProgress) return@LaunchedEffect
-        migration.clearResult()
-        result
-            .onSuccess {
-                if (startingFresh) {
-                    libraryStartedFresh = true
-                    error = null
-                    currentPageName = OnboardingPage.NOTIFICATIONS.name
-                } else {
-                    nextPage()
-                }
-            }.onFailure { error = migrationFailed }
-    }
-    val accounts = savedAccounts()
-    BackHandler(enabled = working) {}
+    val safePageIndex = onboardingPages.indexOfFirst { it.name == currentPageName }.coerceAtLeast(0)
 
     @Composable
     fun pageContent(index: Int): OnboardingPageContent {
-        val page = pages[index]
-        val pageError = error.takeIf { index == safePageIndex }
+        val page = onboardingPages[index]
         return OnboardingPageContent(
             page = page,
-            title =
-                if (page == OnboardingPage.MIGRATION_COMPLETE && accounts.isEmpty()) {
-                    stringResource(Res.string.onboarding_library_migrated_title)
-                } else {
-                    page.title()
-                },
-            description =
-                if (page == OnboardingPage.MIGRATION && pageError != null) {
-                    stringResource(Res.string.onboarding_migration_recovery_description)
-                } else if (page == OnboardingPage.MIGRATION_COMPLETE && accounts.isEmpty()) {
-                    stringResource(Res.string.onboarding_library_migrated_description)
-                } else {
-                    page.description()
-                },
+            title = page.title(),
+            description = page.description(),
             icon =
                 when (page) {
                     OnboardingPage.WELCOME -> OrtolIcons.Outlined.MusicNote
-                    OnboardingPage.MIGRATION -> OrtolIcons.Outlined.LibraryMusic
-                    OnboardingPage.MIGRATION_COMPLETE -> OrtolIcons.Filled.Check
                     OnboardingPage.NOTIFICATIONS -> OrtolIcons.Outlined.NotificationsNone
+                    OnboardingPage.DOWNLOADS -> OrtolIcons.Outlined.Download
                     OnboardingPage.LANGUAGE_LYRICS -> OrtolIcons.Outlined.Language
                     OnboardingPage.PLAYBACK -> OrtolIcons.Outlined.PlayArrow
                     OnboardingPage.FINISH -> OrtolIcons.Filled.Check
                 },
             step = index + 1,
-            stepCount = pages.size,
+            stepCount = onboardingPages.size,
             primaryLabel =
-                when (page) {
-                    OnboardingPage.WELCOME -> {
-                        stringResource(Res.string.onboarding_begin_setup)
-                    }
-
-                    OnboardingPage.MIGRATION -> {
-                        stringResource(Res.string.onboarding_migrate_library)
-                    }
-
-                    OnboardingPage.MIGRATION_COMPLETE -> {
-                        stringResource(Res.string.continue_action)
-                    }
-
-                    OnboardingPage.NOTIFICATIONS -> {
-                        stringResource(Res.string.yes)
-                    }
-
-                    OnboardingPage.LANGUAGE_LYRICS, OnboardingPage.PLAYBACK -> {
-                        stringResource(Res.string.continue_action)
-                    }
-
-                    OnboardingPage.FINISH -> {
-                        stringResource(Res.string.finish)
-                    }
-                },
-            secondaryLabel =
-                when (page) {
-                    OnboardingPage.WELCOME -> {
-                        null
-                    }
-
-                    OnboardingPage.MIGRATION -> {
-                        if (pageError != null) stringResource(Res.string.onboarding_continue_without_migration) else null
-                    }
-
-                    OnboardingPage.MIGRATION_COMPLETE -> {
-                        null
-                    }
-
-                    OnboardingPage.NOTIFICATIONS -> {
-                        stringResource(Res.string.no)
-                    }
-
-                    OnboardingPage.LANGUAGE_LYRICS, OnboardingPage.PLAYBACK -> {
-                        null
-                    }
-
-                    OnboardingPage.FINISH -> {
-                        null
-                    }
-                },
-            isWorking = working,
-            error = pageError,
+                stringResource(
+                    when (page) {
+                        OnboardingPage.WELCOME -> Res.string.onboarding_begin_setup
+                        OnboardingPage.NOTIFICATIONS -> Res.string.yes
+                        OnboardingPage.FINISH -> Res.string.finish
+                        OnboardingPage.DOWNLOADS,
+                        OnboardingPage.LANGUAGE_LYRICS,
+                        OnboardingPage.PLAYBACK,
+                        -> Res.string.continue_action
+                    },
+                ),
+            secondaryLabel = if (page == OnboardingPage.NOTIFICATIONS) stringResource(Res.string.no) else null,
+            isWorking = false,
+            error = error.takeIf { index == safePageIndex },
             backLabel = stringResource(Res.string.back),
             onPrimary = {
                 when (page) {
-                    OnboardingPage.WELCOME -> {
-                        nextPage()
-                    }
-
-                    OnboardingPage.MIGRATION -> {
-                        runMigration()
-                    }
-
-                    OnboardingPage.MIGRATION_COMPLETE -> {
-                        nextPage()
-                    }
-
                     OnboardingPage.NOTIFICATIONS -> {
                         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                             Settings.shared.updateNotifications = true
@@ -251,65 +121,36 @@ internal fun OnboardingScreen(
                         }
                     }
 
-                    OnboardingPage.LANGUAGE_LYRICS, OnboardingPage.PLAYBACK -> {
-                        nextPage()
-                    }
-
                     OnboardingPage.FINISH -> {
                         onComplete(OnboardingDestination.HOME)
+                    }
+
+                    OnboardingPage.WELCOME,
+                    OnboardingPage.DOWNLOADS,
+                    OnboardingPage.LANGUAGE_LYRICS,
+                    OnboardingPage.PLAYBACK,
+                    -> {
+                        nextPage()
                     }
                 }
             },
             onSecondary =
-                when (page) {
-                    OnboardingPage.WELCOME -> {
-                        null
+                if (page == OnboardingPage.NOTIFICATIONS) {
+                    {
+                        Settings.shared.updateNotifications = false
+                        nextPage()
                     }
-
-                    OnboardingPage.MIGRATION -> {
-                        if (error != null) {
-                            {
-                                startingFresh = true
-                                error = null
-                                migration.clearResult()
-                                scope.launch { migration.startFresh() }
-                            }
-                        } else {
-                            null
-                        }
-                    }
-
-                    OnboardingPage.MIGRATION_COMPLETE -> {
-                        null
-                    }
-
-                    OnboardingPage.NOTIFICATIONS -> {
-                        (
-                            {
-                                Settings.shared.updateNotifications = false
-                                nextPage()
-                            }
-                        )
-                    }
-
-                    OnboardingPage.LANGUAGE_LYRICS, OnboardingPage.PLAYBACK -> {
-                        null
-                    }
-
-                    OnboardingPage.FINISH -> {
-                        null
-                    }
+                } else {
+                    null
                 },
             onBack =
-                when {
-                    index > 0 -> (
-                        {
-                            error = null
-                            currentPageName = pages[index - 1].name
-                        }
-                    )
-
-                    else -> null
+                if (index > 0) {
+                    {
+                        error = null
+                        currentPageName = onboardingPages[index - 1].name
+                    }
+                } else {
+                    null
                 },
         )
     }
@@ -334,15 +175,15 @@ internal fun OnboardingScreen(
                                 AppLocale.applySelection(context, selected)
                                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) context.findActivity()?.recreate()
                             },
+                            // No player runs during setup, so only the stored choice needs updating.
+                            onSettingChanged = { effect, value ->
+                                if (effect == SettingsChangeEffect.AUTO_DOWNLOAD_ON_LIKE) {
+                                    Settings.shared.autoDownloadOnLike = value == true
+                                }
+                            },
                         ),
                 )
             },
-            accounts =
-                if (page == OnboardingPage.MIGRATION || page == OnboardingPage.MIGRATION_COMPLETE) {
-                    accounts
-                } else {
-                    emptyList()
-                },
             onRestore = { onComplete(OnboardingDestination.BACKUP_RESTORE) },
         )
     }
@@ -353,9 +194,8 @@ private fun OnboardingPage.title(): String =
     stringResource(
         when (this) {
             OnboardingPage.WELCOME -> Res.string.side_menu_welcome
-            OnboardingPage.MIGRATION -> Res.string.onboarding_migration_title
-            OnboardingPage.MIGRATION_COMPLETE -> Res.string.onboarding_migration_complete_title
             OnboardingPage.NOTIFICATIONS -> Res.string.onboarding_notifications_title
+            OnboardingPage.DOWNLOADS -> Res.string.onboarding_downloads_title
             OnboardingPage.LANGUAGE_LYRICS -> Res.string.settings_localization
             OnboardingPage.PLAYBACK -> Res.string.settings_playback
             OnboardingPage.FINISH -> Res.string.onboarding_finish_title
@@ -367,33 +207,10 @@ private fun OnboardingPage.description(): String =
     stringResource(
         when (this) {
             OnboardingPage.WELCOME -> Res.string.onboarding_welcome_description
-            OnboardingPage.MIGRATION -> Res.string.onboarding_migration_description
-            OnboardingPage.MIGRATION_COMPLETE -> Res.string.onboarding_migration_complete_description
             OnboardingPage.NOTIFICATIONS -> Res.string.onboarding_notifications_description
+            OnboardingPage.DOWNLOADS -> Res.string.onboarding_downloads_description
             OnboardingPage.LANGUAGE_LYRICS -> Res.string.onboarding_language_lyrics_description
             OnboardingPage.PLAYBACK -> Res.string.onboarding_playback_description
             OnboardingPage.FINISH -> Res.string.onboarding_finish_description
         },
     )
-
-@Composable
-private fun savedAccounts(): List<OnboardingAccount> {
-    val google = stringResource(Res.string.brand_google)
-    return buildList {
-        if (
-            Settings.shared.accountName.isNotBlank() ||
-            Settings.shared.accountEmail.isNotBlank() ||
-            Settings.shared.accountThumbnail.isNotBlank()
-        ) {
-            add(
-                OnboardingAccount(
-                    service = google,
-                    displayName = Settings.shared.accountName.ifBlank { Settings.shared.accountEmail },
-                    imageUrl = Settings.shared.accountThumbnail.ifBlank { null },
-                    fallbackIcon = OrtolIcons.Outlined.AccountCircle,
-                    fetchGoogleImage = true,
-                ),
-            )
-        }
-    }
-}

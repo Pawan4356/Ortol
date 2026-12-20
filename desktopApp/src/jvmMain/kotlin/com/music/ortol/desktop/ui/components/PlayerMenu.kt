@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import com.music.ortol.desktop.state.app.AppState
 import com.music.ortol.desktop.state.content.ArtistState
 import com.music.ortol.desktop.state.content.PlaylistAlbumState
-import com.music.ortol.desktop.state.playback.ListenTogetherState
 import com.music.ortol.desktop.state.playback.LyricsState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.shared.api.lyrics.LyricsUtils
@@ -91,7 +90,6 @@ import com.music.ortol.shared.generated.resources.stopping_after_current_song
 import com.music.ortol.shared.generated.resources.stopping_at_end_of_playlist
 import com.music.ortol.shared.generated.resources.tempo_and_pitch
 import com.music.ortol.shared.generated.resources.view_song_info
-import com.music.ortol.shared.listentogether.ListenTogetherRoomRole
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.settings.displayName
@@ -119,7 +117,6 @@ import com.music.ortol.shared.ui.menu.dislikeMenuAction
 import com.music.ortol.shared.ui.menu.equalizerMenuAction
 import com.music.ortol.shared.ui.menu.rememberDeleteUploadAction
 import com.music.ortol.shared.ui.menu.songPrimaryActions
-import com.music.ortol.shared.ui.menu.suggestToHostMenuAction
 import com.music.ortol.shared.ui.menu.tempoPitchMenuAction
 import com.music.ortol.shared.ui.playback.LocalPlaybackController
 import com.music.ortol.shared.utils.ShareUrls
@@ -513,12 +510,6 @@ fun PlayerMenuPanel(
             rememberDeleteUploadAction(it, remember { GlobalContext.get().get<MusicDatabase>() }, onDismiss)
         }
     val artistAction = artistNavigationMenuAction(currentTrack?.artists.orEmpty(), ArtistState::fetchArtistData, onDismiss)
-    val listenTogetherManager = ListenTogetherState.listenTogetherManager
-    val isInListenTogetherRoom by listenTogetherManager.isInRoom.collectAsState()
-    val listenTogetherRole by listenTogetherManager.role.collectAsState()
-    val isListenTogetherGuest =
-        PlayerState.isListenTogetherGuest() ||
-            (isInListenTogetherRoom && listenTogetherRole == ListenTogetherRoomRole.GUEST)
     var showTempoPitch by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
     if (showEqualizer) {
@@ -540,7 +531,6 @@ fun PlayerMenuPanel(
                     pitch,
                     PlayerState::setPlaybackSpeed,
                     PlayerState::setPlaybackPitch,
-                    speedEnabled = !isInListenTogetherRoom,
                     varispeed = varispeed,
                     onDone = { showTempoPitch = false },
                 )
@@ -568,7 +558,6 @@ fun PlayerMenuPanel(
         primaryActions =
             songPrimaryActions(
                 onDismiss = onDismiss,
-                isGuest = isListenTogetherGuest,
                 playbackEnabled = currentTrack?.isUnavailable == false,
                 onStartRadio = currentTrack?.let { track -> { playback.startRadio(track) } },
                 onAddToPlaylist =
@@ -628,7 +617,7 @@ fun PlayerMenuPanel(
                             onDismiss()
                         }
                     },
-                    (onShowSleepTimerDialog != null || sleepActive).takeIf { it && !isListenTogetherGuest }?.let {
+                    (onShowSleepTimerDialog != null || sleepActive).takeIf { it }?.let {
                         PlayerMenuAction(
                             OrtolIcons.Outlined.Bedtime,
                             when {
@@ -662,11 +651,6 @@ fun PlayerMenuPanel(
                         }
                     },
                     currentTrack?.let { track -> songDownloadAction(track, onDismiss) },
-                ),
-                listOfNotNull(
-                    currentTrack?.takeIf { isListenTogetherGuest }?.let { track ->
-                        suggestToHostMenuAction(onDismiss) { ListenTogetherState.suggestTrack(track) }
-                    },
                 ),
                 listOfNotNull(
                     onToggleQueue?.let { toggle ->

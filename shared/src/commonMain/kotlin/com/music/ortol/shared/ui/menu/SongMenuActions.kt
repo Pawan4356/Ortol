@@ -9,16 +9,13 @@ import com.music.ortol.shared.generated.resources.block_artist
 import com.music.ortol.shared.generated.resources.dislike_song
 import com.music.ortol.shared.generated.resources.dislike_this_song_on_youtube_music
 import com.music.ortol.shared.generated.resources.equalizer
-import com.music.ortol.shared.generated.resources.listen_together
 import com.music.ortol.shared.generated.resources.playback_speed
 import com.music.ortol.shared.generated.resources.remove_dislike
 import com.music.ortol.shared.generated.resources.share
 import com.music.ortol.shared.generated.resources.start_radio
-import com.music.ortol.shared.generated.resources.suggest_to_host
 import com.music.ortol.shared.generated.resources.tempo_and_pitch
 import com.music.ortol.shared.generated.resources.view_album
 import com.music.ortol.shared.generated.resources.view_podcast
-import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.ui.components.PlayerMenuAction
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import org.jetbrains.compose.resources.stringResource
@@ -26,7 +23,6 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun songPrimaryActions(
     onDismiss: () -> Unit,
-    isGuest: Boolean = false,
     onStartRadio: (() -> Unit)? = null,
     onAddToPlaylist: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
@@ -34,7 +30,7 @@ fun songPrimaryActions(
     playbackEnabled: Boolean = true,
 ): List<PlayerMenuAction> =
     listOfNotNull(
-        onStartRadio?.takeUnless { isGuest }?.let {
+        onStartRadio?.let {
             action(OrtolIcons.Outlined.Sensors, stringResource(Res.string.start_radio), onDismiss, it).copy(enabled = playbackEnabled)
         },
         onAddToPlaylist?.let {
@@ -94,22 +90,6 @@ fun albumNavigationMenuAction(
             it,
             description,
         )
-    }
-
-@Composable
-fun suggestToHostMenuAction(
-    onDismiss: () -> Unit,
-    onSuggest: () -> Unit,
-): PlayerMenuAction =
-    action(OrtolIcons.AutoMirrored.Outlined.QueueMusic, stringResource(Res.string.suggest_to_host), onDismiss, onSuggest)
-
-@Composable
-fun listenTogetherMenuAction(
-    onDismiss: () -> Unit,
-    onNavigate: (() -> Unit)?,
-): PlayerMenuAction? =
-    onNavigate?.takeIf { Settings.shared.listenTogetherEnabled }?.let {
-        action(OrtolIcons.Outlined.Group, stringResource(Res.string.listen_together), onDismiss, it)
     }
 
 @Composable

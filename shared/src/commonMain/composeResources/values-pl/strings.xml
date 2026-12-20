@@ -766,7 +766,7 @@
     <string name="listen_together_share_logs">Udostępnij dzienniki Słuchaj razem</string>
     <string name="listen_together_users">Użytkownicy</string>
     <string name="listen_together_android_user">Użytkownik Androida</string>
-    <string name="listen_together_blocked_by_host">Zablokowano przez hosta</string>
+    <string name="device_connect_blocked_by_host">Zablokowano przez hosta</string>
     <string name="listen_together_log_host_changed">Nastąpiła zmiana hosta</string>
     <string name="listen_together_log_join_rejected">Odrzucono prośbę o dołączenie</string>
     <string name="listen_together_log_joined_room">Dołączono do pokoju</string>
@@ -1162,10 +1162,10 @@
     <string name="widget_turntable">Gramofon</string>
     <string name="listen_together">Słuchaj razem</string>
     <string name="listen_together_server_url">URL serwera</string>
-    <string name="listen_together_connected">Połączono</string>
+    <string name="device_connect_connected">Połączono</string>
     <string name="listen_together_reconnecting">Ponowne łączenie…</string>
-    <string name="listen_together_disconnected">Rozłączono</string>
-    <string name="listen_together_error">Błąd połączenia</string>
+    <string name="device_connect_disconnected">Rozłączono</string>
+    <string name="device_connect_error">Błąd połączenia</string>
     <string name="listen_together_room_code">Kod pokoju</string>
     <string name="mute">Wycisz</string>
     <string name="unmute">Wyłącz wyciszenie</string>

@@ -101,12 +101,11 @@ import com.music.ortol.desktop.state.DesktopLocaleManager
 import com.music.ortol.desktop.state.app.AppState
 import com.music.ortol.desktop.state.app.DesktopNavigation
 import com.music.ortol.desktop.state.app.UiState
-import com.music.ortol.desktop.state.auth.AuthState
+import com.music.ortol.shared.auth.AnonymousYouTubeSession
 import com.music.ortol.desktop.state.content.HomeState
 import com.music.ortol.desktop.state.content.LibraryContentState
 import com.music.ortol.desktop.state.content.LibraryState
 import com.music.ortol.desktop.state.playback.DesktopPlaybackController
-import com.music.ortol.desktop.state.playback.ListenTogetherState
 import com.music.ortol.desktop.state.playback.LyricsState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.desktop.storage.DownloadManager
@@ -1131,7 +1130,6 @@ private fun runDesktopApp(args: Array<String>) {
                 }
                 launch {
                     DesktopDeviceConnect.manager
-                    ListenTogetherState.listenTogetherManager
                 }
                 if (OsUtil.isWindows) {
                     launch {
@@ -1149,19 +1147,9 @@ private fun runDesktopApp(args: Array<String>) {
                     GlobalInnerTube.instance.fetchFreshVisitorData()
                 },
                 save = saveVisitorData@{
-                    if (settings.credentialsPending || settings.innerTubeCookie.isNotBlank() ||
-                        settings.visitorData.isNotBlank()
-                    ) {
-                        return@saveVisitorData
-                    }
+                    if (settings.credentialsPending || settings.visitorData.isNotBlank()) return@saveVisitorData
                     settings.visitorData = it
-                    GlobalYouTube.updateSession(
-                        cookie = settings.innerTubeCookie,
-                        visitorData = it,
-                        dataSyncId = settings.dataSyncId,
-                        authUser = settings.innerTubeAuthUser,
-                        useLoginForBrowse = false,
-                    )
+                    AnonymousYouTubeSession.applyStored()
                     AppLogger.info("Main", "Visitor data fetched")
                 },
                 onBlank = { AppLogger.warning("Main", "Visitor data fetch returned null/blank") },
@@ -1170,7 +1158,9 @@ private fun runDesktopApp(args: Array<String>) {
         }
         fetchAnonymousVisitorData()
 
-        AuthState.loadSession()
+        AnonymousYouTubeSession.applyStored()
+        PlayerState.refreshHistory()
+        HomeState.fetchHomeData()
         PlayerState.onDependenciesReady()
         if (!settings.credentialsPending || (!isLinux && !OsUtil.isMac)) {
             PlayerState.onSessionReady()
@@ -1196,7 +1186,9 @@ private fun runDesktopApp(args: Array<String>) {
                                     contentLanguage = settings.contentLanguage,
                                     systemLocale = systemJvmLocale,
                                 )
-                                AuthState.loadSession()
+                                AnonymousYouTubeSession.applyStored()
+                                PlayerState.refreshHistory()
+                                HomeState.fetchHomeData()
                                 fetchAnonymousVisitorData()
                                 if (!settings.credentialsPending) {
                                     PlayerState.onSessionReady()
@@ -1460,7 +1452,6 @@ private fun runDesktopApp(args: Array<String>) {
                     Screen.Library,
                     Screen.History,
                     Screen.Statistics,
-                    Screen.ListenTogether,
                 )
             }
         val navigationState =

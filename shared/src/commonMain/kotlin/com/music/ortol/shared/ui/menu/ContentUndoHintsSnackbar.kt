@@ -14,8 +14,6 @@ import com.music.ortol.shared.generated.resources.content_undo_hint
 import com.music.ortol.shared.generated.resources.content_undo_path
 import com.music.ortol.shared.generated.resources.hidden_home_items
 import com.music.ortol.shared.generated.resources.hidden_playlists
-import com.music.ortol.shared.generated.resources.listen_together
-import com.music.ortol.shared.generated.resources.listen_together_blocked_users
 import com.music.ortol.shared.generated.resources.privacy_settings_title
 import com.music.ortol.shared.generated.resources.settings
 import com.music.ortol.shared.generated.resources.shortcut_open_settings
@@ -26,14 +24,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.getString
 
-val ContentUndoPage.settingsPage: SettingsPageId?
+val ContentUndoPage.settingsPage: SettingsPageId
     get() =
         when (this) {
             ContentUndoPage.HIDDEN_LIBRARY_ITEMS -> SettingsPageId.HIDDEN_LIBRARY_ITEMS
             ContentUndoPage.HIDDEN_HOME_ITEMS -> SettingsPageId.HIDDEN_HOME_ITEMS
             ContentUndoPage.BLOCKED_ARTISTS -> SettingsPageId.BLOCKED_ARTISTS
             ContentUndoPage.BLOCKED_SONGS -> SettingsPageId.BLOCKED_SONGS
-            ContentUndoPage.BLOCKED_USERS -> null
         }
 
 @Composable
@@ -56,14 +53,13 @@ fun ContentUndoHintsSnackbar(
                         ContentUndoPage.HIDDEN_HOME_ITEMS -> Res.string.hidden_home_items
                         ContentUndoPage.BLOCKED_ARTISTS -> Res.string.blocked_artists
                         ContentUndoPage.BLOCKED_SONGS -> Res.string.blocked_songs
-                        ContentUndoPage.BLOCKED_USERS -> Res.string.listen_together_blocked_users
                     },
                 )
             val path =
                 getString(
                     Res.string.content_undo_path,
-                    getString(if (page == ContentUndoPage.BLOCKED_USERS) Res.string.listen_together else Res.string.settings),
-                    getString(if (page == ContentUndoPage.BLOCKED_USERS) Res.string.settings else Res.string.privacy_settings_title),
+                    getString(Res.string.settings),
+                    getString(Res.string.privacy_settings_title),
                     title,
                 )
             val result =

@@ -5,8 +5,6 @@ import androidx.room3.Delete
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
-import androidx.room3.RawQuery
-import androidx.room3.RoomRawQuery
 import androidx.room3.Transaction
 import androidx.room3.Update
 import androidx.room3.Upsert
@@ -22,11 +20,6 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
-
-data class PlaylistPreviewThumbnail(
-    val playlistId: String,
-    val thumbnailUrl: String,
-)
 
 data class PlaylistDownloadMember(
     val songId: String,
@@ -395,27 +388,4 @@ interface PlaylistDao {
             "GROUP BY song.thumbnailUrl ORDER BY MIN(playlist_song_map.position) LIMIT 4",
     )
     suspend fun playlistPreviewThumbnails(playlistId: String): List<String>
-
-    @RawQuery
-    suspend fun playlistPreviewThumbnails(query: RoomRawQuery): List<PlaylistPreviewThumbnail>
-
-    suspend fun playlistPreviewThumbnails(playlistIds: List<String>): List<PlaylistPreviewThumbnail> =
-        playlistIds.chunked(250).flatMap { batch ->
-            // UNION keeps the per-playlist LIMIT on Android's older SQLite versions, without window functions.
-            val sql =
-                batch.joinToString(" UNION ALL ") {
-                    "SELECT ? AS playlistId, thumbnailUrl FROM (" +
-                        "SELECT song.thumbnailUrl FROM playlist_song_map JOIN song ON song.id = playlist_song_map.songId " +
-                        "WHERE playlist_song_map.playlistId = ? AND song.thumbnailUrl IS NOT NULL AND song.thumbnailUrl != '' " +
-                        "GROUP BY song.thumbnailUrl ORDER BY MIN(playlist_song_map.position) LIMIT 4)"
-                }
-            playlistPreviewThumbnails(
-                RoomRawQuery(sql) { statement ->
-                    batch.forEachIndexed { index, id ->
-                        statement.bindText(index * 2 + 1, id)
-                        statement.bindText(index * 2 + 2, id)
-                    }
-                },
-            )
-        }
 }

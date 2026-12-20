@@ -377,7 +377,6 @@ fun QueueScreen(
     queueState: QueueScreenState,
     onEvent: (QueueEvent) -> Unit,
     onDismiss: () -> Unit,
-    isListenTogetherGuest: Boolean = false,
     modifier: Modifier = Modifier,
     nestedScrollConnection: NestedScrollConnection? = null,
     backHandlerEnabled: Boolean = true,
@@ -401,7 +400,7 @@ fun QueueScreen(
     var draggingEntryKey by remember { mutableStateOf<Long?>(null) }
     val isUnlocked = !Settings.shared.isQueueLocked
     val swipeToRemoveWhenLocked = !isDesktopPanel && Settings.shared.swipeToRemoveFromQueue
-    val canControlPlayback = state.canControlPlayback && !isListenTogetherGuest
+    val canControlPlayback = state.canControlPlayback
     val showReorderHandleSpace = isUnlocked && canControlPlayback
     val navigationBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val allTracks = remember(state.tracks, state.suggestedTracks) { state.tracks + state.suggestedTracks }
@@ -1501,7 +1500,6 @@ fun QueueScreen(
     onShowSleepTimer: () -> Unit = {},
     onNavigateToAlbum: (String) -> Unit = {},
     onNavigateToArtist: (String) -> Unit = {},
-    onNavigateToListenTogether: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: PlayerViewModel,
     session: QueueSession = rememberQueueSession(viewModel),
@@ -1517,8 +1515,6 @@ fun QueueScreen(
     var awaitingReorder by session::awaitingReorder
     var pendingRemovals by session::pendingRemovals
     val platform = LocalPlayerPlatform.current
-    val isListenTogetherGuest = platform.isListenTogetherGuest()
-    val canControlPlayback = !isListenTogetherGuest
     val downloadedSongIds = platform.downloadedSongIds()
     val downloadSongs = platform.rememberSongDownloader()
     val addToPlaylist = platform.rememberPlaylistAdder()
@@ -1615,7 +1611,6 @@ fun QueueScreen(
             tracks,
             totalDuration,
             reorderableTracks,
-            canControlPlayback,
             queueTitleFallback,
         ) {
             QueueScreenState(
@@ -1636,7 +1631,6 @@ fun QueueScreen(
                 toolbarExpanded = false,
                 isQueueLoading = uiState.isQueueLoading,
                 selectedEntryKeys = selectedEntryKeys,
-                canControlPlayback = canControlPlayback,
                 currentEntryKey = currentEntryKey,
                 isPlaying = uiState.isPlaying,
                 currentDuration = uiState.duration,
@@ -1646,23 +1640,7 @@ fun QueueScreen(
     QueueScreen(
         queueState = state,
         session = session,
-        isListenTogetherGuest = isListenTogetherGuest,
         onEvent = { event ->
-            if (!canControlPlayback &&
-                (
-                    event is QueueEvent.PlayTrack || event is QueueEvent.SelectChip || event is QueueEvent.ReorderTrack ||
-                        event is QueueEvent.RemoveTrack ||
-                        event == QueueEvent.CommitReorder ||
-                        event == QueueEvent.DeleteSelected ||
-                        event == QueueEvent.ToggleShuffle ||
-                        event == QueueEvent.CycleRepeat ||
-                        event == QueueEvent.TogglePlayPause ||
-                        event == QueueEvent.Previous ||
-                        event == QueueEvent.Next
-                )
-            ) {
-                return@QueueScreen
-            }
             when (event) {
                 is QueueEvent.PlayTrack -> {
                     if (pendingReorder == null) viewModel.playQueueEntry(event.entryKey)
@@ -1811,7 +1789,7 @@ fun QueueScreen(
                     isLiked = track.isLiked,
                     onDismiss = { trackMenuEntryKey = null },
                     onRemoveFromQueue =
-                        if (track.canRemove && canControlPlayback) {
+                        if (track.canRemove) {
                             { showRemovalUndo(viewModel.removeQueueEntry(menuEntryKey)) }
                         } else {
                             null
@@ -1838,10 +1816,6 @@ fun QueueScreen(
                     },
                     onDownload = {
                         downloadQueueSongs(setOf(menuEntryKey))
-                    },
-                    onNavigateToListenTogether = {
-                        platform.prepareListenTogetherQueueImport(song.title, listOf(song))
-                        onNavigateToListenTogether()
                     },
                 )
             }

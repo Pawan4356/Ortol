@@ -54,9 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.music.ortol.android.LocalListenTogetherManager
 import com.music.ortol.android.LocalPlaylistAdder
-import com.music.ortol.android.listentogether.AndroidListenTogetherManager
 import com.music.ortol.android.playback.AudioCacheManager
 import com.music.ortol.android.playback.LocalPlayerConnection
 import com.music.ortol.android.playback.SongDownloadManager
@@ -71,7 +69,6 @@ import com.music.ortol.shared.generated.resources.blocked_artists_count
 import com.music.ortol.shared.generated.resources.could_not_queue_download
 import com.music.ortol.shared.generated.resources.disliked_song
 import com.music.ortol.shared.generated.resources.download_not_found
-import com.music.ortol.shared.generated.resources.listen_together
 import com.music.ortol.shared.generated.resources.music_video_quality_auto
 import com.music.ortol.shared.generated.resources.music_video_quality_resolution
 import com.music.ortol.shared.generated.resources.music_video_resolution
@@ -85,13 +82,11 @@ import com.music.ortol.shared.generated.resources.removed_dislike
 import com.music.ortol.shared.generated.resources.removed_download
 import com.music.ortol.shared.generated.resources.sleep_timer
 import com.music.ortol.shared.generated.resources.song_details
-import com.music.ortol.shared.generated.resources.suggested_to_host
 import com.music.ortol.shared.generated.resources.system_equalizer_unavailable
 import com.music.ortol.shared.generated.resources.tempo_and_pitch
 import com.music.ortol.shared.generated.resources.unknown
 import com.music.ortol.shared.generated.resources.unknown_artist
 import com.music.ortol.shared.generated.resources.volume
-import com.music.ortol.shared.listentogether.ListenTogetherRoomRole
 import com.music.ortol.shared.model.previewAspectRatio
 import com.music.ortol.shared.playback.LocalPlayerSession
 import com.music.ortol.shared.settings.MusicVideoQuality
@@ -121,7 +116,6 @@ import com.music.ortol.shared.ui.menu.dislikeMenuAction
 import com.music.ortol.shared.ui.menu.equalizerMenuAction
 import com.music.ortol.shared.ui.menu.rememberDeleteUploadAction
 import com.music.ortol.shared.ui.menu.songPrimaryActions
-import com.music.ortol.shared.ui.menu.suggestToHostMenuAction
 import com.music.ortol.shared.ui.menu.tempoPitchMenuAction
 import com.music.ortol.shared.ui.navigation.NavigationBackHandler
 import com.music.ortol.shared.ui.navigation.acceptsInput
@@ -149,12 +143,10 @@ fun PlayerMenu(
     onDismiss: () -> Unit,
     onNavigateToAlbum: (String) -> Unit = {},
     onNavigateToArtist: (String) -> Unit = {},
-    onNavigateToListenTogether: () -> Unit = {},
     onShowSongDetails: () -> Unit = onDismiss,
     extraActions: List<PlayerMenuAction> = emptyList(),
 ) {
     val appColorScheme = LocalPlayerAppColorScheme.current ?: MaterialTheme.colorScheme
-    val suggestedToHostText = stringResource(Res.string.suggested_to_host)
 
     val uiState by playerViewModel.uiState.collectAsState()
     val currentSong = uiState.currentSong
@@ -177,14 +169,6 @@ fun PlayerMenu(
     val downloadManager: SongDownloadManager = koinInject()
     val audioCacheManager: AudioCacheManager = koinInject()
     val requireDownloadNotifications = rememberDownloadPermissionGate()
-    val listenTogetherManager = LocalListenTogetherManager.current
-    val listenTogetherRole by listenTogetherManager?.role?.collectAsState()
-        ?: remember { mutableStateOf(ListenTogetherRoomRole.NONE) }
-    val isInListenTogetherRoom by listenTogetherManager?.isInRoom?.collectAsState()
-        ?: remember { mutableStateOf(false) }
-
-    val isGuest = isInListenTogetherRoom && listenTogetherRole == ListenTogetherRoomRole.GUEST
-
     val systemEqualizerUnavailable = stringResource(Res.string.system_equalizer_unavailable)
     val systemEqualizerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
     val playerConnection = LocalPlayerConnection.current
@@ -237,7 +221,6 @@ fun PlayerMenu(
                             pitch = playbackPitch,
                             onSpeedChange = onPlaybackSpeedChange,
                             onPitchChange = onPlaybackPitchChange,
-                            speedEnabled = !isInListenTogetherRoom,
                             varispeed = Settings.shared.varispeed,
                             onDone = onBack,
                         )
@@ -294,7 +277,6 @@ fun PlayerMenu(
                             onSpeedChange = onPlaybackSpeedChange,
                             pitch = playbackPitch,
                             onPitchChange = onPlaybackPitchChange,
-                            speedEnabled = !isInListenTogetherRoom,
                             varispeed = Settings.shared.varispeed,
                             onBack = { showPlaybackSpeed = false },
                         )
@@ -396,7 +378,6 @@ fun PlayerMenu(
                                     actions =
                                         songPrimaryActions(
                                             onDismiss = onDismiss,
-                                            isGuest = isGuest,
                                             onStartRadio = currentSong?.let { song -> { playerViewModel.startRadio(song.toSongItem()) } },
                                             onAddToPlaylist = {
                                                 currentSong?.toSongItem()?.let { song ->
@@ -408,20 +389,6 @@ fun PlayerMenu(
                                             onAltShare = { playerViewModel.copySongLink() },
                                         ),
                                 )
-                            }
-
-                            if (isGuest) {
-                                item {
-                                    PlayerMenuActionGroup(
-                                        actions =
-                                            listOf(
-                                                suggestToHostMenuAction(onDismiss) {
-                                                    currentSong?.toSongItem()?.let { AndroidListenTogetherManager.suggestTrack(it) }
-                                                    Toast.makeText(context, suggestedToHostText, Toast.LENGTH_SHORT).show()
-                                                },
-                                            ),
-                                    )
-                                }
                             }
 
                             deleteUploadAction?.let { action ->
@@ -449,7 +416,7 @@ fun PlayerMenu(
                                 )
                             }
 
-                            if (uiState.isVideoModeActive && !isInListenTogetherRoom) {
+                            if (uiState.isVideoModeActive) {
                                 item {
                                     PlayerMenuActionGroup(
                                         actions =
@@ -556,24 +523,6 @@ fun PlayerMenu(
                                 )
                             }
 
-                            if (Settings.shared.listenTogetherEnabled) {
-                                item {
-                                    PlayerMenuActionGroup(
-                                        actions =
-                                            listOf(
-                                                PlayerMenuAction(
-                                                    icon = OrtolIcons.Default.Groups,
-                                                    title = stringResource(Res.string.listen_together),
-                                                    onClick = {
-                                                        onDismiss()
-                                                        onNavigateToListenTogether()
-                                                    },
-                                                ),
-                                            ),
-                                    )
-                                }
-                            }
-
                             item {
                                 PlayerMenuActionGroup(
                                     actions =
@@ -584,7 +533,7 @@ fun PlayerMenu(
                                                 }
                                             }),
                                             tempoPitchMenuAction(Settings.shared.varispeed) { showPlaybackSpeed = true },
-                                            playerSession?.takeUnless { isGuest || hasSleepTimerButton }?.let {
+                                            playerSession?.takeUnless { hasSleepTimerButton }?.let {
                                                 PlayerMenuAction(
                                                     icon = OrtolIcons.Outlined.Bedtime,
                                                     title = stringResource(Res.string.sleep_timer),
@@ -608,7 +557,6 @@ private fun PlaybackSpeedPage(
     onSpeedChange: (Float) -> Unit,
     pitch: Float,
     onPitchChange: (Float) -> Unit,
-    speedEnabled: Boolean,
     varispeed: Boolean,
     onBack: () -> Unit,
 ) {
@@ -625,7 +573,7 @@ private fun PlaybackSpeedPage(
             fontWeight = FontWeight.Bold,
         )
 
-        TempoPitchControls(speed, pitch, onSpeedChange, onPitchChange, speedEnabled, varispeed, onDone = onBack)
+        TempoPitchControls(speed, pitch, onSpeedChange, onPitchChange, varispeed = varispeed, onDone = onBack)
     }
 }
 

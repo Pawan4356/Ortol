@@ -44,14 +44,12 @@ import androidx.window.core.layout.WindowSizeClass
 import com.music.ortol.android.playback.LocalPlayerConnection
 import com.music.ortol.android.playback.PlayerConnection
 import com.music.ortol.shared.generated.resources.Res
-import com.music.ortol.shared.generated.resources.mute
 import com.music.ortol.shared.generated.resources.pause
 import com.music.ortol.shared.generated.resources.play
 import com.music.ortol.shared.generated.resources.repeat_mode_all
 import com.music.ortol.shared.generated.resources.repeat_mode_off
 import com.music.ortol.shared.generated.resources.repeat_mode_one
 import com.music.ortol.shared.generated.resources.shuffle
-import com.music.ortol.shared.generated.resources.unmute
 import com.music.ortol.shared.generated.resources.volume
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.isLive
@@ -83,8 +81,6 @@ internal fun DesktopMiniPlayerContent(
     song: SongItem,
     isPlaying: Boolean,
     isLoading: Boolean,
-    isGuest: Boolean,
-    isMuted: Boolean,
     active: Boolean,
     onTogglePlayPause: () -> Unit,
     modifier: Modifier = Modifier,
@@ -104,7 +100,7 @@ internal fun DesktopMiniPlayerContent(
     val playbackResource by player.currentPlaybackResource.collectAsState()
     val isLive = song.isLive || playbackResource?.isLive == true
     Column(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        DesktopMiniPlayerProgress(player, song.id, isPlaying, active, enabled = !isGuest, contentColor)
+        DesktopMiniPlayerProgress(player, song.id, isPlaying, active, contentColor)
         Row(
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalAlignment = Alignment.CenterVertically,
@@ -138,13 +134,13 @@ internal fun DesktopMiniPlayerContent(
                 actions()
             }
             PlayerPrimaryControls(
-                isPlaying = if (isGuest) !isMuted else isPlaying,
+                isPlaying = isPlaying,
                 isLoading = isLoading,
-                playText = stringResource(if (isGuest) Res.string.unmute else Res.string.play),
-                pauseText = stringResource(if (isGuest) Res.string.mute else Res.string.pause),
-                onSkipPrevious = player::skipToPrevious.takeIf { canSkipPrevious && !isGuest },
+                playText = stringResource(Res.string.play),
+                pauseText = stringResource(Res.string.pause),
+                onSkipPrevious = player::skipToPrevious.takeIf { canSkipPrevious },
                 onTogglePlay = onTogglePlayPause,
-                onSkipNext = player::skipToNext.takeIf { canSkipNext && !isGuest },
+                onSkipNext = player::skipToNext.takeIf { canSkipNext },
                 modifier = Modifier.width(240.dp),
                 buttonHeight = 48.dp,
                 sideButtonHeight = 40.dp,
@@ -156,14 +152,14 @@ internal fun DesktopMiniPlayerContent(
             ) {
                 val volumeSliderState = rememberSliderState(value = volume)
                 volumeSliderState.value = volume
-                IconButton(onClick = player::toggleShuffle, enabled = !isGuest, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = player::toggleShuffle, shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         OrtolIcons.Rounded.Shuffle,
                         stringResource(Res.string.shuffle),
                         tint = if (shuffled) MaterialTheme.colorScheme.primary else secondaryContentColor,
                     )
                 }
-                IconButton(onClick = player::cycleRepeatMode, enabled = !isGuest, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = player::cycleRepeatMode, shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         if (repeatMode == Player.REPEAT_MODE_ONE) OrtolIcons.Rounded.RepeatOne else OrtolIcons.Rounded.Repeat,
                         stringResource(
@@ -196,7 +192,6 @@ private fun DesktopMiniPlayerProgress(
     songId: String,
     isPlaying: Boolean,
     active: Boolean,
-    enabled: Boolean,
     contentColor: Color,
 ) {
     val currentSong by player.currentSong.collectAsState()
@@ -216,7 +211,7 @@ private fun DesktopMiniPlayerProgress(
     var pendingSeek by rememberPendingSeekPosition(
         songId = songId,
         durationMs = duration,
-        enabled = enabled && !isLive && duration > 0L,
+        enabled = !isLive && duration > 0L,
         position = { position.value },
     )
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -249,7 +244,7 @@ private fun DesktopMiniPlayerProgress(
                 }
             },
             isPlaying = isPlaying,
-            enabled = enabled && !isLive && duration > 0,
+            enabled = !isLive && duration > 0,
             showThumb = !isLive,
             animate = active,
             bufferedFraction = if (isLive) 1f else buffered,

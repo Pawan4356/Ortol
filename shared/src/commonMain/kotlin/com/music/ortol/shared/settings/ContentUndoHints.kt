@@ -10,7 +10,6 @@ enum class ContentUndoPage {
     HIDDEN_HOME_ITEMS,
     BLOCKED_ARTISTS,
     BLOCKED_SONGS,
-    BLOCKED_USERS,
 }
 
 object ContentUndoHints {
@@ -27,7 +26,6 @@ object ContentUndoHints {
                     ContentUndoPage.HIDDEN_HOME_ITEMS -> settings.hiddenHomeUndoHintShown
                     ContentUndoPage.BLOCKED_ARTISTS -> settings.blockedArtistsUndoHintShown
                     ContentUndoPage.BLOCKED_SONGS -> settings.blockedSongsUndoHintShown
-                    ContentUndoPage.BLOCKED_USERS -> settings.blockedUsersUndoHintShown
                 }
             if (!shown && page !in _pending.value) _pending.value += page
         }
@@ -41,7 +39,6 @@ object ContentUndoHints {
                 ContentUndoPage.HIDDEN_HOME_ITEMS -> settings.hiddenHomeUndoHintShown = true
                 ContentUndoPage.BLOCKED_ARTISTS -> settings.blockedArtistsUndoHintShown = true
                 ContentUndoPage.BLOCKED_SONGS -> settings.blockedSongsUndoHintShown = true
-                ContentUndoPage.BLOCKED_USERS -> settings.blockedUsersUndoHintShown = true
             }
             _pending.value -= page
         }

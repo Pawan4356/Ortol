@@ -763,8 +763,8 @@
     <string name="error_title">एरर</string>
     <string name="turntable_widget_description">प्लेबैक नियंत्रण वाले वृत्ताकार कलाकृति विजेट</string>
     <string name="widget_music_player">संगीत प्लेयर</string>
-    <string name="listen_together_connected">जुड़ा हुआ</string>
-    <string name="listen_together_disconnected">डिस्कनेक्टेड</string>
+    <string name="device_connect_connected">जुड़ा हुआ</string>
+    <string name="device_connect_disconnected">डिस्कनेक्टेड</string>
     <string name="connect">जोड़ें</string>
     <string name="ai_deepl_formality_default">डिफॉल्ट</string>
     <string name="auto_playlist">स्वचालित प्लेलिस्टस</string>

@@ -33,9 +33,6 @@ interface PlayerPlatform {
     ): String? = null
 
     @Composable
-    fun isListenTogetherGuest(): Boolean
-
-    @Composable
     fun isDeviceConnectActive(): Boolean
 
     @Composable
@@ -86,7 +83,6 @@ interface PlayerPlatform {
         onDismiss: () -> Unit,
         onNavigateToAlbum: (String) -> Unit,
         onNavigateToArtist: (String) -> Unit,
-        onNavigateToListenTogether: () -> Unit,
         onShowSongDetails: () -> Unit,
         extraActions: List<PlayerMenuAction>,
     )
@@ -144,12 +140,6 @@ interface PlayerPlatform {
         onShare: () -> Unit,
         onAltShare: (() -> Unit)? = null,
         onDownload: () -> Unit,
-        onNavigateToListenTogether: () -> Unit,
-    )
-
-    fun prepareListenTogetherQueueImport(
-        title: String,
-        songs: List<SongItem>,
     )
 }
 

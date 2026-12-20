@@ -1,7 +1,6 @@
 package com.music.ortol.shared.utils
 
 import com.metrolist.innertubex.utils.YouTubeUrlParser
-import com.music.ortol.shared.listentogether.parseListenTogetherInvitation
 import com.music.ortol.shared.settings.Settings
 import com.russhwolf.settings.MapSettings
 import kotlin.test.AfterTest
@@ -10,7 +9,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class YouTubeUrlParsingTest {
     private var previousSettings: Settings? = null
@@ -166,19 +164,6 @@ class YouTubeUrlParsingTest {
     }
 
     @Test
-    fun extractsListenTogetherRoomCodes() {
-        assertEquals("LISTENTOGETHERID", extractListenTogetherRoomCode("ortol://party?r=listentogetherid"))
-        assertEquals("LISTENTOGETHERID", extractListenTogetherRoomCode("https://metrolist.cc/party?r=listentogetherid"))
-        assertEquals("ROOM1234", extractListenTogetherRoomCode("ortol://party?r=ROOM1234"))
-        assertEquals("ROOM1234", extractListenTogetherRoomCode("ortol://listen?code=ROOM1234"))
-        assertEquals("ROOM1234", extractListenTogetherRoomCode("https://metrolist.cc/listen?code=ROOM1234"))
-        assertEquals("ROOM1234", extractListenTogetherRoomCode("ortol://listen-together/ROOM1234"))
-        assertTrue(isListenTogetherUrl("ortol://party?r=listentogetherid"))
-        assertNull(extractListenTogetherRoomCode("https://example.com/party?r=listentogetherid"))
-        assertNull(extractListenTogetherRoomCode("not a url"))
-    }
-
-    @Test
     fun rejectsPreviewAndLoopbackLinks() {
         for (host in listOf(
             "localhost:8080",
@@ -196,11 +181,6 @@ class YouTubeUrlParsingTest {
                 assertEquals(url, normalizeOrtolShareUrl(url))
                 assertNull(parseYouTubeUrl(url), url)
                 assertNull(parseYouTubePodcastId(url), url)
-            }
-            for (path in listOf("party?r=ROOM1234", "listen?code=ROOM1234")) {
-                val url = "https://$host/$path"
-                assertNull(extractListenTogetherRoomCode(url), url)
-                assertNull(parseListenTogetherInvitation(url), url)
             }
         }
     }

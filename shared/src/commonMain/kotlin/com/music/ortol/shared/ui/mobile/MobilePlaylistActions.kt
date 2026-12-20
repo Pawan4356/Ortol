@@ -32,12 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.music.ortol.shared.auth.AuthManager
 import com.music.ortol.shared.db.MusicDatabase
-import com.music.ortol.shared.db.preserveKnownPlaylistEditability
 import com.music.ortol.shared.db.readOnlyPlaylistDetails
 import com.music.ortol.shared.db.selectablePlaylistDetails
-import com.music.ortol.shared.db.syncRemotePlaylists
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.android_auto_youtube_playlist
 import com.music.ortol.shared.generated.resources.cancel
@@ -46,8 +43,6 @@ import com.music.ortol.shared.generated.resources.local_playlist
 import com.music.ortol.shared.generated.resources.playlist_name
 import com.music.ortol.shared.generated.resources.playlist_update_failed
 import com.music.ortol.shared.generated.resources.save
-import com.music.ortol.shared.model.PlaylistItem
-import com.music.ortol.shared.playlist.LibraryBookmarkMutations
 import com.music.ortol.shared.playlist.storedPlaylistMembership
 import com.music.ortol.shared.settings.HiddenLibraryItems
 import com.music.ortol.shared.settings.Settings
@@ -58,7 +53,6 @@ import com.music.ortol.shared.ui.components.PlaylistChooser
 import com.music.ortol.shared.ui.components.PopupContent
 import com.music.ortol.shared.ui.components.PopupVisibility
 import com.music.ortol.shared.ui.components.rememberModalSheetState
-import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,11 +63,10 @@ internal fun MobilePlaylistActions(
 ) {
     if (workflow.song == null && !workflow.creating) return
     val userPlaylists by database.dao().editablePlaylistsByCreateDateAsc().collectAsState(initial = null)
-    val signedIn = AuthManager().isLoggedIn
     val hiddenVersion by HiddenLibraryItems.version.collectAsState()
     val editablePlaylists =
-        remember(userPlaylists, signedIn, hiddenVersion, Settings.shared.hiddenLibraryPlaylistsJson) {
-            userPlaylists.orEmpty().selectablePlaylistDetails(signedIn, HiddenLibraryItems.keys())
+        remember(userPlaylists, hiddenVersion, Settings.shared.hiddenLibraryPlaylistsJson) {
+            userPlaylists.orEmpty().selectablePlaylistDetails(signedIn = false, hiddenKeys = HiddenLibraryItems.keys())
         }
     val songIds = workflow.songs.mapTo(mutableSetOf()) { it.id }
     var playtimes by remember(editablePlaylists) { mutableStateOf(emptyMap<String, Long?>()) }
@@ -98,8 +91,8 @@ internal fun MobilePlaylistActions(
     // Starts empty and loads separately so saved online playlists never delay the sheet or the selectable highlights.
     val savedPlaylists by database.dao().playlistsByCreateDateAsc().collectAsState(initial = emptyList())
     val readOnlyPlaylists =
-        remember(savedPlaylists, signedIn, hiddenVersion, Settings.shared.hiddenLibraryPlaylistsJson) {
-            savedPlaylists.readOnlyPlaylistDetails(signedIn, HiddenLibraryItems.keys())
+        remember(savedPlaylists, hiddenVersion, Settings.shared.hiddenLibraryPlaylistsJson) {
+            savedPlaylists.readOnlyPlaylistDetails(signedIn = false, hiddenKeys = HiddenLibraryItems.keys())
         }
     var readOnlyPlaytimes by remember(readOnlyPlaylists) { mutableStateOf(emptyMap<String, Long?>()) }
     LaunchedEffect(database, readOnlyPlaylists) {
@@ -114,24 +107,6 @@ internal fun MobilePlaylistActions(
             readOnlyPlaylists.map { it.playlist },
             songIds,
         ).collect { readOnlyMembership = it }
-    }
-    LaunchedEffect(workflow.song != null, signedIn) {
-        if (workflow.song != null && signedIn && GlobalYouTubeRepository.instance.canManagePlaylists()) {
-            try {
-                val bookmarkSnapshot = LibraryBookmarkMutations.capture()
-                val result = GlobalYouTubeRepository.instance.getUserPlaylistsResult()
-                val playlists =
-                    database
-                        .preserveKnownPlaylistEditability(result.items, result.unresolvedPlaylistEditabilityIds)
-                        .filterIsInstance<PlaylistItem>()
-                LibraryBookmarkMutations.withLock {
-                    database.syncRemotePlaylists(playlists, LibraryBookmarkMutations.newerChoices(bookmarkSnapshot).keys)
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-            }
-        }
     }
     PopupContent(workflow.song.takeIf { userPlaylists != null }) { _ ->
         ModalBottomSheet(

@@ -736,7 +736,7 @@
     <string name="listen_together_share_logs">Dela loggar för Lyssna tillsammans</string>
     <string name="listen_together_users">Användare</string>
     <string name="listen_together_android_user">Android-användare</string>
-    <string name="listen_together_blocked_by_host">Blockerad av värden</string>
+    <string name="device_connect_blocked_by_host">Blockerad av värden</string>
     <string name="listen_together_log_host_changed">Värden har ändrats</string>
     <string name="listen_together_log_join_rejected">Anslutning avvisad</string>
     <string name="listen_together_log_joined_room">Gick med i rummet</string>
@@ -1089,10 +1089,10 @@
     <string name="widget_turntable">Skivspelare</string>
     <string name="listen_together">Lyssna tillsammans</string>
     <string name="listen_together_server_url">Server-URL</string>
-    <string name="listen_together_connected">Ansluten</string>
+    <string name="device_connect_connected">Ansluten</string>
     <string name="listen_together_reconnecting">Återansluter…</string>
-    <string name="listen_together_disconnected">Ej ansluten</string>
-    <string name="listen_together_error">Anslutningsfel</string>
+    <string name="device_connect_disconnected">Ej ansluten</string>
+    <string name="device_connect_error">Anslutningsfel</string>
     <string name="listen_together_room_code">Rumskod</string>
     <string name="mute">Tysta</string>
     <string name="unmute">Återställ ljud</string>

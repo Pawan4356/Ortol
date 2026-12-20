@@ -420,7 +420,6 @@ kotlin {
             create("jvmSharedMain") {
                 dependsOn(getByName("commonMain"))
                 dependencies {
-                    implementation(project(":listenTogetherProto"))
                     implementation(libs.ktor.client.logging)
                     implementation(libs.ktor.client.cio)
                     implementation(libs.okhttp)
@@ -499,7 +498,6 @@ val reflectionFreeTestSuites =
     listOf(
         "*LocalDeviceServerTest",
         "*DeviceConnectManagerIntegrationTest",
-        "*ListenTogetherManagerLifecycleTest",
         "*RemoteApiServerTest",
     )
 

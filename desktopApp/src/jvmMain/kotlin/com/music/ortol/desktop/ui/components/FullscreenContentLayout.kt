@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.music.ortol.desktop.state.app.AppState
 import com.music.ortol.desktop.state.app.UiState
-import com.music.ortol.desktop.state.playback.ListenTogetherState
 import com.music.ortol.desktop.state.playback.LyricsState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.desktop.utils.SkiaCacheCleaner
@@ -293,7 +292,6 @@ private fun WidePlayerControls(
     transportHeight: Dp,
 ) {
     val isClassic = Settings.shared.playerType == PlayerType.CLASSIC
-    val isListenTogetherGuest = ListenTogetherState.isListenTogetherGuest()
     Column(Modifier.fillMaxWidth()) {
         PlayerTrackHeader(
             currentTrack = currentTrack,
@@ -301,7 +299,7 @@ private fun WidePlayerControls(
             titleStyle = MaterialTheme.typography.headlineMedium,
             artistStyle = MaterialTheme.typography.titleMedium,
             actions =
-                if (isClassic && !isListenTogetherGuest) {
+                if (isClassic) {
                     { ClassicPlayerHeaderActions(playerMenu, dialogs) }
                 } else {
                     null
@@ -309,13 +307,11 @@ private fun WidePlayerControls(
         )
         Spacer(Modifier.height(16.dp))
         PlayerProgressSection()
-        if (!isListenTogetherGuest) {
-            Spacer(Modifier.height(16.dp))
-            PlayerTransportControls(
-                buttonHeight = if (isClassic) COMPACT_TRANSPORT_HEIGHT else transportHeight,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        Spacer(Modifier.height(16.dp))
+        PlayerTransportControls(
+            buttonHeight = if (isClassic) COMPACT_TRANSPORT_HEIGHT else transportHeight,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.height(20.dp))
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -328,7 +324,7 @@ private fun WidePlayerControls(
                 modifier = Modifier.weight(1f),
                 sectioned = false,
             )
-            if (!isClassic || isListenTogetherGuest) PlayerMoreMenu(playerMenu, dialogs)
+            if (!isClassic) PlayerMoreMenu(playerMenu, dialogs)
         }
         if (isClassic) ClassicPlayerBottomBar(dialogs)
     }

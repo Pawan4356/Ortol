@@ -22,11 +22,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -48,12 +46,10 @@ import com.music.ortol.shared.generated.resources.hours_and_minutes
 import com.music.ortol.shared.generated.resources.less_than_one_minute
 import com.music.ortol.shared.generated.resources.minutes
 import com.music.ortol.shared.generated.resources.more_options
-import com.music.ortol.shared.generated.resources.mute
 import com.music.ortol.shared.generated.resources.sleep_timer
 import com.music.ortol.shared.generated.resources.sleep_timer_end_current_song_description
 import com.music.ortol.shared.generated.resources.sleep_timer_end_of_playlist_description
 import com.music.ortol.shared.generated.resources.sleep_timer_remaining
-import com.music.ortol.shared.generated.resources.unmute
 import com.music.ortol.shared.generated.resources.volume
 import com.music.ortol.shared.model.RepeatMode
 import com.music.ortol.shared.playback.LocalPlayerSession
@@ -108,7 +104,6 @@ internal fun PlayerBottomControls(
     // Drops the space kept for a drag handle that only TV draws.
     compactHandleSpace: Boolean = false,
     modifier: Modifier = Modifier,
-    isListenTogetherGuest: Boolean = false,
     controlHeight: Dp = QueuePeekHeight,
     touchTarget: Dp = 40.dp,
     showQueueHandle: Boolean = true,
@@ -116,11 +111,6 @@ internal fun PlayerBottomControls(
     val hapticManager = rememberOrtolHaptics()
     val playerConnection = LocalPlayerSession.current
     val volume by playerConnection?.volume?.collectAsState() ?: remember { mutableFloatStateOf(1f) }
-    var lastAudibleVolume by remember { mutableFloatStateOf(1f) }
-
-    LaunchedEffect(volume) {
-        if (volume > 0.01f) lastAudibleVolume = volume
-    }
 
     Column(
         modifier =
@@ -196,7 +186,7 @@ internal fun PlayerBottomControls(
                     volume = volume,
                     onVolumeChange = { newVolume -> playerConnection?.setVolume(newVolume) },
                     onShuffleClick =
-                        onToggleShuffle?.takeUnless { isListenTogetherGuest }?.let { toggleShuffle ->
+                        onToggleShuffle?.let { toggleShuffle ->
                             {
                                 Logger.d("Haptics", "Trigger PlayerScreen shuffle button click")
                                 hapticManager.toggle(!isShuffleOn)
@@ -204,16 +194,11 @@ internal fun PlayerBottomControls(
                             }
                         },
                     isShuffled = isShuffleOn,
-                    onRepeatClick =
-                        if (!isListenTogetherGuest) {
-                            {
-                                Logger.d("Haptics", "Trigger PlayerScreen repeat button click")
-                                hapticManager.perform(HapticEvent.PRESS)
-                                onToggleRepeat()
-                            }
-                        } else {
-                            null
-                        },
+                    onRepeatClick = {
+                        Logger.d("Haptics", "Trigger PlayerScreen repeat button click")
+                        hapticManager.perform(HapticEvent.PRESS)
+                        onToggleRepeat()
+                    },
                     repeatMode =
                         when (repeatMode) {
                             1 -> RepeatMode.ONE
@@ -221,7 +206,7 @@ internal fun PlayerBottomControls(
                             else -> RepeatMode.OFF
                         },
                     onSleepTimerClick =
-                        if (showSleepTimerButton && !isListenTogetherGuest) {
+                        if (showSleepTimerButton) {
                             {
                                 hapticManager.perform(HapticEvent.PRESS)
                                 onShowSleepTimer()
@@ -250,33 +235,6 @@ internal fun PlayerBottomControls(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                if (isListenTogetherGuest) {
-                    IconButton(
-                        onClick = {
-                            hapticManager.perform(HapticEvent.PRESS)
-                            if (volume > 0.01f) {
-                                playerConnection?.setVolume(0f)
-                            } else {
-                                playerConnection?.setVolume(lastAudibleVolume.coerceAtLeast(0.25f))
-                            }
-                        },
-                        modifier = Modifier.size(touchTarget),
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector =
-                                if (volume > 0.01f) {
-                                    OrtolIcons.AutoMirrored.Filled.VolumeUp
-                                } else {
-                                    OrtolIcons.AutoMirrored.Filled.VolumeOff
-                                },
-                            contentDescription = stringResource(if (volume > 0.01f) Res.string.mute else Res.string.unmute),
-                            modifier = Modifier.size(22.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
                 FilledTonalIconButton(
                     onClick = {
                         hapticManager.perform(HapticEvent.PRESS)
@@ -307,7 +265,6 @@ internal fun PlayerBottomControls(
 }
 
 internal fun shouldShowVideoButton(
-    isListenTogetherGuest: Boolean,
     hideVideoSongs: Boolean,
     videoPlaybackEnabled: Boolean,
     songId: String?,
@@ -315,7 +272,6 @@ internal fun shouldShowVideoButton(
     isLocalSong: Boolean,
     isUploadedSong: Boolean,
 ): Boolean {
-    if (isListenTogetherGuest) return false
     if (hideVideoSongs || !videoPlaybackEnabled) return false
     if (songId == null) return false
     if (isLocalSong || isUploadedSong || songId.startsWith("local_")) return false

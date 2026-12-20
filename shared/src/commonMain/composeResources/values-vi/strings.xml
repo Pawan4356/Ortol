@@ -1220,7 +1220,7 @@
     <string name="listen_together_share_logs">Chia sẻ nhật ký Nghe cùng nhau</string>
     <string name="listen_together_users">Người dùng</string>
     <string name="listen_together_android_user">Người dùng Android</string>
-    <string name="listen_together_blocked_by_host">Bị chủ phòng chặn</string>
+    <string name="device_connect_blocked_by_host">Bị chủ phòng chặn</string>
     <string name="listen_together_log_host_changed">Đã đổi chủ phòng</string>
     <string name="listen_together_log_join_rejected">Yêu cầu tham gia bị từ chối</string>
     <string name="listen_together_log_joined_room">Đã vào phòng</string>
@@ -1578,10 +1578,10 @@
     <string name="listen_together_custom_server_name">Máy chủ tùy chỉnh</string>
     <string name="listen_together_custom_server_maintainer">Người dùng</string>
     <string name="listen_together_edit_server">Sửa thông tin máy chủ</string>
-    <string name="listen_together_connected">Đã kết nối</string>
+    <string name="device_connect_connected">Đã kết nối</string>
     <string name="listen_together_reconnecting">Đang kết nối lại…</string>
-    <string name="listen_together_disconnected">Đã ngắt kết nối</string>
-    <string name="listen_together_error">Lỗi kết nối</string>
+    <string name="device_connect_disconnected">Đã ngắt kết nối</string>
+    <string name="device_connect_error">Lỗi kết nối</string>
     <string name="listen_together_room_code">Mã phòng</string>
     <string name="mute">Tắt tiếng</string>
     <string name="unmute">Bật tiếng</string>

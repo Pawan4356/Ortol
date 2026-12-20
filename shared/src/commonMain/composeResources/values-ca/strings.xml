@@ -739,7 +739,7 @@
     <string name="listen_together_share_logs">Comparteix els registres d’Escoltar junts</string>
     <string name="listen_together_users">Usuaris</string>
     <string name="listen_together_android_user">usuari d’Android</string>
-    <string name="listen_together_blocked_by_host">Bloquejat per l’amfitrió</string>
+    <string name="device_connect_blocked_by_host">Bloquejat per l’amfitrió</string>
     <string name="listen_together_log_host_changed">Ha canviat l’amfitrió</string>
     <string name="listen_together_log_join_rejected">Sol·licitud d’unió rebutjada</string>
     <string name="listen_together_log_joined_room">S’ha unit a la sala</string>
@@ -1114,10 +1114,10 @@
     <string name="widget_turntable">Tocadiscs</string>
     <string name="listen_together">Escoltar junts</string>
     <string name="listen_together_server_url">URL del servidor</string>
-    <string name="listen_together_connected">Connectat</string>
+    <string name="device_connect_connected">Connectat</string>
     <string name="listen_together_reconnecting">Reconnectant…</string>
-    <string name="listen_together_disconnected">Desconnectat</string>
-    <string name="listen_together_error">Error de connexió</string>
+    <string name="device_connect_disconnected">Desconnectat</string>
+    <string name="device_connect_error">Error de connexió</string>
     <string name="listen_together_room_code">Codi de sala</string>
     <string name="mute">Silenciar</string>
     <string name="unmute">Activar so</string>

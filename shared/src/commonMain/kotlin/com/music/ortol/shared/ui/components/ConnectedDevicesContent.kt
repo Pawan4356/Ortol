@@ -58,7 +58,7 @@ import com.music.ortol.shared.generated.resources.device_connect_enable
 import com.music.ortol.shared.generated.resources.device_connect_grant_permission
 import com.music.ortol.shared.generated.resources.device_connect_pair_hint
 import com.music.ortol.shared.generated.resources.disconnect_cast
-import com.music.ortol.shared.generated.resources.listen_together_connected
+import com.music.ortol.shared.generated.resources.device_connect_connected
 import com.music.ortol.shared.generated.resources.no_compatible_devices
 import com.music.ortol.shared.generated.resources.no_device_connected
 import com.music.ortol.shared.generated.resources.no_device_found
@@ -122,7 +122,7 @@ fun ConnectedDevicesContent(
                 )
             }
         } else {
-            DeviceSectionTitle(stringResource(Res.string.listen_together_connected))
+            DeviceSectionTitle(stringResource(Res.string.device_connect_connected))
             if (activeCast == null && activePeer == null) {
                 EmptyDeviceSection(stringResource(Res.string.no_device_connected))
             } else {

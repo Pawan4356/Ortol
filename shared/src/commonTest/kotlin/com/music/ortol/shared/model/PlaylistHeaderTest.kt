@@ -37,7 +37,7 @@ class PlaylistHeaderTest {
         val selected = custom.withNavigationThumbnail("home-cover")
         assertEquals("custom-cover", selected.customThumbnail)
         assertEquals("home-cover", selected.thumbnail)
-        val local = custom.copy(id = "LPlocal", isLocal = true, artworkThumbnails = listOf("song-cover"))
+        val local = custom.copy(id = "LPlocal", isLocal = true)
         assertSame(local, local.withNavigationThumbnail("home-cover"))
     }
 }

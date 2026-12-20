@@ -802,7 +802,7 @@
     <string name="invalid_room_code">Code de salon invalide</string>
     <string name="listen_together_add_queue_title">Ajouter %1$s ?</string>
     <string name="listen_together_users">Utilisateurs</string>
-    <string name="listen_together_blocked_by_host">Bloqué par l'hôte</string>
+    <string name="device_connect_blocked_by_host">Bloqué par l'hôte</string>
     <string name="listen_together_log_host_changed">L'hôte a changé</string>
     <string name="listen_together_log_join_rejected">Demande de connexion rejetée</string>
     <string name="listen_together_log_joined_room">Salon rejoint</string>
@@ -826,10 +826,10 @@
         <item quantity="other">Suggérer %1$d titres à l'hôte. Seul l'hôte peut modifier la file d'attente du salon.</item>
     </plurals>
     <string name="listen_together_server_url">Adresse du serveur</string>
-    <string name="listen_together_connected">Connecté</string>
+    <string name="device_connect_connected">Connecté</string>
     <string name="listen_together_reconnecting">Reconnexion…</string>
-    <string name="listen_together_disconnected">Déconnecté</string>
-    <string name="listen_together_error">Erreur de connexion</string>
+    <string name="device_connect_disconnected">Déconnecté</string>
+    <string name="device_connect_error">Erreur de connexion</string>
     <string name="listen_together_logs">Journaux de connexion</string>
     <string name="listen_together_no_logs">Aucun évènement enregistré pour l'instant.</string>
     <string name="listen_together_auto_approval_joins">Approuver automatiquement les demandes de connexion</string>

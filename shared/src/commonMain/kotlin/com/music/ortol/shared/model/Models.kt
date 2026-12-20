@@ -144,7 +144,6 @@ data class PlaylistItem(
     val isEditable: Boolean = false,
     val description: String? = null,
     val isLocal: Boolean = false,
-    val artworkThumbnails: List<String> = emptyList(),
     val playtime: Long? = null,
     override val libraryAddedAt: Long? = null,
     override val libraryUpdatedAt: Long? = null,
@@ -159,21 +158,6 @@ data class PlaylistItem(
 
 fun PlaylistItem.withNavigationThumbnail(thumbnail: String?): PlaylistItem =
     if (isLocal || thumbnail.isNullOrBlank()) this else copy(thumbnail = thumbnail)
-
-fun PlaylistItem.withLocalArtwork(songs: List<SongItem>): PlaylistItem =
-    if (isLocal && customThumbnail.isNullOrBlank()) {
-        copy(
-            artworkThumbnails =
-                songs
-                    .asSequence()
-                    .mapNotNull { it.thumbnail?.takeIf(String::isNotBlank) }
-                    .distinct()
-                    .take(4)
-                    .toList(),
-        )
-    } else {
-        this
-    }
 
 @Immutable
 @Serializable

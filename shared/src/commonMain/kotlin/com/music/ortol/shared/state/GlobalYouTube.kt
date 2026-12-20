@@ -6,7 +6,6 @@ import com.metrolist.innertubex.extraction.TokenProvider
 import com.metrolist.innertubex.models.YouTubeLocale
 import com.music.ortol.shared.BuildConfig
 import com.music.ortol.shared.api.YouTubeRepository
-import com.music.ortol.shared.auth.replaceSessionWithStoredDelegation
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.OfflineSongAvailability
 import com.music.ortol.shared.network.createHttpClient
@@ -91,7 +90,7 @@ object GlobalYouTube {
         authUser: String,
         useLoginForBrowse: Boolean,
     ) {
-        innerTube.replaceSessionWithStoredDelegation(cookie, visitorData, dataSyncId, authUser, useLoginForBrowse)
+        innerTube.replaceSession(cookie, visitorData, dataSyncId, authUser, useLoginForBrowse)
         playbackSessionGenerationCounter.incrementAndGet()
     }
 

@@ -762,7 +762,7 @@
     <string name="listen_together_share_logs">Sdílet záznamy Společného poslouchání</string>
     <string name="listen_together_users">Uživatelé</string>
     <string name="listen_together_android_user">Android uživatel</string>
-    <string name="listen_together_blocked_by_host">Blokováno hostitelem</string>
+    <string name="device_connect_blocked_by_host">Blokováno hostitelem</string>
     <string name="listen_together_log_host_changed">Hostitel byl změněn</string>
     <string name="listen_together_log_join_rejected">Připojení zamítnuto</string>
     <string name="listen_together_log_joined_room">Připojeno k místnosti</string>
@@ -1157,10 +1157,10 @@
     <string name="widget_turntable">Gramofon</string>
     <string name="listen_together">Poslouchat společně</string>
     <string name="listen_together_server_url">URL serveru</string>
-    <string name="listen_together_connected">Připojeno</string>
+    <string name="device_connect_connected">Připojeno</string>
     <string name="listen_together_reconnecting">Obnovování spojení…</string>
-    <string name="listen_together_disconnected">Odpojeno</string>
-    <string name="listen_together_error">Chyba připojení</string>
+    <string name="device_connect_disconnected">Odpojeno</string>
+    <string name="device_connect_error">Chyba připojení</string>
     <string name="listen_together_room_code">Kód místnosti</string>
     <string name="mute">Ztlumit</string>
     <string name="unmute">Zrušit ztlumení</string>

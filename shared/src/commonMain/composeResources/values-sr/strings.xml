@@ -606,10 +606,10 @@
     <string name="widget_turntable">Gramofon</string>
     <string name="listen_together">Slušaj Zajedno</string>
     <string name="listen_together_server_url">URL servera</string>
-    <string name="listen_together_connected">Povezano</string>
+    <string name="device_connect_connected">Povezano</string>
     <string name="listen_together_reconnecting">Ponovo se povezuje…</string>
-    <string name="listen_together_disconnected">Nije povezano</string>
-    <string name="listen_together_error">Greška u konekciji</string>
+    <string name="device_connect_disconnected">Nije povezano</string>
+    <string name="device_connect_error">Greška u konekciji</string>
     <string name="listen_together_room_code">Kôd sobe</string>
     <string name="mute">Isključi zvuk</string>
     <string name="unmute">Uključi zvuk</string>

@@ -733,7 +733,7 @@
     <string name="listen_together_share_logs">Listen Together लगहरू सेयर गर्नुहोस्</string>
     <string name="listen_together_users">प्रयोगकर्ताहरू</string>
     <string name="listen_together_android_user">Android प्रयोगकर्ता</string>
-    <string name="listen_together_blocked_by_host">होस्ट द्वारा अवरोध गरिएको</string>
+    <string name="device_connect_blocked_by_host">होस्ट द्वारा अवरोध गरिएको</string>
     <string name="listen_together_log_host_changed">होस्ट परिवर्तन भयो</string>
     <string name="remove_all">सबै हटाउनुहोस्</string>
     <string name="removed_dislike">डिसलाइक हटाइयो</string>

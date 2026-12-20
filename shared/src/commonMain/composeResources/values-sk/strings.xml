@@ -503,7 +503,7 @@
     <string name="menu_shuffle">Zamiešať</string>
     <string name="fonts">Fonty</string>
     <string name="show_less">Ukázať menej</string>
-    <string name="listen_together_error">Chyba pripojenia</string>
+    <string name="device_connect_error">Chyba pripojenia</string>
     <string name="stored_search_songs">Vyhľadať uložené skladby</string>
     <string name="suggest">Navrhnúť</string>
     <string name="suggested_to_host">Navrhnuté hostiteľovi</string>
@@ -1159,8 +1159,8 @@
     <string name="none">Žiadne</string>
     <string name="guest">Hosť</string>
     <string name="previous">Minulý</string>
-    <string name="listen_together_connected">Pripojené</string>
-    <string name="listen_together_disconnected">Odpojené</string>
+    <string name="device_connect_connected">Pripojené</string>
+    <string name="device_connect_disconnected">Odpojené</string>
     <string name="listening">Počúvam…</string>
     <string name="continue_action">Pokračovat</string>
     <string name="discord_activity_playing">Hraje</string>

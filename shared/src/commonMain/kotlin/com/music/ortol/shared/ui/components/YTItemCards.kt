@@ -1158,7 +1158,7 @@ fun GridCard(
     subtitleModifier: Modifier = Modifier,
     iconModifier: Modifier = Modifier,
     cover: DrawableResource? = null,
-    localArtwork: List<String>? = null,
+    localArtworkSeed: String? = null,
     artworkOverlay: (@Composable BoxScope.() -> Unit)? = null,
     artworkAspectRatio: Float = 1f,
     isPlaylistArtwork: Boolean = false,
@@ -1177,7 +1177,7 @@ fun GridCard(
                 icon,
                 modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio).then(artworkModifier),
                 cover = cover,
-                localArtwork = localArtwork,
+                localArtworkSeed = localArtworkSeed,
                 iconSize = 56.dp,
                 cornerRadius = uiEnhanced(ThumbnailCornerRadius, 12.dp),
                 shape = artistId?.let { artistArtworkShape(it) } ?: RoundedCornerShape(uiEnhanced(ThumbnailCornerRadius, 12.dp)),
@@ -1224,7 +1224,7 @@ fun ListCard(
     subtitleModifier: Modifier = Modifier,
     iconModifier: Modifier = Modifier,
     cover: DrawableResource? = null,
-    localArtwork: List<String>? = null,
+    localArtworkSeed: String? = null,
     artworkOverlay: (@Composable BoxScope.() -> Unit)? = null,
     artworkAspectRatio: Float = 1f,
     isPlaylistArtwork: Boolean = false,
@@ -1242,7 +1242,7 @@ fun ListCard(
             modifier = Modifier.squareArtworkSlot(48.dp, artworkAspectRatio).then(artworkModifier),
             iconSize = 24.dp,
             cover = cover,
-            localArtwork = localArtwork,
+            localArtworkSeed = localArtworkSeed,
             cornerRadius = ThumbnailCornerRadius,
             shape = artistId?.let { artistArtworkShape(it) } ?: gridCellShape(),
             iconModifier = iconModifier,
@@ -1300,7 +1300,7 @@ fun Artwork(
     shape: Shape = RoundedCornerShape(cornerRadius),
     iconModifier: Modifier = Modifier,
     cover: DrawableResource? = null,
-    localArtwork: List<String>? = null,
+    localArtworkSeed: String? = null,
     overlay: (@Composable BoxScope.() -> Unit)? = null,
     isPlaylistArtwork: Boolean = false,
     isCurrent: Boolean = false,
@@ -1335,8 +1335,8 @@ fun Artwork(
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
                     )
-                } else if (localArtwork != null) {
-                    LocalPlaylistArtwork(localArtwork, Modifier.fillMaxSize(), fallbackUrl = thumbnail)
+                } else if (localArtworkSeed != null) {
+                    GeneratedPlaylistCover(localArtworkSeed, Modifier.fillMaxSize())
                 } else if (isPlaylistArtwork) {
                     PlaylistCoverImage(thumbnail, Modifier.fillMaxSize())
                 } else if (thumbnail != null) {

@@ -2,7 +2,6 @@ package com.music.ortol.shared.viewmodels
 
 import androidx.compose.runtime.snapshotFlow
 import com.metrolist.innertubex.InnerTube
-import com.music.ortol.shared.auth.AuthManager
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.entities.Song
 import com.music.ortol.shared.db.entities.toSongItem
@@ -233,7 +232,6 @@ class HomeViewModel(
     private var artworkCacheRevision = 0L
 
     init {
-        AuthManager().restorePersistedSession()
         scope.launch {
             val recentlyAddedTitle = getString(Res.string.recently_added)
             val mostPlayedTitle = getString(Res.string.library_top_songs)

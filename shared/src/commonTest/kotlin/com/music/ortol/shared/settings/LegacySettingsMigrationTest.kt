@@ -503,9 +503,6 @@ class LegacySettingsMigrationTest {
                 "discordRPCEnable" to true,
                 "discordButton1Label" to "Open",
                 "discordButton2Label" to "Visit",
-                "listenTogetherAutoApproval" to true,
-                "listenTogetherAutoApproveSuggestions" to false,
-                "listenTogetherSyncVolume" to false,
                 "lastUpdateCheckTime" to 123L,
                 "aiProvider" to "OpenAI",
                 "openRouterBaseUrl" to "https://example.test",
@@ -545,9 +542,6 @@ class LegacySettingsMigrationTest {
         assertTrue(settings.enableDiscordIntegration)
         assertEquals("Open", settings.discordButton1Text)
         assertEquals("Visit", settings.discordButton2Text)
-        assertTrue(settings.listenTogetherAutoApproveJoinRequests)
-        assertFalse(settings.listenTogetherAutoApproveSongSuggestions)
-        assertFalse(settings.listenTogetherSyncHostVolume)
         assertEquals(123L, settings.lastUpdateCheckTimestamp)
         assertEquals("OpenAI", settings.lyricsAiProvider)
         assertEquals("https://example.test", settings.lyricsAiBaseUrl)

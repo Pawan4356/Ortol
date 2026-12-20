@@ -85,14 +85,13 @@ fun TempoPitchControls(
     pitch: Float,
     onSpeedChange: (Float) -> Unit,
     onPitchChange: ((Float) -> Unit)?,
-    speedEnabled: Boolean = true,
     varispeed: Boolean = false,
     onDone: () -> Unit,
 ) {
     val speedLabel = stringResource(Res.string.playback_speed)
     val pitchLabel = stringResource(Res.string.playback_pitch)
     val semitones = playbackPitchToSemitones(pitch)
-    val linkPitchToSpeed = varispeed && speedEnabled && onPitchChange != null
+    val linkPitchToSpeed = varispeed && onPitchChange != null
     val applySpeed: (Float) -> Unit = { value ->
         onSpeedChange(value)
         if (linkPitchToSpeed) onPitchChange(value)
@@ -157,7 +156,6 @@ fun TempoPitchControls(
             valueText = stringResource(Res.string.playback_speed_value, formatPlaybackSpeed(speed)),
             range = 0.5f..2f,
             steps = 29,
-            enabled = speedEnabled,
             onValueChange = applySpeed,
         )
         if (!varispeed && onPitchChange != null) {
@@ -182,8 +180,8 @@ fun TempoPitchControls(
             presets.forEach { preset ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(
-                        onClick = { preset.apply(speedEnabled, varispeed, onSpeedChange, onPitchChange) },
-                        enabled = preset.canApply(speedEnabled, varispeed, onPitchChange != null),
+                        onClick = { preset.apply(varispeed, onSpeedChange, onPitchChange) },
+                        enabled = preset.canApply(varispeed, onPitchChange != null),
                         modifier = Modifier.weight(1f),
                         shapes = ButtonDefaults.shapes(),
                     ) { Text(preset.name) }
@@ -201,7 +199,7 @@ fun TempoPitchControls(
         ) {
             TextButton(
                 onClick = {
-                    if (speedEnabled) applySpeed(1f)
+                    applySpeed(1f)
                     if (!varispeed) onPitchChange?.invoke(1f)
                 },
                 shapes = ButtonDefaults.shapes(),
@@ -221,7 +219,6 @@ private fun TempoPitchSlider(
     range: ClosedFloatingPointRange<Float>,
     steps: Int,
     showTicks: Boolean = true,
-    enabled: Boolean = true,
     onValueChange: (Float) -> Unit,
 ) {
     val haptics = rememberOrtolHaptics()
@@ -230,11 +227,11 @@ private fun TempoPitchSlider(
     var editing by rememberSaveable { mutableStateOf(false) }
     Text(label)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { editing = true }, enabled = enabled, shapes = ButtonDefaults.shapes()) { Text(valueText) }
+        TextButton(onClick = { editing = true }, shapes = ButtonDefaults.shapes()) { Text(valueText) }
         Spacer(Modifier.weight(1f))
         TextButton(
             onClick = { onValueChange(defaultValue) },
-            enabled = enabled && value != defaultValue,
+            enabled = value != defaultValue,
             shapes = ButtonDefaults.shapes(),
         ) {
             Text(stringResource(Res.string.reset))
@@ -243,7 +240,7 @@ private fun TempoPitchSlider(
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(
             onClick = { onValueChange(stepTempoPitchValue(value, -0.05f, range)) },
-            enabled = enabled && value > range.start,
+            enabled = value > range.start,
             shapes = IconButtonDefaults.shapes(),
         ) {
             Icon(OrtolIcons.Filled.Remove, stringResource(Res.string.tempo_pitch_decrease, label))
@@ -258,7 +255,6 @@ private fun TempoPitchSlider(
                 if (detents.moved(snapped)) haptics.perform(HapticEvent.SEGMENT_TICK)
                 onValueChange(snapped)
             },
-            enabled = enabled,
             modifier = Modifier.retainPlaybackKeyFocus().weight(1f).semantics { contentDescription = label },
             colors =
                 if (showTicks) {
@@ -269,13 +265,13 @@ private fun TempoPitchSlider(
         )
         IconButton(
             onClick = { onValueChange(stepTempoPitchValue(value, 0.05f, range)) },
-            enabled = enabled && value < range.endInclusive,
+            enabled = value < range.endInclusive,
             shapes = IconButtonDefaults.shapes(),
         ) {
             Icon(OrtolIcons.Filled.Add, stringResource(Res.string.tempo_pitch_increase, label))
         }
     }
-    if (editing && enabled) {
+    if (editing) {
         val initialText = remember { formatPlaybackSpeed(value) }
         val input = rememberTextFieldState(initialText, TextRange(0, initialText.length))
         val parsed = parseTempoPitchInput(input.text.toString(), range)

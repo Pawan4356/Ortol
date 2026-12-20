@@ -43,7 +43,6 @@ import com.music.ortol.shared.generated.resources.cast_connection_failed
 import com.music.ortol.shared.generated.resources.cast_device_description_url
 import com.music.ortol.shared.generated.resources.cast_device_description_url_hint
 import com.music.ortol.shared.generated.resources.cast_discovery_failed
-import com.music.ortol.shared.generated.resources.cast_listen_together_active
 import com.music.ortol.shared.generated.resources.cast_no_media
 import com.music.ortol.shared.generated.resources.cast_playback_failed
 import com.music.ortol.shared.generated.resources.cast_stream_port_unavailable
@@ -197,5 +196,4 @@ internal val CastError.stringResource: StringResource
             CastError.STREAM_PORT_UNAVAILABLE -> Res.string.cast_stream_port_unavailable
             CastError.STREAM_UNREACHABLE -> Res.string.cast_stream_unreachable
             CastError.BACKGROUND_EXPIRED -> Res.string.cast_background_expired
-            CastError.LISTEN_TOGETHER_ACTIVE -> Res.string.cast_listen_together_active
         }

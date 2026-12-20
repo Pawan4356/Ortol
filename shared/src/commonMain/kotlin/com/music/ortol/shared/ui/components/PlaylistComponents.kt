@@ -117,7 +117,7 @@ private fun PlaylistHeaderArtwork(
         }
 
         playlist?.isLocal == true -> {
-            LocalPlaylistArtwork(playlist.artworkThumbnails, modifier, fallbackUrl = playlist.thumbnail)
+            GeneratedPlaylistCover(playlist.id, modifier)
         }
 
         playlist?.thumbnail.isNullOrBlank() && fallbackIcon != null -> {

@@ -5,19 +5,14 @@
 
 package com.music.ortol.desktop.utils
 
-import com.music.ortol.desktop.state.app.DesktopNavigation
 import com.music.ortol.desktop.state.app.UiState
 import com.music.ortol.desktop.state.content.ArtistState
 import com.music.ortol.desktop.state.content.PlaylistAlbumState
 import com.music.ortol.desktop.state.content.PodcastState
 import com.music.ortol.desktop.state.content.SearchState
-import com.music.ortol.desktop.state.playback.ListenTogetherState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.desktop.window.runOnDesktopUiThread
 import com.metrolist.innertubex.utils.YouTubeUrlParser
-import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.utils.extractListenTogetherRoomCode
-import com.music.ortol.shared.utils.isListenTogetherUrl
 import com.music.ortol.shared.utils.parseYouTubePodcastId
 import com.music.ortol.shared.utils.parseYouTubeUrl
 import java.awt.Desktop
@@ -59,7 +54,6 @@ object DesktopUrlHandler {
     fun canHandle(rawInput: String?): Boolean {
         if (rawInput.isNullOrBlank()) return false
         val normalized = normalizeUrl(rawInput) ?: return false
-        if (isListenTogetherUrl(normalized)) return true
         return parseYouTubePodcastId(normalized) != null || parseYouTubeUrl(normalized) != null
     }
 
@@ -114,13 +108,6 @@ object DesktopUrlHandler {
 
     private fun executeOpenUrl(url: String) {
         ComposeTrayManager.showWindow()
-        val roomCode = extractListenTogetherRoomCode(url)
-        if (roomCode != null) {
-            if (!Settings.shared.listenTogetherEnabled) return
-            DesktopNavigation.openListenTogetherInvitation(roomCode) { ListenTogetherState.listenTogetherManager.joinRoom(it) }
-            return
-        }
-
         val podcastId = parseYouTubePodcastId(url)
         val parsed = parseYouTubeUrl(url)
         if (podcastId == null && parsed == null) return

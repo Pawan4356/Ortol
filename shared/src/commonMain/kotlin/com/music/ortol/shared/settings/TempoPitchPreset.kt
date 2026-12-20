@@ -16,18 +16,16 @@ data class TempoPitchPreset(
         get() = id.isNotBlank() && name.isNotBlank() && speed in 0.5f..2f && pitch in 0.5f..2f
 
     fun canApply(
-        speedEnabled: Boolean,
         varispeed: Boolean,
         pitchEnabled: Boolean = true,
-    ): Boolean = isValid && speedEnabled && (!varispeed || speed == pitch) && (pitchEnabled || pitch == 1f)
+    ): Boolean = isValid && (!varispeed || speed == pitch) && (pitchEnabled || pitch == 1f)
 
     fun apply(
-        speedEnabled: Boolean,
         varispeed: Boolean,
         onSpeedChange: (Float) -> Unit,
         onPitchChange: ((Float) -> Unit)?,
     ) {
-        if (!canApply(speedEnabled, varispeed, onPitchChange != null)) return
+        if (!canApply(varispeed, onPitchChange != null)) return
         onSpeedChange(speed)
         onPitchChange?.invoke(pitch)
     }

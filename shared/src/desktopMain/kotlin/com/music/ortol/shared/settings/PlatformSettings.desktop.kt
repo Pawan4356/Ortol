@@ -85,11 +85,8 @@ private val secretKeys =
         "accountThumbnail",
         "discordAccessToken",
         "discordRefreshToken",
-        "listenTogetherDesktopSession",
         "deviceConnectPairedDevices",
         RemoteApiClientsKey,
-        "listenTogetherPairedRoomCode",
-        "listenTogetherAutoJoinPairedRoom",
     )
 
 private val settingsWriter =

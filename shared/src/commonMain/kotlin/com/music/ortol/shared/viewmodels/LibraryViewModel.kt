@@ -163,7 +163,6 @@ private fun YTItem.withLibraryMetadata(local: YTItem?): YTItem =
             copy(
                 thumbnail = local.customThumbnail ?: thumbnail ?: local.thumbnail,
                 isLocal = local.isLocal,
-                artworkThumbnails = local.artworkThumbnails,
                 customThumbnail = local.customThumbnail,
                 isDownloaded = local.isDownloaded,
                 author = author ?: local.author,
@@ -1005,12 +1004,6 @@ class LibraryViewModel(
                         ?.let { dao.playlistLibraryStats(it.map(PlaylistEntity::id)) }
                         .orEmpty()
                         .associateBy { it.playlistId }
-                val previews =
-                    playlistEntities
-                        .filter { it.isLocal || it.browseId == null }
-                        .map { it.id }
-                        .let { dao.playlistPreviewThumbnails(it) }
-                        .groupBy({ it.playlistId }, { it.thumbnailUrl })
                 playlistEntities.map { entity ->
                     val stats = playlistStats[entity.id]
                     PlaylistItem(
@@ -1036,8 +1029,6 @@ class LibraryViewModel(
                         isEditable = entity.isEditable,
                         description = entity.description,
                         isLocal = entity.isLocal || entity.browseId == null,
-                        artworkThumbnails =
-                            previews[entity.id].orEmpty(),
                         customThumbnail = entity.customThumbnailUrl,
                     )
                 }

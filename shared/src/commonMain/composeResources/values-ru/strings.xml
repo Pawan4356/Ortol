@@ -767,7 +767,7 @@
     <string name="listen_together_share_logs">Поделиться журналом Listen Together</string>
     <string name="listen_together_users">Пользователи</string>
     <string name="listen_together_android_user">Android пользователь</string>
-    <string name="listen_together_blocked_by_host">Заблокирован хостом</string>
+    <string name="device_connect_blocked_by_host">Заблокирован хостом</string>
     <string name="listen_together_log_host_changed">Хост сменён</string>
     <string name="listen_together_log_join_rejected">Присоединение отклонено</string>
     <string name="listen_together_log_joined_room">Присоединился к комнате</string>
@@ -1162,10 +1162,10 @@
     <string name="widget_turntable">Виниловый проигрыватель</string>
     <string name="listen_together">Listen Together</string>
     <string name="listen_together_server_url">URL сервера</string>
-    <string name="listen_together_connected">Подключено</string>
+    <string name="device_connect_connected">Подключено</string>
     <string name="listen_together_reconnecting">Переподключение…</string>
-    <string name="listen_together_disconnected">Отключено</string>
-    <string name="listen_together_error">Ошибка подключения</string>
+    <string name="device_connect_disconnected">Отключено</string>
+    <string name="device_connect_error">Ошибка подключения</string>
     <string name="listen_together_room_code">Код комнаты</string>
     <string name="mute">Откл. звук</string>
     <string name="unmute">Вкл. звук</string>

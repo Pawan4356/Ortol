@@ -45,7 +45,6 @@ import com.music.ortol.desktop.state.content.ArtistState
 import com.music.ortol.desktop.state.content.HomeState
 import com.music.ortol.desktop.state.content.LibraryState
 import com.music.ortol.desktop.state.content.SearchState
-import com.music.ortol.desktop.state.playback.ListenTogetherState
 import com.music.ortol.desktop.state.playback.LyricsState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.desktop.storage.DownloadManager
@@ -80,7 +79,6 @@ import com.music.ortol.shared.generated.resources.settings_artist_source_youtube
 import com.music.ortol.shared.generated.resources.settings_diagnostic_logs_summary
 import com.music.ortol.shared.generated.resources.settings_log_directory_summary
 import com.music.ortol.shared.generated.resources.settings_open_log_folder
-import com.music.ortol.shared.generated.resources.settings_playback_speed_locked_listen_together
 import com.music.ortol.shared.generated.resources.settings_storage_summary
 import com.music.ortol.shared.generated.resources.settings_system_font_summary
 import com.music.ortol.shared.generated.resources.settings_view_application_logs
@@ -118,7 +116,6 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
     val formatFileSize = rememberFileSizeFormatter()
     var devtoolsUnlocked by remember { mutableStateOf(Settings.shared.devtoolsUnlocked) }
     val openDevtoolsOnLaunch = remember { UiState.openDevtoolsSettingsRequested }
-    val isInListenTogetherRoom by ListenTogetherState.listenTogetherManager.isInRoom.collectAsState()
     val customPages =
         buildSet {
             add(SettingsPageId.STORAGE)
@@ -518,12 +515,6 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                                 HomeState.fetchHomeData()
                             }
                         },
-                        playbackSpeedEnabled = !isInListenTogetherRoom,
-                        playbackSpeedOverride = 1f.takeIf { isInListenTogetherRoom },
-                        playbackSpeedDescription =
-                            stringResource(Res.string.settings_playback_speed_locked_listen_together).takeIf {
-                                isInListenTogetherRoom
-                            },
                         homeSections = homeSections,
                         onHomeSectionVisibilityChanged = { sectionTitle, visible ->
                             Settings.shared.toggleHomeSectionVisibility(sectionTitle, visible)

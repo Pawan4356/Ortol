@@ -81,7 +81,6 @@ import com.music.ortol.desktop.state.content.HomeState
 import com.music.ortol.desktop.state.content.LibraryState
 import com.music.ortol.desktop.state.content.PlaylistAlbumState
 import com.music.ortol.desktop.state.content.PodcastState
-import com.music.ortol.desktop.state.playback.ListenTogetherState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.desktop.storage.CachedSongEntry
 import com.music.ortol.desktop.storage.DownloadManager
@@ -136,7 +135,6 @@ import com.music.ortol.shared.generated.resources.start_radio
 import com.music.ortol.shared.generated.resources.stored_remove_selected_message
 import com.music.ortol.shared.generated.resources.stored_remove_selected_title
 import com.music.ortol.shared.generated.resources.subscribe
-import com.music.ortol.shared.generated.resources.suggest_to_host
 import com.music.ortol.shared.generated.resources.unlike
 import com.music.ortol.shared.generated.resources.unpin_from_speed_dial
 import com.music.ortol.shared.generated.resources.unsubscribe
@@ -313,7 +311,6 @@ fun SongContextMenu(
         val playback = LocalPlaybackController.current
         val isLiked = SongLikeState.isLikedAsState(song.id)
         val isDisliked = SongLikeState.isDislikedAsState(song.id)
-        val isGuest = PlayerState.isListenTogetherGuest()
         val downloadState = mediaDownloadState(song.id)
         val isPinned = song.id in HomeState.uiState.speedDialPinnedIds
         val queueSong = song.fromPlaylist(queuePlaylistId)
@@ -323,7 +320,6 @@ fun SongContextMenu(
             onDismiss = onDismiss,
             isLiked = isLiked,
             isDisliked = isDisliked,
-            isGuest = isGuest,
             isPinned = isPinned,
             downloadState = downloadState,
             downloadProgress = ((LibraryState.downloadProgress[song.id] ?: 0f) * 100).toInt(),
@@ -349,7 +345,6 @@ fun SongContextMenu(
                 onDismiss()
             },
             onShare = { shareSong(song) },
-            onSuggestToHost = { suggestToHost(song) },
             onPlayNext = { sharedMenuQueueAdditions.enqueue(song, listOf(queueSong), playback) { playNext() } },
             onAddToQueue = { sharedMenuQueueAdditions.enqueue(song, listOf(queueSong), playback) { addToQueue() } },
             pinMoves = HomeState.speedDialPinMoves(song.id),
@@ -787,7 +782,6 @@ fun EpisodeContextMenu(
     MediaContextMenu(expanded = expanded, offset = offset, onDismiss = onDismiss) {
         val playback = LocalPlaybackController.current
         val song = episode.toSongItem()
-        val isGuest = PlayerState.isListenTogetherGuest()
         MediaMenuModel(
             title = episode.title,
             subtitle = episode.author?.name,
@@ -797,8 +791,7 @@ fun EpisodeContextMenu(
                     PlayerMenuAction(
                         OrtolIcons.Filled.PlayArrow,
                         stringResource(Res.string.play),
-                        enabled =
-                            !isGuest && !episode.isUnavailable,
+                        enabled = !episode.isUnavailable,
                     ) {
                         sharedMenuPlayState.cancel()
                         sharedMenuQueueAdditions.cancel()
@@ -816,37 +809,24 @@ fun EpisodeContextMenu(
                 ),
             actionGroups =
                 listOf(
-                    if (isGuest) {
-                        listOf(
-                            PlayerMenuAction(
-                                OrtolIcons.AutoMirrored.Outlined.QueueMusic,
-                                stringResource(Res.string.suggest_to_host),
-                                enabled = !episode.isUnavailable,
-                            ) {
-                                suggestToHost(song)
-                                onDismiss()
-                            },
-                        )
-                    } else {
-                        listOf(
-                            PlayerMenuAction(
-                                OrtolIcons.AutoMirrored.Filled.PlaylistPlay,
-                                stringResource(Res.string.play_next),
-                                enabled = !episode.isUnavailable,
-                            ) {
-                                sharedMenuQueueAdditions.enqueue(song, listOf(song), playback) { playNext() }
-                                onDismiss()
-                            },
-                            PlayerMenuAction(
-                                OrtolIcons.AutoMirrored.Outlined.QueueMusic,
-                                stringResource(Res.string.add_to_queue),
-                                enabled = !episode.isUnavailable,
-                            ) {
-                                sharedMenuQueueAdditions.enqueue(song, listOf(song), playback) { addToQueue() }
-                                onDismiss()
-                            },
-                        )
-                    },
+                    listOf(
+                        PlayerMenuAction(
+                            OrtolIcons.AutoMirrored.Filled.PlaylistPlay,
+                            stringResource(Res.string.play_next),
+                            enabled = !episode.isUnavailable,
+                        ) {
+                            sharedMenuQueueAdditions.enqueue(song, listOf(song), playback) { playNext() }
+                            onDismiss()
+                        },
+                        PlayerMenuAction(
+                            OrtolIcons.AutoMirrored.Outlined.QueueMusic,
+                            stringResource(Res.string.add_to_queue),
+                            enabled = !episode.isUnavailable,
+                        ) {
+                            sharedMenuQueueAdditions.enqueue(song, listOf(song), playback) { addToQueue() }
+                            onDismiss()
+                        },
+                    ),
                     listOfNotNull(
                         onToggleSaved?.let { action ->
                             PlayerMenuAction(
@@ -926,10 +906,6 @@ private fun showAddToPlaylist(song: SongItem) {
 
 private fun shareSong(song: SongItem) {
     AppState.copyToClipboard(ShareUrls.song(song.id))
-}
-
-private fun suggestToHost(song: SongItem) {
-    ListenTogetherState.suggestTrack(song)
 }
 
 @Composable

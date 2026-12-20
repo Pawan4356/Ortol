@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.music.ortol.desktop.state.app.AppState
 import com.music.ortol.desktop.state.app.UiState
-import com.music.ortol.desktop.state.playback.ListenTogetherState
 import com.music.ortol.desktop.state.playback.LyricsState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.shared.generated.resources.Res
@@ -181,12 +180,8 @@ internal fun ClassicPlayerBottomBar(dialogs: PlayerDialogState) {
         isSleepTimerEnabled = timerEnabled,
         onQueueClick = UiState::togglePersistentPlayerDrawer,
         onSleepTimerClick =
-            if (!ListenTogetherState.isListenTogetherGuest()) {
-                {
-                    if (PlayerState.sleepTimerEnabled) PlayerState.clearSleepTimer() else dialogs.showSleep = true
-                }
-            } else {
-                null
+            {
+                if (PlayerState.sleepTimerEnabled) PlayerState.clearSleepTimer() else dialogs.showSleep = true
             },
         sleepTimerDescription = timerDescription,
         onLyricsClick = { LyricsState.toggleLyricsDrawer() },

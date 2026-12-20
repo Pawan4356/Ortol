@@ -6,9 +6,7 @@ import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
 import com.metrolist.innertubex.models.YouTubeClient
 import com.music.ortol.shared.api.YouTubeRepository
 import com.music.ortol.shared.api.YouTubeRepository.PlaybackTrackingSession
-import com.music.ortol.shared.auth.isDelegatedSessionLookupPending
 import com.music.ortol.shared.auth.isDelegationInstallationOf
-import com.music.ortol.shared.auth.requestDelegatedSessionResolution
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.utils.Logger
 import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
@@ -31,7 +29,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.TimeSource
@@ -186,7 +183,6 @@ class YouTubePlaybackReporter internal constructor(
                 newSession.lastRenderingPositionMs = positionMs
                 newSession.lastRenderingSampleAtMs = monotonicTimeMs()
                 session = newSession
-                requestDelegatedSessionResolution()
                 replaced?.takeIf { it.accountKey == newSession.accountKey }?.let {
                     newSession.replacedPendingIds += it.replacedPendingIds
                     it.pendingId()?.let(newSession.replacedPendingIds::add)
@@ -449,24 +445,8 @@ class YouTubePlaybackReporter internal constructor(
 
     private suspend fun consume(active: Session) {
         try {
-            // A Start sent before the brand page is known lands on the personal account and cannot be retracted.
-            // With offline queuing the pings go to disk and the drain replays them once the lookup settles.
-            val queueForLookup =
-                (isDelegatedSessionLookupPending() && Settings.shared.queueYouTubeHistoryWhenOffline) || canDeferAfterDelegation(active)
-            if (!queueForLookup) {
-                // shortcut: polls the lookup state, bounded by DELEGATION_WAIT_MS; switch to a lookup completion signal if one is added.
-                val discoverySettled =
-                    withTimeoutOrNull(DELEGATION_WAIT_MS) {
-                        while (isDelegatedSessionLookupPending()) delay(DELEGATION_POLL_MS)
-                        true
-                    }
-                // A timeout cannot establish that the selected account is personal.
-                if (discoverySettled != true) {
-                    lock.withLock { finishLocked(active, endPositionMs = null) }
-                    Logger.i(REPORTING_TAG, "suppressed phase=delegation_timeout generation=${active.reportingGeneration}")
-                    return
-                }
-            }
+            // With offline queuing, pings sent while a session change is installing go to disk for the drain to replay.
+            val queueForLookup = canDeferAfterDelegation(active)
             val initial = active.initialTracking?.takeIf { active.clientName == YouTubeClient.WEB_REMIX.clientName && isFresh(it) }
             val tracking =
                 if (queueForLookup) {
@@ -699,10 +679,6 @@ class YouTubePlaybackReporter internal constructor(
         if (!PlaybackNetworkStateStore.current.connected) return null
         val accountKey = repository.playbackReportingAccountKey() ?: return null
         if (!Settings.shared.queueYouTubeHistoryWhenOffline || !repository.isPlaybackReportingEnabled()) return null
-        if (isDelegatedSessionLookupPending()) {
-            requestDelegatedSessionResolution()
-            return BASE_RETRY_MS
-        }
         for (report in PendingYouTubePlaybackReportStore.all()) {
             if (report.accountKey != accountKey) continue
             if (report.pings.isEmpty()) {
@@ -840,8 +816,6 @@ class YouTubePlaybackReporter internal constructor(
         private const val TRACKING_MAX_AGE_MS = 60L * 60L * 1000L
         private const val BASE_RETRY_MS = 30_000L
         private const val OFFLINE_CHECKPOINT_MS = 30_000L
-        private const val DELEGATION_WAIT_MS = 15_000L
-        private const val DELEGATION_POLL_MS = 500L
         private val pendingDrainLock = ReentrantLock()
         private var pendingDrainJob: Job? = null
         private var pendingDrainAttempt: CompletableDeferred<Unit>? = null
