@@ -1,29 +1,18 @@
 package com.music.ortol.android.update
 
-import android.content.pm.PackageManager
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import rikka.shizuku.Shizuku
 import java.io.File
 import kotlin.concurrent.thread
-import kotlin.coroutines.resume
 
-enum class UpdateInstallMethod { SYSTEM, ROOT, SHIZUKU }
+enum class UpdateInstallMethod { SYSTEM, ROOT }
 
 enum class PrivilegedAccess { GRANTED, UNAVAILABLE, DENIED }
 
-/** Installs updates through a root or Shizuku shell, so no installer prompt appears. */
+/** Installs updates through a root shell, so no installer prompt appears. */
 internal object PrivilegedInstaller {
-    private const val SHIZUKU_PERMISSION_REQUEST = 1401
-
     // Long enough for the user to answer the root manager's grant prompt.
     private const val COMMAND_TIMEOUT_MILLIS = 5 * 60 * 1_000L
-
-    fun shizukuRunning(): Boolean = runCatching { Shizuku.pingBinder() && !Shizuku.isPreV11() }.getOrDefault(false)
-
-    fun shizukuGranted(): Boolean =
-        shizukuRunning() && runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }.getOrDefault(false)
 
     suspend fun requestAccess(method: UpdateInstallMethod): PrivilegedAccess =
         when (method) {
@@ -35,40 +24,6 @@ internal object PrivilegedInstaller {
                 // Asking for `id` makes the root manager show its grant prompt.
                 val output = withContext(Dispatchers.IO) { run(method, "id -u") }
                 if (output?.trim() == "0") PrivilegedAccess.GRANTED else PrivilegedAccess.DENIED
-            }
-
-            UpdateInstallMethod.SHIZUKU -> {
-                when {
-                    !shizukuRunning() -> PrivilegedAccess.UNAVAILABLE
-
-                    shizukuGranted() -> PrivilegedAccess.GRANTED
-
-                    // Shizuku throws when its binder dies between these calls.
-                    runCatching { Shizuku.shouldShowRequestPermissionRationale() }.getOrDefault(true) -> PrivilegedAccess.DENIED
-
-                    else -> if (requestShizukuPermission()) PrivilegedAccess.GRANTED else PrivilegedAccess.DENIED
-                }
-            }
-        }
-
-    private suspend fun requestShizukuPermission(): Boolean =
-        suspendCancellableCoroutine { continuation ->
-            val listener =
-                object : Shizuku.OnRequestPermissionResultListener {
-                    override fun onRequestPermissionResult(
-                        requestCode: Int,
-                        grantResult: Int,
-                    ) {
-                        if (requestCode != SHIZUKU_PERMISSION_REQUEST) return
-                        Shizuku.removeRequestPermissionResultListener(this)
-                        if (continuation.isActive) continuation.resume(grantResult == PackageManager.PERMISSION_GRANTED)
-                    }
-                }
-            Shizuku.addRequestPermissionResultListener(listener)
-            continuation.invokeOnCancellation { Shizuku.removeRequestPermissionResultListener(listener) }
-            runCatching { Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST) }.onFailure {
-                Shizuku.removeRequestPermissionResultListener(listener)
-                if (continuation.isActive) continuation.resume(false)
             }
         }
 
@@ -119,20 +74,6 @@ internal object PrivilegedInstaller {
         when (method) {
             UpdateInstallMethod.ROOT -> {
                 ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
-            }
-
-            UpdateInstallMethod.SHIZUKU -> {
-                check(shizukuGranted()) { "Shizuku is not available" }
-                // shortcut: Shizuku 13 made newProcess private and plans a UserService replacement; move to that when API 14 drops it.
-                val newProcess =
-                    Shizuku::class.java.getDeclaredMethod(
-                        "newProcess",
-                        Array<String>::class.java,
-                        Array<String>::class.java,
-                        String::class.java,
-                    )
-                newProcess.isAccessible = true
-                newProcess.invoke(null, arrayOf("sh", "-c", "$command 2>&1"), null, null) as Process
             }
 
             UpdateInstallMethod.SYSTEM -> {

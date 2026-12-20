@@ -122,7 +122,6 @@ import com.music.ortol.shared.generated.resources.updates_install_failed_title
 import com.music.ortol.shared.generated.resources.updates_install_method
 import com.music.ortol.shared.generated.resources.updates_install_method_desc
 import com.music.ortol.shared.generated.resources.updates_install_method_root
-import com.music.ortol.shared.generated.resources.updates_install_method_shizuku
 import com.music.ortol.shared.generated.resources.updates_install_method_system
 import com.music.ortol.shared.generated.resources.updates_installer_failed
 import com.music.ortol.shared.generated.resources.updates_installing_description
@@ -142,8 +141,6 @@ import com.music.ortol.shared.generated.resources.updates_root_unavailable
 import com.music.ortol.shared.generated.resources.updates_share_apk
 import com.music.ortol.shared.generated.resources.updates_share_apk_error
 import com.music.ortol.shared.generated.resources.updates_share_app
-import com.music.ortol.shared.generated.resources.updates_shizuku_denied
-import com.music.ortol.shared.generated.resources.updates_shizuku_unavailable
 import com.music.ortol.shared.generated.resources.updates_size
 import com.music.ortol.shared.generated.resources.updates_status_current
 import com.music.ortol.shared.generated.resources.updates_title
@@ -197,8 +194,6 @@ fun UpdatesScreen(
         onPauseOrDispose { }
     }
     val rootDenied = stringResource(Res.string.updates_root_unavailable)
-    val shizukuMissing = stringResource(Res.string.updates_shizuku_unavailable)
-    val shizukuDenied = stringResource(Res.string.updates_shizuku_denied)
 
     val notificationPermissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -252,7 +247,6 @@ fun UpdatesScreen(
                                 when (method) {
                                     UpdateInstallMethod.SYSTEM -> Res.string.updates_install_method_system
                                     UpdateInstallMethod.ROOT -> Res.string.updates_install_method_root
-                                    UpdateInstallMethod.SHIZUKU -> Res.string.updates_install_method_shizuku
                                 },
                             )
                         },
@@ -263,13 +257,8 @@ fun UpdatesScreen(
                                         installMethod = method
                                     }
 
-                                    PrivilegedAccess.UNAVAILABLE -> {
-                                        Toast.makeText(context, shizukuMissing, Toast.LENGTH_SHORT).show()
-                                    }
-
-                                    PrivilegedAccess.DENIED -> {
-                                        val message = if (method == UpdateInstallMethod.ROOT) rootDenied else shizukuDenied
-                                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                    PrivilegedAccess.UNAVAILABLE, PrivilegedAccess.DENIED -> {
+                                        Toast.makeText(context, rootDenied, Toast.LENGTH_SHORT).show()
                                     }
                                 }
                                 canAutoInstall = AppUpdateManager.canInstallWithoutPrompt(context)

@@ -486,13 +486,10 @@ object AppUpdateManager {
             context.packageManager.canRequestPackageInstalls()
 
     fun installMethod(crashRecovery: Boolean = false): UpdateInstallMethod {
-        val method =
-            UpdateInstallMethod.entries.firstOrNull { it.name == Settings.shared.updateInstallMethod } ?: UpdateInstallMethod.SYSTEM
-        // Shizuku hands its binder only to the main process, and crash recovery runs in the :crash process.
-        return if (crashRecovery && method == UpdateInstallMethod.SHIZUKU) UpdateInstallMethod.SYSTEM else method
+        return UpdateInstallMethod.entries.firstOrNull { it.name == Settings.shared.updateInstallMethod } ?: UpdateInstallMethod.SYSTEM
     }
 
-    /** Switches the install method after the user grants root or Shizuku access, then claims Ortol as its own installer. */
+    /** Switches the install method after the user grants root access, then claims Ortol as its own installer. */
     suspend fun selectInstallMethod(
         context: Context,
         method: UpdateInstallMethod,
@@ -506,15 +503,11 @@ object AppUpdateManager {
         return access
     }
 
-    /** True when an update can install with no prompt: through root or Shizuku, or on Android 12+ when Ortol may install apps and owns its updates. */
+    /** True when an update can install with no prompt: through root, or on Android 12+ when Ortol may install apps and owns its updates. */
     fun canInstallWithoutPrompt(context: Context): Boolean =
         when (installMethod()) {
             UpdateInstallMethod.ROOT -> {
                 true
-            }
-
-            UpdateInstallMethod.SHIZUKU -> {
-                PrivilegedInstaller.shizukuGranted()
             }
 
             UpdateInstallMethod.SYSTEM -> {
