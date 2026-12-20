@@ -837,6 +837,8 @@ fun YTListItem(
     clickableMetadata: Boolean = true,
     enabled: Boolean = !item.isUnavailable,
     compactSongSubtitle: Boolean = false,
+    // Shown just before the overflow button (e.g. Ortol's one-tap download).
+    menuLeadingAction: @Composable (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
     onAlbumPlay: (() -> Unit)? = null,
 ) {
@@ -1029,6 +1031,7 @@ fun YTListItem(
         if (trailingContent != null) {
             trailingContent()
         } else if (onShowMenu != null) {
+            menuLeadingAction?.invoke()
             IconButton(modifier = Modifier.navigationPopupSource(), onClick = onShowMenu, shapes = IconButtonDefaults.shapes()) {
                 Icon(
                     OrtolIcons.Default.MoreVert,

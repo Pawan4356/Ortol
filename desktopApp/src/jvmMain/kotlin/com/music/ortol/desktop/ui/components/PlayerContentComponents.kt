@@ -422,6 +422,7 @@ fun PlayerSecondaryButtons(
     DesktopPlayerConnectedButtonGroup(
         modifier = modifier,
         sectioned = sectioned && !isClassic,
+        downloadSong = PlayerState.currentTrack,
         touchTarget = 40.dp,
         onShuffleClick = if (!isListenTogetherGuest) ({ PlayerState.toggleShuffle() }) else null,
         isShuffled = PlayerState.shuffleEnabled,

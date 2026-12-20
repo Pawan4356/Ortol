@@ -79,8 +79,10 @@ fun PlayerConnectedButtonGroup(
     isDeviceConnectActive: Boolean = false,
     touchTarget: Dp = 40.dp,
     sectioned: Boolean = false,
+    showDownload: Boolean = false,
 ) {
     val iconSize = if (compact) 20.dp else 24.dp
+    val downloadAction = if (showDownload) rememberCurrentSongDownloadAction() else null
     val buttonWidth = playerGroupButtonWidth(touchTarget)
 
     val actions =
@@ -108,6 +110,7 @@ fun PlayerConnectedButtonGroup(
                     checked = isShuffled,
                 )
             },
+            downloadAction,
             onLyricsClick?.let {
                 PlayerControlAction(
                     icon = OrtolIcons.Default.Lyrics,

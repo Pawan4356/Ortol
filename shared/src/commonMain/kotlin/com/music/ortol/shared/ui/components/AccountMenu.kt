@@ -184,7 +184,7 @@ internal fun AccountMenuContent(
             val offlineMode by PlaybackNetworkStateStore.forcedOffline.collectAsState()
             SettingsNavigationRow(
                 title = stringResource(Res.string.offline_mode),
-                icon = OrtolIcons.Outlined.OfflinePin,
+                icon = OrtolIcons.Outlined.CloudOff,
                 iconSize = 28.dp,
                 iconTint = colorScheme.primary,
                 trailingContent = { ExpressiveSwitch(checked = offlineMode, onCheckedChange = null) },

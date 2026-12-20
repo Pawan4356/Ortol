@@ -292,6 +292,7 @@ import com.music.ortol.shared.ui.components.DISMISSED_ANCHOR
 import com.music.ortol.shared.ui.components.DynamicNotificationPill
 import com.music.ortol.shared.ui.components.EXPANDED_ANCHOR
 import com.music.ortol.shared.ui.components.LocalDownloadedSongIds
+import com.music.ortol.shared.ui.components.LocalSongDownloader
 import com.music.ortol.shared.ui.components.PlaylistSaveFeedback
 import com.music.ortol.shared.ui.components.PlaylistSnackbarHost
 import com.music.ortol.shared.ui.components.PopupContent
@@ -867,6 +868,8 @@ fun OrtolApp(
         // Stretch overscroll re-renders the whole list into an offscreen layer every frame at the edges.
         val overscrollFactory = LocalOverscrollFactory.current
 
+        val downloadSongs = playerPlatform.rememberSongDownloader()
+        val songDownloader: (SongItem) -> Unit = remember(downloadSongs) { { song -> downloadSongs(listOf(song)) } }
         var tvAppHasFocus by remember { mutableStateOf(false) }
         NavigationContentProvider(
             miniPlayerContentInset,
@@ -880,6 +883,7 @@ fun OrtolApp(
             LocalNavigationContainerState provides navigator.state.containers,
             LocalPlaybackController provides playbackController,
             LocalDownloadedSongIds provides downloadedSongIds,
+            LocalSongDownloader provides songDownloader,
             LocalPlayerConnection provides playerConnection,
             LocalPlayerSession provides playerConnection,
             LocalPlayerPlatform provides playerPlatform,

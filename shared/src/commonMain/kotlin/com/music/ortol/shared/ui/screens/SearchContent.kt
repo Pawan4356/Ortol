@@ -141,6 +141,7 @@ import com.music.ortol.shared.ui.components.PopupContent
 import com.music.ortol.shared.ui.components.PopupVisibility
 import com.music.ortol.shared.ui.components.SongThumbnailPlayingIndicator
 import com.music.ortol.shared.ui.components.VideoShelf
+import com.music.ortol.shared.ui.components.SongDownloadButton
 import com.music.ortol.shared.ui.components.YTListItem
 import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.components.images.AsyncImage
@@ -2171,6 +2172,7 @@ private fun SearchResultItem(
         modifier = modifier,
         clickableMetadata = isWide,
         onAlbumPlay = onAlbumPlay,
+        menuLeadingAction = (item as? SongItem)?.let { song -> { SongDownloadButton(song) } },
     )
 }
 

@@ -225,6 +225,7 @@ import com.music.ortol.shared.ui.components.Dialog
 import com.music.ortol.shared.ui.components.HomeLoadingPlaceholder
 import com.music.ortol.shared.ui.components.LoadingScreen
 import com.music.ortol.shared.ui.components.LocalDownloadedSongIds
+import com.music.ortol.shared.ui.components.LocalSongDownloader
 import com.music.ortol.shared.ui.components.LocalVisualWorkActive
 import com.music.ortol.shared.ui.components.PlaylistSaveFeedback
 import com.music.ortol.shared.ui.components.PlaylistSnackbarHost
@@ -311,6 +312,7 @@ fun DesktopWindowScope.App(
         LocalNavigationContainerState provides navigator.state.containers,
         LocalPlaybackController provides playbackController,
         LocalDownloadedSongIds provides downloadedSongIds,
+        LocalSongDownloader provides DownloadManager::download,
         LocalMouseScrollFactors provides desktopMouseScrollFactors(LocalDensity.current),
         desktopScrollConfig(),
         LocalSmoothWheelStep provides desktopSmoothWheelStep(),

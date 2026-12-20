@@ -83,6 +83,7 @@ import com.music.ortol.shared.generated.resources.subtitles
 import com.music.ortol.shared.generated.resources.video_viewer
 import com.music.ortol.shared.generated.resources.volume
 import com.music.ortol.shared.model.RepeatMode
+import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
@@ -125,8 +126,10 @@ fun DesktopPlayerConnectedButtonGroup(
     isDeviceConnectActive: Boolean = false,
     touchTarget: Dp = 40.dp,
     sectioned: Boolean = false,
+    downloadSong: SongItem? = null,
 ) {
     val height = if (compact) 36.dp else touchTarget
+    val downloadAction = rememberSongDownloadAction(downloadSong)
     val iconSize = if (compact) 20.dp else 24.dp
     val leftActions =
         listOfNotNull(
@@ -146,6 +149,7 @@ fun DesktopPlayerConnectedButtonGroup(
                     isLyricsActive,
                 )
             },
+            downloadAction,
             onShuffleClick?.let {
                 PlayerControlAction(
                     OrtolIcons.Rounded.Shuffle,

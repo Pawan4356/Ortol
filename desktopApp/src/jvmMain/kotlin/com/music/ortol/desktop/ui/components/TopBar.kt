@@ -881,7 +881,7 @@ private fun OfflineIndicator(colorScheme: ColorScheme) {
         shapes = IconButtonDefaults.shapes(),
     ) {
         Icon(
-            OrtolIcons.Outlined.OfflinePin,
+            OrtolIcons.Outlined.CloudOff,
             contentDescription = stringResource(Res.string.offline_mode),
             modifier = Modifier.size(20.dp),
             tint = colorScheme.primary,

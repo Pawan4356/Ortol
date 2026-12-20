@@ -200,6 +200,7 @@ internal fun PlayerBottomControls(
                 contentAlignment = if (onCollapse != null) Alignment.Center else Alignment.CenterStart,
             ) {
                 PlayerConnectedButtonGroup(
+                    showDownload = true,
                     onQueueClick = onOpenQueue,
                     onLyricsClick = {
                         Logger.d("Haptics", "Trigger PlayerScreen lyrics button click")
