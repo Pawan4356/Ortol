@@ -54,7 +54,6 @@ import com.music.ortol.android.ui.components.getRegionFilteredAppIcons
 import com.music.ortol.android.ui.download.rememberDownloadPermissionGate
 import com.music.ortol.android.ui.player.CanvasCache
 import com.music.ortol.android.ui.screens.settings.AndroidAboutScreen
-import com.music.ortol.android.ui.screens.settings.AndroidAutoScreen
 import com.music.ortol.android.ui.screens.settings.BackupRestoreScreen
 import com.music.ortol.android.ui.screens.settings.DevtoolsSettingsScreen
 import com.music.ortol.android.ui.screens.settings.PlaybackBenchmarkSettingsScreen
@@ -373,7 +372,6 @@ fun SettingsScreen(
                 add(SettingsPageId.DEVTOOLS)
                 add(SettingsPageId.PLAYBACK_BENCHMARK)
             }
-            add(SettingsPageId.ANDROID_AUTO)
         }
 
     fun openSupportedLinks() {
@@ -445,17 +443,7 @@ fun SettingsScreen(
                             currentPage = page
                         }
                     },
-                    customPageIcons =
-                        mapOf(
-                            SettingsPageId.ANDROID_AUTO to { tint ->
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_android_auto),
-                                    contentDescription = null,
-                                    tint = tint,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            },
-                        ),
+                    customPageIcons = emptyMap(),
                     hostChoices =
                         mapOf(
                             SettingsHostChoice.CONTENT_LANGUAGE to contentLanguageChoices,
@@ -519,10 +507,6 @@ fun SettingsScreen(
                             LocalViewModelStoreOwner provides rememberViewModelStoreOwner(page, pageViewModels),
                         ) {
                             when (page) {
-                                SettingsPageId.ANDROID_AUTO -> {
-                                    AndroidAutoScreen(onNavigateBack = onBack)
-                                }
-
                                 SettingsPageId.STORAGE -> {
                                     StorageSettingsScreen(onBack, onNavigateToDownloads)
                                 }

@@ -210,7 +210,6 @@ import com.music.ortol.android.ui.screens.PodcastScreen
 import com.music.ortol.android.ui.screens.SearchScreen
 import com.music.ortol.android.ui.screens.SettingsScreen
 import com.music.ortol.android.ui.screens.settings.AndroidAboutScreen
-import com.music.ortol.android.ui.screens.settings.AndroidAutoScreen
 import com.music.ortol.android.ui.screens.settings.AndroidWrappedScreen
 import com.music.ortol.android.ui.screens.settings.BackupRestoreScreen
 import com.music.ortol.android.ui.screens.settings.DevtoolsSettingsScreen
@@ -2841,9 +2840,6 @@ fun getEntryProvider(
             PlaylistImportScreen(onNavigateBack = { navigator.goBack() })
         }
 
-        entry<Screen.AndroidAuto>(metadata = navTabMetadata) {
-            AndroidAutoScreen(onNavigateBack = { navigator.goBack() })
-        }
 
         entry<Screen.Settings>(metadata = navTabMetadata) {
             SettingsScreen(
