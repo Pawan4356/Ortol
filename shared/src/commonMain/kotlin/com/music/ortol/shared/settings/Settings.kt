@@ -52,7 +52,6 @@ import com.music.ortol.shared.constants.AutoBackupLastSuccessEpochKey
 import com.music.ortol.shared.constants.AutoDownloadPlaylistAdditionsKey
 import com.music.ortol.shared.constants.AutoInstallUpdatesKey
 import com.music.ortol.shared.constants.AutoPureBlackKey
-import com.music.ortol.shared.constants.BlockAiSlopArtistsKey
 import com.music.ortol.shared.constants.BlockedArtistsUndoHintShownKey
 import com.music.ortol.shared.constants.BlockedSongsUndoHintShownKey
 import com.music.ortol.shared.constants.BlockedUsersUndoHintShownKey
@@ -103,7 +102,6 @@ import com.music.ortol.shared.constants.EqualizerActiveProfileIdKey
 import com.music.ortol.shared.constants.EqualizerCurrentProfileJsonKey
 import com.music.ortol.shared.constants.EqualizerEnabledKey
 import com.music.ortol.shared.constants.EqualizerProfilesJsonKey
-import com.music.ortol.shared.constants.ExplicitOnlyKey
 import com.music.ortol.shared.constants.ExpressiveMiniPlayerArtworkPlaybackKey
 import com.music.ortol.shared.constants.ExpressiveMiniPlayerCookieArtworkKey
 import com.music.ortol.shared.constants.ExpressiveMiniPlayerShapeMotionKey
@@ -118,10 +116,8 @@ import com.music.ortol.shared.constants.HasNewUploadsKey
 import com.music.ortol.shared.constants.HiddenHomeItemsJsonKey
 import com.music.ortol.shared.constants.HiddenHomeUndoHintShownKey
 import com.music.ortol.shared.constants.HiddenLibraryUndoHintShownKey
-import com.music.ortol.shared.constants.HideNonMusicalVideosKey
 import com.music.ortol.shared.constants.HidePlaylistRecommendationsKey
 import com.music.ortol.shared.constants.HideRecentSearchesKey
-import com.music.ortol.shared.constants.HideShortSongsKey
 import com.music.ortol.shared.constants.HistoryPlaylistsEnabledKey
 import com.music.ortol.shared.constants.IosCustomFontFileKey
 import com.music.ortol.shared.constants.IosCustomFontNameKey
@@ -380,19 +376,34 @@ class Settings(
     var contentCountry by preference("SYSTEM")
     var lastResolvedContentCountry by preference("")
     var lastResolvedContentLanguage by preference("")
-    var hideExplicit by preference(false)
-    var explicitOnly by preference(ExplicitOnlyKey, false)
-    var hideVideoSongs by preference(false)
-    var hideNonMusicalVideos by preference(HideNonMusicalVideosKey, false)
+    // Content filters are cut from Ortol (you pick every track yourself); they stay off until Phase 2 deletes their code.
+    var hideExplicit: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+    var explicitOnly: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+    var hideVideoSongs: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+    var hideNonMusicalVideos: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
     // Podcasts are cut from Ortol; they stay hidden until their leftover code is deleted in Phase 2.
     var hidePodcasts: Boolean
         get() = true
         set(@Suppress("UNUSED_PARAMETER") value) {}
     var hidePlaylistRecommendations by preference(HidePlaylistRecommendationsKey, false)
-    var hideShortSongs by preference(HideShortSongsKey, false)
+    var hideShortSongs: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
     var minimumSongDurationSeconds by preference(MinimumSongDurationSecondsKey, 30)
-    var blockAiSlopArtists by preference(BlockAiSlopArtistsKey, true)
-    var skipSoundProofArtists by preference(SkipSoundProofArtistsKey, false)
+    var blockAiSlopArtists: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+    var skipSoundProofArtists: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
     var aiSlopBlocklistCache by blobPreference(AiSlopBlocklistCacheKey)
     var aiSlopBlocklistUpdatedAt by preference(AiSlopBlocklistUpdatedAtKey, 0L)
     var knownUploadIdsJson by preference(KnownUploadIdsJsonKey, "")

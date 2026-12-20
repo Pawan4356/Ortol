@@ -13,51 +13,16 @@ package com.music.ortol.shared.ui.settings
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
 import com.music.ortol.shared.generated.resources.*
-import com.music.ortol.shared.settings.AiSlopBlocklist
-import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.settings.SongShareLink
-import com.music.ortol.shared.settings.updateDefaultOpenTab
 import com.music.ortol.shared.ui.icons.OrtolIcons
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
 @Composable
 internal fun SettingsUiRegistryBuilder.registerContentSettings(host: SharedSettingsHost) {
     val settings = Settings.shared
-    val scope = rememberCoroutineScope()
-    val blocklistDescription = stringResource(Res.string.block_ai_slop_artists_desc)
-    val linkColor = MaterialTheme.colorScheme.primary
-
-    fun sourceLink(
-        description: String,
-        url: String,
-        sourceName: String = url.substringAfterLast('/'),
-    ) = buildAnnotatedString {
-        append(description)
-        val sourceIndex = description.indexOf(sourceName)
-        val start = if (sourceIndex >= 0) sourceIndex else length.also { append(" ") } + 1
-        if (sourceIndex < 0) append(url)
-        addLink(
-            LinkAnnotation.Url(
-                url,
-                TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
-            ),
-            start,
-            if (sourceIndex >= 0) start + sourceName.length else length,
-        )
-    }
-    val soundProofDescription = stringResource(Res.string.skip_soundproof_artists_desc)
     page(
         id = SettingsPageId.CONTENT,
         title = stringResource(Res.string.settings_content_title),
@@ -114,106 +79,6 @@ internal fun SettingsUiRegistryBuilder.registerContentSettings(host: SharedSetti
             }
         }
         group("filtering", stringResource(Res.string.content_filters_filtering)) {
-            switch(
-                id = "hideExplicit",
-                title = stringResource(Res.string.hide_explicit),
-                description = stringResource(Res.string.hide_explicit_desc),
-                checked = settings.hideExplicit,
-                enabled = !settings.explicitOnly,
-            ) {
-                settings.hideExplicit = it
-                if (it) settings.explicitOnly = false
-                BlockedContent.contentFiltersChanged()
-                host.onSettingChanged(SettingsChangeEffect.CONTENT, null)
-            }
-            switch(
-                id = "explicitOnly",
-                title = stringResource(Res.string.explicit_only),
-                description = stringResource(Res.string.explicit_only_desc),
-                checked = settings.explicitOnly,
-                enabled = !settings.hideExplicit,
-            ) {
-                settings.explicitOnly = it
-                if (it) settings.hideExplicit = false
-                BlockedContent.contentFiltersChanged()
-                host.onSettingChanged(SettingsChangeEffect.CONTENT, null)
-            }
-            switch(
-                id = "blockAiArtists",
-                title = stringResource(Res.string.block_ai_slop_artists),
-                description = blocklistDescription,
-                annotatedDescription = sourceLink(blocklistDescription, AiSlopBlocklist.CONTRIBUTION_URL),
-                checked = settings.blockAiSlopArtists,
-            ) {
-                settings.blockAiSlopArtists = it
-                BlockedContent.contentFiltersChanged()
-                if (it) scope.launch { BlockedContent.refreshAiSlopBlocklist(force = true) }
-                host.onSettingChanged(SettingsChangeEffect.CONTENT, null)
-            }
-            if (host.platform == SettingsPlatform.ANDROID) {
-                switch(
-                    id = "skipSoundProofArtists",
-                    title = stringResource(Res.string.skip_soundproof_artists),
-                    description = soundProofDescription,
-                    annotatedDescription =
-                        sourceLink(
-                            soundProofDescription,
-                            "https://github.com/NuclearBlox/SoundProof-Dumps",
-                            "SoundProof",
-                        ),
-                    checked = settings.skipSoundProofArtists,
-                ) { settings.skipSoundProofArtists = it }
-            }
-            switch(
-                id = "hideVideoSongs",
-                title = stringResource(Res.string.hide_video_songs),
-                description = stringResource(Res.string.hide_video_songs_desc),
-                checked = settings.hideVideoSongs,
-            ) {
-                settings.hideVideoSongs = it
-                BlockedContent.contentFiltersChanged()
-                host.onSettingChanged(SettingsChangeEffect.CONTENT, null)
-            }
-            switch(
-                id = "hideNonMusicalVideos",
-                title = stringResource(Res.string.hide_non_musical_videos),
-                description = stringResource(Res.string.hide_non_musical_videos_desc),
-                checked = settings.hideNonMusicalVideos,
-            ) {
-                settings.hideNonMusicalVideos = it
-                BlockedContent.contentFiltersChanged()
-                host.onSettingChanged(SettingsChangeEffect.CONTENT, null)
-            }
-            switch(
-                id = "hideShortSongs",
-                title = stringResource(Res.string.hide_short_songs),
-                description = stringResource(Res.string.hide_short_songs_desc),
-                checked = settings.hideShortSongs,
-            ) {
-                settings.hideShortSongs = it
-                BlockedContent.contentFiltersChanged()
-                host.onSettingChanged(SettingsChangeEffect.CONTENT, null)
-            }
-            slider(
-                id = "minimumDuration",
-                title = stringResource(Res.string.minimum_song_duration),
-                description =
-                    if (settings.hideShortSongs) {
-                        stringResource(Res.string.minimum_song_duration_desc, settings.minimumSongDurationSeconds)
-                    } else {
-                        stringResource(Res.string.settings_requires_enabled, stringResource(Res.string.hide_short_songs))
-                    },
-                enabled = settings.hideShortSongs,
-                valueLabel = stringResource(Res.string.settings_seconds_value, settings.minimumSongDurationSeconds),
-                value = settings.minimumSongDurationSeconds.toFloat(),
-                range = 15f..180f,
-                steps = 10,
-                valueFormatter = { stringResource(Res.string.settings_seconds_value, it.roundToInt()) },
-            ) {
-                settings.minimumSongDurationSeconds = it.roundToInt()
-                BlockedContent.contentFiltersChanged()
-                host.onSettingChanged(SettingsChangeEffect.CONTENT, null)
-            }
             switch(
                 id = "hidePlaylistRecommendations",
                 title = stringResource(Res.string.hide_playlist_recommendations),

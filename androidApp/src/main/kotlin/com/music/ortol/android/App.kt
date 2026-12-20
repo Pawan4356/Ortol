@@ -42,7 +42,6 @@ import com.music.ortol.android.playback.DownloadService
 import com.music.ortol.android.playback.MusicService
 import com.music.ortol.android.playback.PlayerConnection
 import com.music.ortol.android.playback.SongDownloadManager
-import com.music.ortol.android.playback.SoundProof
 import com.music.ortol.android.scrobble.LastFmSessionNotification
 import com.music.ortol.android.ui.GlobalPlaybackNetworkMonitor
 import com.music.ortol.android.update.AppUpdateManager
@@ -65,7 +64,6 @@ import com.music.ortol.shared.db.checkAndroidDatabaseVersion
 import com.music.ortol.shared.equalizer.EqualizerProfiles
 import com.music.ortol.shared.listentogether.network.isAllowedListenTogetherServerUrl
 import com.music.ortol.shared.playlist.PendingPlaylistAdds
-import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.settings.ResumeOnOpenMode
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTube
@@ -316,12 +314,6 @@ class App :
             LauncherEntry.ensureEnabled(this@App)
         }
 
-        get<CoroutineScope>().launch {
-            BlockedContent.refreshAiSlopBlocklist()
-        }
-        get<CoroutineScope>().launch(Dispatchers.IO) {
-            SoundProof.observe(cacheDir)
-        }
 
         AppUpdateManager.ensureNotificationChannel(this)
         val nm = NotificationManagerCompat.from(this)

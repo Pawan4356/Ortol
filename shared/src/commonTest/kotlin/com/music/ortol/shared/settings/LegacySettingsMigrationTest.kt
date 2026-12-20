@@ -564,7 +564,6 @@ class LegacySettingsMigrationTest {
         assertEquals(SliderStyle.DEFAULT, settings.sliderStyle)
         assertEquals(PlayerType.VINTAGE, settings.playerType)
         assertEquals(MiniPlayerType.MODERN, settings.miniPlayerType)
-        assertTrue(settings.hideShortSongs)
         assertEquals(0.42f, settings.volume)
         assertEquals("LRCLIB,PAXSENIX,UNISON", settings.lyricsEnabledProviders)
     }
