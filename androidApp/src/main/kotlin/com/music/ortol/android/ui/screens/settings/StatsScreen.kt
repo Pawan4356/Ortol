@@ -55,7 +55,6 @@ import com.music.ortol.shared.ui.screens.statisticsPlayCountDuration
 import com.music.ortol.shared.ui.statistics.StatisticsDateRange
 import com.music.ortol.shared.ui.statistics.StatisticsPeriodMode
 import com.music.ortol.shared.ui.statistics.statisticsMediaItem
-import com.music.ortol.shared.ui.wrapped.WrappedScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -63,26 +62,6 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
-
-/** Ortol Wrapped on Android, shown edge to edge with the mini player moved behind it. */
-@Composable
-fun AndroidWrappedScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
-    val shareLabel = stringResource(Res.string.share)
-    val immersiveContent = LocalImmersiveContent.current
-    DisposableEffect(immersiveContent) {
-        immersiveContent.value = true
-        onDispose { immersiveContent.value = false }
-    }
-    WrappedScreen(
-        database = koinInject<MusicDatabase>(),
-        playbackController = LocalPlaybackController.current,
-        onBack = onBack,
-        onExport = { shareImage(context, it, shareLabel) },
-        exportLabel = shareLabel,
-        onHomeCardRetired = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() },
-    )
-}
 
 @Composable
 fun StatsScreen(
@@ -94,11 +73,6 @@ fun StatsScreen(
 ) {
     val context = LocalContext.current
     val shareLabel = stringResource(Res.string.share)
-    var showWrapped by rememberSaveable { mutableStateOf(false) }
-    if (showWrapped) {
-        AndroidWrappedScreen(onBack = { showWrapped = false })
-        return
-    }
     val uiState by viewModel.uiState.collectAsState()
     val playItem = rememberStatisticsPlaybackAction()
     val itemJob = remember { mutableStateOf<Job?>(null) }
@@ -137,7 +111,6 @@ fun StatsScreen(
         onItemMenu = openItemMenu,
         onNavigateBack = onNavigateBack,
         bottomContentPadding = LocalMiniPlayerBottomInset.current,
-        onOpenWrapped = { showWrapped = true },
     )
 }
 

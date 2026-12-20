@@ -210,7 +210,6 @@ import com.music.ortol.android.ui.screens.PodcastScreen
 import com.music.ortol.android.ui.screens.SearchScreen
 import com.music.ortol.android.ui.screens.SettingsScreen
 import com.music.ortol.android.ui.screens.settings.AndroidAboutScreen
-import com.music.ortol.android.ui.screens.settings.AndroidWrappedScreen
 import com.music.ortol.android.ui.screens.settings.BackupRestoreScreen
 import com.music.ortol.android.ui.screens.settings.DevtoolsSettingsScreen
 import com.music.ortol.android.ui.screens.settings.ListenTogetherBlockedUsersScreen
@@ -2538,7 +2537,6 @@ fun getEntryProvider(
                 onNavigateToArtist = { artistId -> navigator.navigate(Screen.Artist(artistId)) },
                 onNavigateToPlaylist = { id, thumbnail -> navigator.navigate(Screen.Playlist(id, thumbnailHint = thumbnail)) },
                 onNavigateToPodcast = { podcastId -> navigator.navigate(Screen.Podcast(podcastId)) },
-                onNavigateToWrapped = { navigator.navigate(Screen.Wrapped) },
                 onNavigateToLibrary = { filter ->
                     filter?.let { Settings.shared.libraryFilter = it }
                     navigator.navigate(Screen.Library)
@@ -2884,9 +2882,6 @@ fun getEntryProvider(
             )
         }
 
-        entry<Screen.Wrapped>(metadata = navTabMetadata) {
-            AndroidWrappedScreen(onBack = { navigator.goBack() })
-        }
 
         entry<Screen.StatisticsDetail>(metadata = navTabMetadata) { detail ->
             StatsDetailScreen(

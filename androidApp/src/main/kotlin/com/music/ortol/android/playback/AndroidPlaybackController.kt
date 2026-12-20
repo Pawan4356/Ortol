@@ -27,13 +27,6 @@ class AndroidPlaybackController(
 
     override fun reserveExplicitPlaybackGeneration(): Long = connection.reserveExplicitPlaybackGeneration()
 
-    override val wrappedSoundtrackAllowed =
-        combine(
-            connection.castState,
-            AndroidListenTogetherManager.playbackRequired,
-            AndroidDeviceConnect.manager.remote.state,
-        ) { cast, inRoom, remote -> !cast.isConnected && !inRoom && remote.sessionId == null }
-
     private val baseState =
         combine(
             connection.currentSong,

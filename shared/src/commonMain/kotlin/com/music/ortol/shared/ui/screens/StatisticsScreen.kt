@@ -141,8 +141,6 @@ import com.music.ortol.shared.generated.resources.statistics_play_count_duration
 import com.music.ortol.shared.generated.resources.statistics_plays
 import com.music.ortol.shared.generated.resources.statistics_plays_label
 import com.music.ortol.shared.generated.resources.statistics_time
-import com.music.ortol.shared.generated.resources.wrapped
-import com.music.ortol.shared.generated.resources.wrapped_short
 import com.music.ortol.shared.ui.components.AiBadge
 import com.music.ortol.shared.ui.components.CollapsingTopAppBar
 import com.music.ortol.shared.ui.components.DropdownMenu
@@ -262,7 +260,6 @@ fun StatisticsScreen(
     bottomContentPadding: Dp = 0.dp,
     onArtistVisible: (suspend (StatisticsItem) -> Unit)? = null,
     artistLookupGeneration: Int = 0,
-    onOpenWrapped: (() -> Unit)? = null,
 ) {
     var detail by remember { mutableStateOf<StatisticsDetail?>(null) }
     val openDetail: (StatisticsDetail) -> Unit = onOpenDetail ?: { detail = it }
@@ -340,25 +337,9 @@ fun StatisticsScreen(
                     Box(Modifier.fillMaxSize()) {
                         val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
                         Column(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
-                            val showWrapped =
-                                (today.month == Month.DECEMBER && today.day >= 3) || (today.month == Month.JANUARY && today.day == 1)
                             CollapsingTopAppBar(
                                 title = stringResource(Res.string.statistics),
                                 navigationIcon = { onNavigateBack?.let { BackButton(it) } },
-                                actions = {
-                                    if (showWrapped) {
-                                        onOpenWrapped?.let { open ->
-                                            FilledTonalButton(
-                                                onClick = open,
-                                                shapes = ButtonDefaults.shapes(),
-                                                modifier = Modifier.padding(end = 16.dp),
-                                            ) {
-                                                val collapsed = scrollBehavior.state.collapsedFraction > 0.5f
-                                                Text(stringResource(if (collapsed) Res.string.wrapped_short else Res.string.wrapped))
-                                            }
-                                        }
-                                    }
-                                },
                                 colors =
                                     TopAppBarDefaults.topAppBarColors(
                                         containerColor = MaterialTheme.colorScheme.surface,

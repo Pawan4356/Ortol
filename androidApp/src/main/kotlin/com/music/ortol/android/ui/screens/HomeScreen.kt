@@ -107,7 +107,6 @@ import com.music.ortol.shared.ui.screens.HomeShelf
 import com.music.ortol.shared.ui.screens.homeContentText
 import com.music.ortol.shared.ui.tv.RequestTvFocus
 import com.music.ortol.shared.ui.tv.tvFocusHighlight
-import com.music.ortol.shared.ui.wrapped.WrappedHomeCard
 import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -130,7 +129,6 @@ fun HomeScreen(
     onNavigateToArtist: (String) -> Unit = {},
     onNavigateToPlaylist: (String, String?) -> Unit = { _, _ -> },
     onNavigateToPodcast: (String) -> Unit = {},
-    onNavigateToWrapped: () -> Unit = {},
     onNavigateToBrowse: (String, String?, String) -> Unit = { _, _, _ -> },
     onNavigateToVideoBrowse: (String, String?, String) -> Unit = onNavigateToBrowse,
     onNavigateToHomeSection: (HomeShelf) -> Unit = {},
@@ -394,12 +392,6 @@ fun HomeScreen(
                                 onSelectionChange = viewModel.shared::toggleChip,
                                 label = { it.title },
                                 modifier = Modifier.padding(top = 1.dp),
-                            )
-                        }
-                        item(key = "wrapped_card") {
-                            WrappedHomeCard(
-                                onClick = onNavigateToWrapped,
-                                onDismissed = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() },
                             )
                         }
                     }
