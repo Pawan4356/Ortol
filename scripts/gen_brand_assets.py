@@ -12,6 +12,8 @@ Outputs:
   branding/ortol-flat.svg                                   flat two-ring glyph (single colour)
   Android:
     res/drawable-nodpi/ic_launcher_foreground.webp          adaptive icon + splash foreground
+    res/mipmap-xhdpi/tv_banner.png                          Android TV banner
+    res/drawable-nodpi/ortol_logo.webp                      full-colour logo (onboarding welcome)
     res/drawable/ic_launcher_monochrome.xml                 themed icon (Android 13+)
     res/drawable/ic_launcher_glyph.xml                      tintable glyph for widget placeholders
     res/drawable/ic_notification.xml                        status bar icon
@@ -190,6 +192,21 @@ def main():
     outputs.append(BRANDING / "ortol-flat.svg")
 
     outputs.append(write_adaptive_foreground(source))
+    # Android TV launcher banner, 320x180: the artwork on its own backdrop.
+    banner = Image.new("RGBA", (320, 180), ICON_BACKGROUND + (255,))
+    art = square_artwork(source).resize((180, 180), Image.LANCZOS)
+    fade = Image.new("L", (180, 180), 255)
+    fd = ImageDraw.Draw(fade)
+    for i in range(40):
+        fd.line([(i, 0), (i, 179)], fill=round(255 * i / 40))
+        fd.line([(179 - i, 0), (179 - i, 179)], fill=round(255 * i / 40))
+    art.putalpha(fade)
+    banner.alpha_composite(art, (70, 0))
+    banner.convert("RGB").save(ANDROID_RES / "mipmap-xhdpi" / "tv_banner.png")
+    outputs.append(ANDROID_RES / "mipmap-xhdpi" / "tv_banner.png")
+    logo = ANDROID_RES / "drawable-nodpi" / "ortol_logo.webp"
+    source.resize((512, 512), Image.LANCZOS).save(logo, "WEBP", quality=92)
+    outputs.append(logo)
     write_vector_drawable(
         ANDROID_RES / "drawable" / "ic_launcher_monochrome.xml",
         108,

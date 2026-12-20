@@ -48,7 +48,7 @@ import com.music.ortol.android.scrobble.LastFmSessionNotification
 import com.music.ortol.android.ui.GlobalPlaybackNetworkMonitor
 import com.music.ortol.android.update.AppUpdateManager
 import com.music.ortol.android.utils.CrashHandler
-import com.music.ortol.android.utils.IconUtils
+import com.music.ortol.android.utils.LauncherEntry
 import com.music.ortol.android.utils.SentryManager
 import com.music.ortol.android.utils.createAppImageLoader
 import com.music.ortol.android.utils.isAndroidTv
@@ -314,7 +314,7 @@ class App :
         Timber.tag(TAG).d("Koin init complete elapsed=%dms", SystemClock.elapsedRealtime() - koinStart)
 
         get<CoroutineScope>().launch {
-            IconUtils.syncWithPreference(this@App)
+            LauncherEntry.ensureEnabled(this@App)
         }
 
         get<CoroutineScope>().launch {
