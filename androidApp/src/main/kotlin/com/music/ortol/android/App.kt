@@ -31,7 +31,6 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import com.music.ortol.android.backup.BackupRestoreManager
-import com.music.ortol.android.carlights.CarLights
 import com.music.ortol.android.deviceconnect.AndroidDeviceConnect
 import com.music.ortol.android.di.appModule
 import com.music.ortol.android.locale.AppLocale
@@ -318,12 +317,6 @@ class App :
             modules(coreModule, sharedModule, appModule)
         }
         Timber.tag(TAG).d("Koin init complete elapsed=%dms", SystemClock.elapsedRealtime() - koinStart)
-        CarLights.start(
-            context = this,
-            applicationScope = get<CoroutineScope>(),
-            playerConnection = { get<PlayerConnection>() },
-            imageLoader = { get<ImageLoader>() },
-        )
 
         get<CoroutineScope>().launch {
             IconUtils.syncWithPreference(this@App)
