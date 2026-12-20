@@ -170,6 +170,7 @@ import com.music.ortol.shared.generated.resources.menu_repeat_one
 import com.music.ortol.shared.generated.resources.menu_shuffle_off
 import com.music.ortol.shared.generated.resources.menu_shuffle_on
 import com.music.ortol.shared.generated.resources.next
+import com.music.ortol.shared.generated.resources.offline_mode
 import com.music.ortol.shared.generated.resources.pause
 import com.music.ortol.shared.generated.resources.play
 import com.music.ortol.shared.generated.resources.previous
@@ -198,6 +199,7 @@ import com.music.ortol.shared.ui.theme.uiEnhanced
 import com.music.ortol.shared.ui.utils.DragScrollableColumn
 import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
 import com.music.ortol.shared.utils.OsUtil
+import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
 import org.jetbrains.compose.resources.stringResource
 
 val LocalCaptionBarInsets = staticCompositionLocalOf { WindowInsets(0) }
@@ -249,6 +251,7 @@ fun DesktopWindowScope.CustomTitleBar(
                     onForward = onForward,
                 )
                 navItems()
+                OfflineIndicator(colorScheme)
                 DevtoolsButton(colorScheme)
             },
             center = {
@@ -353,6 +356,7 @@ fun DesktopWindowScope.TopBarWithPlayer(
                     onForward = onForward,
                 )
                 navItems()
+                OfflineIndicator(colorScheme)
                 DevtoolsButton(colorScheme)
                 if (showSearchInTopBar) {
                     IconButton(
@@ -859,6 +863,28 @@ private fun TopBarNavigationButton(
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
                 },
+        )
+    }
+}
+
+@Composable
+private fun OfflineIndicator(colorScheme: ColorScheme) {
+    val network by PlaybackNetworkStateStore.state.collectAsState()
+    if (network.connected) return
+    val forced by PlaybackNetworkStateStore.forcedOffline.collectAsState()
+
+    // Offline mode can be switched off here; a real network outage has nothing to toggle.
+    IconButton(
+        onClick = { if (forced) Settings.shared.offlineMode = false },
+        enabled = forced,
+        modifier = Modifier.size(40.dp),
+        shapes = IconButtonDefaults.shapes(),
+    ) {
+        Icon(
+            OrtolIcons.Outlined.OfflinePin,
+            contentDescription = stringResource(Res.string.offline_mode),
+            modifier = Modifier.size(20.dp),
+            tint = colorScheme.primary,
         )
     }
 }

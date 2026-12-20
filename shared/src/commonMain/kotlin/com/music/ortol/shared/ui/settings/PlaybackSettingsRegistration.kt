@@ -59,6 +59,12 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
         tone = SettingsTone.ROSE,
     ) {
         group("audio", stringResource(Res.string.general)) {
+            switch(
+                id = "offlineMode",
+                title = stringResource(Res.string.offline_mode),
+                description = stringResource(Res.string.offline_mode_desc),
+                checked = settings.offlineMode,
+            ) { settings.offlineMode = it }
             choice(
                 id = "audioQuality",
                 title = stringResource(Res.string.audio_quality),

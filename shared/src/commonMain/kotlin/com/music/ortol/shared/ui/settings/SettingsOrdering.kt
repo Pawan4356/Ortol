@@ -75,6 +75,7 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
 
                 SettingsPageId.PLAYER to "audio" -> {
                     listOf(
+                        "offlineMode",
                         "audioQuality",
                         "seekDuration",
                         "seekExtraSeconds",

@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,12 +50,15 @@ import com.music.ortol.shared.generated.resources.account_menu_license
 import com.music.ortol.shared.generated.resources.account_menu_title
 import com.music.ortol.shared.generated.resources.integrations
 import com.music.ortol.shared.generated.resources.menu_history
+import com.music.ortol.shared.generated.resources.offline_mode
 import com.music.ortol.shared.generated.resources.settings
 import com.music.ortol.shared.generated.resources.statistics
+import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.settings.SettingsNavigationRow
 import com.music.ortol.shared.ui.utils.rememberCopyAppDiagnostics
 import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
+import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.window.Popup as PlatformPopup
 
@@ -176,6 +180,20 @@ internal fun AccountMenuContent(
         modifier = Modifier.verticalScrollWithDrag(rememberScrollState()).then(modifier),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        AccountMenuGroup(Modifier.expressiveEntrance(1)) {
+            val offlineMode by PlaybackNetworkStateStore.forcedOffline.collectAsState()
+            SettingsNavigationRow(
+                title = stringResource(Res.string.offline_mode),
+                icon = OrtolIcons.Outlined.OfflinePin,
+                iconSize = 28.dp,
+                iconTint = colorScheme.primary,
+                trailingContent = { ExpressiveSwitch(checked = offlineMode, onCheckedChange = null) },
+                first = true,
+                last = true,
+                onClick = { Settings.shared.offlineMode = !offlineMode },
+                focusModifier = focusModifier,
+            )
+        }
         if (showHistory || statisticsVisible) {
             AccountMenuGroup(Modifier.expressiveEntrance(2)) {
                 if (showHistory) {

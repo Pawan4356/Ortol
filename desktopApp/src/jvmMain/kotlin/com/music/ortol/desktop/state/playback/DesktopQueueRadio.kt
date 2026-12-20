@@ -1,22 +1,28 @@
 package com.music.ortol.desktop.state.playback
 
+import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.model.RadioQueuePage
 import com.music.ortol.shared.model.RadioRecommendationHistory
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.buildRadioQueueRecommendations
 import com.music.ortol.shared.playback.MusicQueue
 import com.music.ortol.shared.playback.MusicQueueSnapshot
+import com.music.ortol.shared.playback.OfflineShuffle
 import com.music.ortol.shared.playback.QUEUE_SOURCE_AUTO_MIX
 import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.utils.Logger
+import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.koin.core.context.GlobalContext
 
 internal class DesktopQueueRadio(
     private val scope: CoroutineScope,
@@ -27,6 +33,10 @@ internal class DesktopQueueRadio(
     private val continueRadio: suspend (String) -> RadioQueuePage = { GlobalYouTubeRepository.instance.continueRadioQueue(it) },
     private val autoLoadMore: () -> Boolean = { Settings.shared.autoLoadMore },
     private val recommendationHistory: RadioRecommendationHistory = RadioRecommendationHistory(),
+    private val isOffline: () -> Boolean = { !PlaybackNetworkStateStore.current.connected },
+    private val offlineSongs: suspend (Set<String>) -> List<SongItem> = { queued ->
+        withContext(Dispatchers.IO) { OfflineShuffle.nextSongs(GlobalContext.get().get<MusicDatabase>(), queued) }
+    },
 ) {
     private val mutex = Mutex()
     private var prefetchJob: Job? = null
@@ -102,6 +112,28 @@ internal class DesktopQueueRadio(
                 return@withLock queue.getNext()?.also { onQueueChanged() }
             }
             if (seed.id.isBlank()) return@withLock null
+            // Offline (or offline mode): YouTube radio is unreachable, so keep playing downloaded songs.
+            if (isOffline()) {
+                if (acceptCandidate != null) return@withLock null
+                return@withLock try {
+                    val queuedNow = queue.items.value.mapTo(mutableSetOf(), SongItem::id) + queuedIds + seed.id
+                    var changed = false
+                    for (song in offlineSongs(queuedNow).filterNot(isBlocked).take(limit)) {
+                        if (song.id in queuedIds || queue.items.value.any { it.id == song.id }) continue
+                        queue.addToQueue(song.copy(queueSourceTitle = QUEUE_SOURCE_AUTO_MIX))
+                        queuedIds.add(song.id)
+                        changed = true
+                    }
+                    val next = if (playImmediately) queue.getNext() else null
+                    if (changed || next != null) onQueueChanged()
+                    next
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Logger.w("PlayerState", "Failed to load offline shuffle (${error::class.simpleName})")
+                    null
+                }
+            }
             try {
                 // Continuations and the buffer belong to the mode that fetched them.
                 if (radioClassicMode != classic) {

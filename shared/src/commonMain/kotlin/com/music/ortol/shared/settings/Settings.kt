@@ -158,6 +158,7 @@ import com.music.ortol.shared.constants.MonochromePlayerControlsKey
 import com.music.ortol.shared.constants.MultilineSongTitlesKey
 import com.music.ortol.shared.constants.MusicVideoCacheJsonKey
 import com.music.ortol.shared.constants.MusicVideoQualityKey
+import com.music.ortol.shared.constants.OfflineModeKey
 import com.music.ortol.shared.constants.PauseOnMuteKey
 import com.music.ortol.shared.constants.PendingContinuePlaybackKey
 import com.music.ortol.shared.constants.PendingRemoteLibraryRemovalKeysJsonKey
@@ -791,6 +792,15 @@ class Settings(
     var swipeToRemoveFromQueue by preference(SwipeToRemoveFromQueueKey, false)
     var autoLoadMore by preference(true)
     var classicRecommendations by preference(ClassicRecommendationsKey, false)
+    private var offlineModePreference by preference(OfflineModeKey, false)
+
+    /** Ortol offline mode: plays only downloaded music and hides online parts, even with a network. */
+    var offlineMode: Boolean
+        get() = offlineModePreference
+        set(value) {
+            offlineModePreference = value
+            if (this === shared) PlaybackNetworkStateStore.setForcedOffline(value)
+        }
     val useLocalHomeRecommendations: Boolean
         get() = classicRecommendations || !hasSupportedYouTubeAuthCookie(innerTubeCookie)
 

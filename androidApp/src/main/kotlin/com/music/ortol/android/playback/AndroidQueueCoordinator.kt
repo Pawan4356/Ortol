@@ -11,6 +11,7 @@ import com.music.ortol.shared.api.PlaylistPage
 import com.music.ortol.shared.api.shouldLoadPlaylistPage
 import com.music.ortol.shared.cast.CastState
 import com.music.ortol.shared.cast.forQueueEntry
+import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.deviceconnect.DcPlaybackAction
 import com.music.ortol.shared.deviceconnect.DcPlaybackCommand
 import com.music.ortol.shared.deviceconnect.DcRepeatMode
@@ -24,6 +25,7 @@ import com.music.ortol.shared.model.isVideoSong
 import com.music.ortol.shared.model.selectRadioQueueChip
 import com.music.ortol.shared.playback.MusicQueue
 import com.music.ortol.shared.playback.MusicQueueSnapshot
+import com.music.ortol.shared.playback.OfflineShuffle
 import com.music.ortol.shared.playback.PlaybackSeekSource
 import com.music.ortol.shared.playback.QUEUE_SOURCE_AUTO_MIX
 import com.music.ortol.shared.playback.QUEUE_SOURCE_RECOMMENDED
@@ -51,6 +53,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.koin.core.context.GlobalContext
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.milliseconds
@@ -1073,7 +1076,7 @@ internal class AndroidQueueCoordinator(
     }
 
     fun scheduleAutoLoadMore(trigger: AutoLoadMoreTrigger) {
-        if (!PlaybackNetworkStateStore.current.connected) return
+        // Offline, performAutoLoadMore continues with a shuffle of downloaded songs.
         if (!trigger.shouldLoadMore) return
         val currentSongId = trigger.currentSongId ?: return
         if (lastAutoLoadedSongId == currentSongId) return
@@ -1098,9 +1101,8 @@ internal class AndroidQueueCoordinator(
         sessionId: Long,
         seedSongId: String?,
     ): Boolean {
-        if (!PlaybackNetworkStateStore.current.connected) return false
-        recommendationBootstrapJob?.join()
-        if (!PlaybackNetworkStateStore.current.connected || sessionId != queueSessionId) return false
+        if (PlaybackNetworkStateStore.current.connected) recommendationBootstrapJob?.join()
+        if (sessionId != queueSessionId) return false
         if (!Settings.shared.autoLoadMore || repeatMode.value != Player.REPEAT_MODE_OFF) return false
         if (recommendationLockedSessionId == sessionId || radioSeedLockedSessionId == sessionId) return false
 
@@ -1110,6 +1112,7 @@ internal class AndroidQueueCoordinator(
             lastAutoLoadedSongId = null
             return false
         }
+        if (!PlaybackNetworkStateStore.current.connected) return appendOfflineShuffle(sessionId)
 
         val suggestedIndices =
             currentQueue.indices.filter { index ->
@@ -1137,6 +1140,17 @@ internal class AndroidQueueCoordinator(
 
         val seedId = seedSongId ?: player.currentSong.value?.id ?: recommendationSeedSongId ?: return false
         return fetchInitialOrMoreRecommendations(sessionId, seedId, promoteFirst = true)
+    }
+
+    private suspend fun appendOfflineShuffle(sessionId: Long): Boolean {
+        val songs =
+            withContext(Dispatchers.IO) {
+                OfflineShuffle.nextSongs(GlobalContext.get().get<MusicDatabase>(), queuedSongIds.toSet())
+            }.filterNot(::isSongBlocked)
+        if (songs.isEmpty() || sessionId != queueSessionId) return false
+        appendPlaylistSongs(songs)
+        isFiniteQueue = false
+        return true
     }
 
     private fun fetchMoreSuggestions(
