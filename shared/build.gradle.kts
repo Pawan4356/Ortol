@@ -331,23 +331,6 @@ kotlin {
         compilerOptions.jvmTarget.set(JvmTarget.JVM_21)
     }
 
-    listOf(
-        iosArm64(),
-        iosSimulatorArm64(),
-    ).forEach { iosTarget ->
-        iosTarget.compilations.getByName("main").cinterops.create("playbackObservation") {
-            definitionFile.set(project.file("src/iosMain/cinterop/playbackObservation.def"))
-        }
-        iosTarget.compilations.getByName("main").cinterops.create("deviceCrypto") {
-            definitionFile.set(project.file("src/iosMain/cinterop/deviceCrypto.def"))
-        }
-        iosTarget.binaries.framework {
-            baseName = "Shared"
-            isStatic = true
-            freeCompilerArgs += "-Xadd-light-debug=enable"
-        }
-    }
-
     // Android compilation accepts any JDK 25: F-Droid builds with Debian's OpenJDK.
     jvmToolchain {
         languageVersion.set(JavaLanguageVersion.of(25))
@@ -468,7 +451,7 @@ kotlin {
                 implementation(libs.media3.okhttp)
             }
         }
-        // Desktop and iOS both render through Skia.
+        // Desktop renders through Skia.
         val skikoMain =
             create("skikoMain") {
                 dependsOn(getByName("commonMain"))
@@ -497,17 +480,6 @@ kotlin {
                 implementation(libs.coil.network.okhttp)
                 implementation(libs.junit4)
                 implementation(libs.ktor.client.cio)
-            }
-        }
-        getByName("iosMain") {
-            dependsOn(skikoMain)
-            dependencies {
-                implementation("io.coil-kt.coil3:coil-network-ktor3:${libs.versions.coil.get()}") {
-                    exclude(group = "org.jetbrains.skiko", module = "skiko")
-                }
-                implementation(libs.ktor.client.darwin)
-                implementation(libs.sqlite.bundled)
-                implementation("no.synth:kmp-zip:2.1.0")
             }
         }
     }
@@ -796,8 +768,6 @@ dependencies {
     add("androidRuntimeClasspath", libs.ui.tooling)
     add("kspAndroid", libs.room.compiler)
     add("kspDesktop", libs.room.compiler)
-    add("kspIosArm64", libs.room.compiler)
-    add("kspIosSimulatorArm64", libs.room.compiler)
 }
 
 class RoomSchemaArgProvider(
