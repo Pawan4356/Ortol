@@ -114,7 +114,7 @@ fun OrtolNavigationScaffold(
     navigationSuiteType: NavigationSuiteType,
     navigationVisible: Boolean,
     containerColor: Color,
-    onSearchLongClick: () -> Unit,
+    onSearchLongClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     floatingNavigation: Boolean = false,
     onFloatingNavigationOccupiedHeightChanged: (Dp) -> Unit = {},
@@ -153,38 +153,11 @@ fun OrtolNavigationScaffold(
     val hapticManager = rememberOrtolHaptics()
     val scope = rememberCoroutineScope()
     var suppressSearchClick by remember { mutableStateOf(false) }
-    val recognizeNearbyMusic = stringResource(Res.string.recognize_nearby_music)
     val usesNavigationRail = !navigationSuiteType.isNavigationBar
     val itemFocusRequesters = remember(screens) { screens.map { FocusRequester() } }
 
-    fun searchLongPressModifier(screen: Screen): Modifier =
-        if (screen == Screen.Search && Settings.shared.voiceSearchEnabled) {
-            Modifier
-                .semantics {
-                    customActions =
-                        listOf(
-                            CustomAccessibilityAction(recognizeNearbyMusic) {
-                                hapticManager.perform(HapticEvent.LONG_PRESS)
-                                onSearchLongClick()
-                                true
-                            },
-                        )
-                }.navigationLongPress(
-                    onLongPress = {
-                        suppressSearchClick = true
-                        hapticManager.perform(HapticEvent.LONG_PRESS)
-                        onSearchLongClick()
-                    },
-                    onLongPressRelease = {
-                        scope.launch {
-                            delay(100.milliseconds)
-                            suppressSearchClick = false
-                        }
-                    },
-                )
-        } else {
-            Modifier
-        }
+    @Suppress("UNUSED_PARAMETER")
+    fun searchLongPressModifier(screen: Screen): Modifier = Modifier
 
     AdaptiveNavigationScaffold(
         layout = adaptiveLayout,
