@@ -166,7 +166,6 @@ import com.music.ortol.shared.constants.MinimumSongDurationSecondsKey
 import com.music.ortol.shared.constants.MonochromePlayerControlsKey
 import com.music.ortol.shared.constants.MultilineSongTitlesKey
 import com.music.ortol.shared.constants.MusicVideoCacheJsonKey
-import com.music.ortol.shared.constants.MusicVideoPlaybackEnabledKey
 import com.music.ortol.shared.constants.MusicVideoQualityKey
 import com.music.ortol.shared.constants.PauseOnMuteKey
 import com.music.ortol.shared.constants.PendingContinuePlaybackKey
@@ -385,7 +384,10 @@ class Settings(
     var explicitOnly by preference(ExplicitOnlyKey, false)
     var hideVideoSongs by preference(false)
     var hideNonMusicalVideos by preference(HideNonMusicalVideosKey, false)
-    var hidePodcasts by preference(false)
+    // Podcasts are cut from Ortol; they stay hidden until their leftover code is deleted in Phase 2.
+    var hidePodcasts: Boolean
+        get() = true
+        set(@Suppress("UNUSED_PARAMETER") value) {}
     var hidePlaylistRecommendations by preference(HidePlaylistRecommendationsKey, false)
     var hideShortSongs by preference(HideShortSongsKey, false)
     var minimumSongDurationSeconds by preference(MinimumSongDurationSecondsKey, 30)
@@ -862,7 +864,10 @@ class Settings(
     var animatedArtworkCacheSize by preference(AnimatedArtworkCacheSizeKey, 2048)
 
     var musicVideoCacheJson by preference(MusicVideoCacheJsonKey, "{}")
-    var musicVideoPlaybackEnabled by preference(MusicVideoPlaybackEnabledKey, true)
+    // Video playback is cut from Ortol; it stays off until its leftover code is deleted in Phase 2.
+    var musicVideoPlaybackEnabled: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
     var musicVideoQuality by preference(MusicVideoQualityKey, MusicVideoQuality.AUTO)
     var youtubeCanvasQuality by preference(YouTubeCanvasQualityKey, MusicVideoQuality.P480)
 

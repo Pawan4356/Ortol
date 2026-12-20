@@ -215,19 +215,6 @@ internal fun SettingsUiRegistryBuilder.registerContentSettings(host: SharedSetti
                 host.onSettingChanged(SettingsChangeEffect.CONTENT, null)
             }
             switch(
-                id = "hidePodcasts",
-                title = stringResource(Res.string.hide_podcasts),
-                description = stringResource(Res.string.hide_podcasts_desc),
-                checked = settings.hidePodcasts,
-            ) {
-                settings.hidePodcasts = it
-                if (it && settings.defaultOpenTab == "PODCASTS") {
-                    settings.updateDefaultOpenTab("LIBRARY")
-                }
-                BlockedContent.contentFiltersChanged()
-                host.onSettingChanged(SettingsChangeEffect.CONTENT, null)
-            }
-            switch(
                 id = "hidePlaylistRecommendations",
                 title = stringResource(Res.string.hide_playlist_recommendations),
                 description = stringResource(Res.string.hide_playlist_recommendations_desc),
