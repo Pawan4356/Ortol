@@ -114,6 +114,8 @@ class LegacyBackupDataMigrationTest {
         requireSupportedBackupDatabaseTables(59, version57Tables + "pending_scrobble")
         assertFailsWith<IllegalArgumentException> { requireSupportedBackupDatabaseTables(57, version57Tables + "pending_scrobble") }
         assertFailsWith<IllegalArgumentException> { requireSupportedBackupDatabaseTables(58, version57Tables) }
+        requireSupportedBackupDatabaseTables(73, version57Tables)
+        assertFailsWith<IllegalArgumentException> { requireSupportedBackupDatabaseTables(73, version57Tables + "pending_scrobble") }
         assertFailsWith<IllegalArgumentException> { requireSupportedBackupDatabaseTables(59, version57Tables) }
         assertFailsWith<IllegalArgumentException> { requireSupportedBackupDatabaseTables(51, tables + "import_track_match") }
         assertFailsWith<IllegalArgumentException> { requireSupportedBackupDatabaseTables(50, tables) }

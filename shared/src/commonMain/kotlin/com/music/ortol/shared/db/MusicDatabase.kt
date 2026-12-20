@@ -12,7 +12,6 @@ import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import com.music.ortol.shared.db.daos.DatabaseDao
 import com.music.ortol.shared.db.daos.ImportTrackMatchDao
-import com.music.ortol.shared.db.daos.PendingScrobbleDao
 import com.music.ortol.shared.db.daos.SpeedDialDao
 import com.music.ortol.shared.db.entities.AlbumArtistMap
 import com.music.ortol.shared.db.entities.AlbumEntity
@@ -41,9 +40,12 @@ import com.music.ortol.shared.db.entities.SongEntity
 import com.music.ortol.shared.db.entities.SortedSongAlbumMap
 import com.music.ortol.shared.db.entities.SortedSongArtistMap
 import com.music.ortol.shared.db.entities.SpeedDialItem
-import com.music.ortol.shared.scrobble.PendingScrobble
 
-const val DATABASE_VERSION = 72
+const val DATABASE_VERSION = 73
+
+// Ortol: scrobbling is gone, so drop its retry queue.
+internal val MIGRATION_72_73_SQL =
+    listOf("DROP TABLE IF EXISTS `pending_scrobble`")
 
 internal val MIGRATION_71_72_SQL =
     listOf("ALTER TABLE event ADD COLUMN playlistId TEXT")
@@ -283,7 +285,6 @@ internal val MIGRATION_53_54_SQL =
         SpeedDialItem::class,
         PodcastEntity::class,
         CachedAudioEntity::class,
-        PendingScrobble::class,
     ],
     views = [
         SortedSongArtistMap::class,
@@ -296,8 +297,6 @@ internal val MIGRATION_53_54_SQL =
 @ColumnTypeConverters(Converters::class)
 @ConstructedBy(MusicDatabaseConstructor::class)
 abstract class MusicDatabase : RoomDatabase() {
-    abstract fun pendingScrobbleDao(): PendingScrobbleDao
-
     abstract fun dao(): DatabaseDao
 
     abstract fun importTrackMatchDao(): ImportTrackMatchDao

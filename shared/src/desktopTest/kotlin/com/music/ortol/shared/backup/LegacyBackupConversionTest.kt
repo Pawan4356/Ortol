@@ -5,8 +5,6 @@ import androidx.sqlite.execSQL
 import com.music.ortol.shared.db.JdbcSQLiteDriver
 import com.music.ortol.shared.db.createHistoricalLibrary
 import com.music.ortol.shared.db.getDatabaseBuilder
-import com.music.ortol.shared.scrobble.PendingScrobble
-import com.music.ortol.shared.scrobble.ScrobbleProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
@@ -188,42 +186,6 @@ class LegacyBackupConversionTest {
                     )
                     assertEquals(listOf("1"), connection.texts("SELECT remoteSynced FROM event"))
                     assertEquals(listOf("song"), connection.texts("SELECT songId FROM playlist_song_map WHERE playlistId = 'playlist'"))
-                }
-            } finally {
-                directory.deleteRecursively()
-            }
-        }
-
-    @Test
-    fun conversionPreservesPendingScrobblesOnlyFromSchemasThatContainThem() =
-        runBlocking {
-            val directory = Files.createTempDirectory("scrobble-backup-conversion").toFile()
-            try {
-                for (version in listOf(57, 58, 59)) {
-                    val legacy = directory.resolve("legacy-$version.db")
-                    val current = directory.resolve("current-$version.db")
-                    val pending = PendingScrobble("play", ScrobbleProvider.LAST_FM, "account", "Track", "Artist", timestamp = 123)
-                    for (file in listOf(legacy, current)) {
-                        val database = getDatabaseBuilder(file).build()
-                        try {
-                            database.pendingScrobbleDao().upsert(listOf(pending.copy(id = if (file == legacy) "play" else "replaced")))
-                        } finally {
-                            database.close()
-                        }
-                    }
-                    JdbcSQLiteDriver().open(legacy.path).use { connection ->
-                        if (version < 58) connection.execSQL("DROP TABLE pending_scrobble")
-                        connection.execSQL("PRAGMA user_version = $version")
-                    }
-                    JdbcSQLiteDriver().open(current.path).use { connection ->
-                        copyLegacyBackupTables(connection, legacy.path, version)
-                    }
-                    val restored = getDatabaseBuilder(current).build()
-                    try {
-                        assertEquals(if (version < 58) emptyList() else listOf(pending), restored.pendingScrobbleDao().all())
-                    } finally {
-                        restored.close()
-                    }
                 }
             } finally {
                 directory.deleteRecursively()
