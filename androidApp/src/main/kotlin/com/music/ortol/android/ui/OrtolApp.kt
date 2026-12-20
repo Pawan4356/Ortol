@@ -212,11 +212,6 @@ import com.music.ortol.android.ui.screens.SettingsScreen
 import com.music.ortol.android.ui.screens.settings.AndroidAboutScreen
 import com.music.ortol.android.ui.screens.settings.BackupRestoreScreen
 import com.music.ortol.android.ui.screens.settings.DevtoolsSettingsScreen
-import com.music.ortol.android.ui.screens.settings.ListenTogetherBlockedUsersScreen
-import com.music.ortol.android.ui.screens.settings.ListenTogetherLogsScreen
-import com.music.ortol.android.ui.screens.settings.ListenTogetherScreen
-import com.music.ortol.android.ui.screens.settings.ListenTogetherServerScreen
-import com.music.ortol.android.ui.screens.settings.ListenTogetherSettingsScreen
 import com.music.ortol.android.ui.screens.settings.PlaybackBenchmarkSettingsScreen
 import com.music.ortol.android.ui.screens.settings.PlaylistImportScreen
 import com.music.ortol.android.ui.screens.settings.ReleaseNotesSheet
@@ -711,20 +706,6 @@ fun OrtolApp(
         val playbackController = remember(playerConnection) { AndroidPlaybackController(playerConnection, coroutineScope) }
         var listenTogetherManager by remember(playerConnection) {
             mutableStateOf(AndroidListenTogetherManager.currentManager)
-        }
-        LaunchedEffect(playerConnection, currentRoute) {
-            if (listenTogetherManager != null || Settings.shared.listenTogetherDesktopSession.isNotBlank() ||
-                currentRoute in
-                setOf(
-                    Screen.ListenTogether,
-                    Screen.ListenTogetherSettings,
-                    Screen.ListenTogetherServer,
-                    Screen.ListenTogetherBlockedUsers,
-                    Screen.ListenTogetherLogs,
-                )
-            ) {
-                listenTogetherManager = AndroidListenTogetherManager.initialize(context, playerConnection)
-            }
         }
         val playerPlatform =
             remember(context, playerConnection, listenTogetherManager) {
@@ -2799,35 +2780,6 @@ fun getEntryProvider(
                 onNavigateToListenTogether = { navigator.navigate(Screen.ListenTogetherSettings) },
                 initialPage = SettingsPageId.SCROBBLING,
             )
-        }
-
-        entry<Screen.ListenTogether>(metadata = navTabMetadata) {
-            ListenTogetherScreen(
-                initialRoomCode = pendingRoomCode(),
-                onNavigateBack = { navigator.goBack() },
-                onNavigateToSettings = { navigator.navigate(Screen.ListenTogetherSettings) },
-            )
-        }
-
-        entry<Screen.ListenTogetherSettings>(metadata = navTabMetadata) {
-            ListenTogetherSettingsScreen(
-                onNavigateBack = { navigator.goBack() },
-                onNavigateToServer = { navigator.navigate(Screen.ListenTogetherServer) },
-                onNavigateToBlockedUsers = { navigator.navigate(Screen.ListenTogetherBlockedUsers) },
-                onNavigateToLogs = { navigator.navigate(Screen.ListenTogetherLogs) },
-            )
-        }
-
-        entry<Screen.ListenTogetherServer>(metadata = navTabMetadata) {
-            ListenTogetherServerScreen(onNavigateBack = { navigator.goBack() })
-        }
-
-        entry<Screen.ListenTogetherBlockedUsers>(metadata = navTabMetadata) {
-            ListenTogetherBlockedUsersScreen(onNavigateBack = { navigator.goBack() })
-        }
-
-        entry<Screen.ListenTogetherLogs>(metadata = navTabMetadata) {
-            ListenTogetherLogsScreen(onNavigateBack = { navigator.goBack() })
         }
 
         entry<Screen.BackupRestore>(metadata = navTabMetadata) {

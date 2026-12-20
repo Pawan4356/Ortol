@@ -70,7 +70,6 @@ import com.music.ortol.shared.constants.CarLightsDoorsRoleKey
 import com.music.ortol.shared.constants.CarLightsEnabledKey
 import com.music.ortol.shared.constants.CarLightsRearRoleKey
 import com.music.ortol.shared.constants.CarLightsVividKey
-import com.music.ortol.shared.constants.CastEnabledKey
 import com.music.ortol.shared.constants.CastVolumeStepKey
 import com.music.ortol.shared.constants.ClassicRecommendationsKey
 import com.music.ortol.shared.constants.CollectionCoversKey
@@ -149,7 +148,6 @@ import com.music.ortol.shared.constants.LikedSongsOrderAccountKey
 import com.music.ortol.shared.constants.LikedSongsOrderCustomizedKey
 import com.music.ortol.shared.constants.LikedSongsRecencyJsonKey
 import com.music.ortol.shared.constants.ListenBrainzApiUrlKey
-import com.music.ortol.shared.constants.ListenTogetherEnabledKey
 import com.music.ortol.shared.constants.ListenTogetherServerMetadataKey
 import com.music.ortol.shared.constants.LoudnessLevelKey
 import com.music.ortol.shared.constants.LyricsActiveByRealTimingKey
@@ -440,7 +438,10 @@ class Settings(
     var pinMiniplayerOnHyprland by preference(PinMiniplayerOnHyprlandKey, false)
     var miniPlayerBackgroundStyle by preference("DEFAULT")
     var playerThumbnailStyle by preference(PlayerThumbnailStyle.COMPACT)
-    var castEnabled by preference(CastEnabledKey, false)
+    // Casting is cut from Ortol; it stays off until its leftover code is deleted in Phase 2.
+    var castEnabled: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
     var castVolumeStep by preference(CastVolumeStepKey, 5)
     var showPlayerCastButton by preference(ShowPlayerCastButtonKey, true)
     var showPlayerVideoButton by preference(ShowPlayerVideoButtonKey, true)
@@ -789,7 +790,10 @@ class Settings(
     var pendingScrobblesJson by preference("[]")
     var corruptPendingScrobblesJson by preference("")
     var systemInDarkTheme by preference(false)
-    var listenTogetherEnabled by preference(ListenTogetherEnabledKey, true)
+    // Listen Together is cut from Ortol; it stays off until its leftover code is deleted in Phase 2.
+    var listenTogetherEnabled: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
     var listenTogetherDesktopSession by preference("")
     var listenTogetherUsername by preference("")
     var listenTogetherServerUrl by preference(DEFAULT_LISTEN_TOGETHER_SERVER_URL)
