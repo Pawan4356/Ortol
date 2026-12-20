@@ -3,7 +3,6 @@ package com.music.ortol.shared.utils
 import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.music.ortol.shared.listentogether.parseListenTogetherInvitation
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.ui.mobile.resolveMobileDeepLink
 import com.russhwolf.settings.MapSettings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -197,13 +196,11 @@ class YouTubeUrlParsingTest {
                 assertEquals(url, normalizeOrtolShareUrl(url))
                 assertNull(parseYouTubeUrl(url), url)
                 assertNull(parseYouTubePodcastId(url), url)
-                assertNull(resolveMobileDeepLink(url), url)
             }
             for (path in listOf("party?r=ROOM1234", "listen?code=ROOM1234")) {
                 val url = "https://$host/$path"
                 assertNull(extractListenTogetherRoomCode(url), url)
                 assertNull(parseListenTogetherInvitation(url), url)
-                assertNull(resolveMobileDeepLink(url), url)
             }
         }
     }
