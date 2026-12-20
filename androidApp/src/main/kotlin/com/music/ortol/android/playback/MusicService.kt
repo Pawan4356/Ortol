@@ -1389,7 +1389,7 @@ class MusicService :
             return
         }
         player.seekTo(positionMs, PlaybackSeekSource("queue_restore", mapOf("reason" to "cast_disconnect")))
-        if (resume) player.resume() else player.pause()
+        if (resumePlayback) player.resume() else player.pause()
     }
 
     fun toggleCastPlayback() = setCastPlayback(!castManager.state.value.isPlaying)
