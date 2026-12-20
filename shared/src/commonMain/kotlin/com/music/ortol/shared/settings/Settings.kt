@@ -39,9 +39,7 @@ import com.music.ortol.shared.constants.AnimatedCoverResolutionKey
 import com.music.ortol.shared.constants.AppIconKey
 import com.music.ortol.shared.constants.AppLanguageKey
 import com.music.ortol.shared.constants.AppleMusicArtistCacheJsonKey
-import com.music.ortol.shared.constants.AppleMusicArtistImagesKey
 import com.music.ortol.shared.constants.AppleMusicArtistVideoResolutionKey
-import com.music.ortol.shared.constants.AppleMusicArtistVideosKey
 import com.music.ortol.shared.constants.ArtistNameAliasesJsonKey
 import com.music.ortol.shared.constants.AudioBoostDbKey
 import com.music.ortol.shared.constants.AudioOffloadFailedBuildKey
@@ -484,7 +482,11 @@ class Settings(
     var floatingSearch by preference(false)
     var voiceSearchEnabled by preference(VoiceSearchEnabledKey, true)
 
-    var playerCanvasEnabled by preference(false)
+    // Animated artwork (canvas, animated covers, Apple Music artist media) is cut from Ortol; it stays off
+    // until its leftover code is deleted in Phase 2 together with video playback.
+    var playerCanvasEnabled: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
 
     var hasCanvasToggle = false
 
@@ -806,14 +808,20 @@ class Settings(
 
     var playbackClientHealthJson by blobPreference(PlaybackClientHealthJsonKey)
 
-    var enableAnimatedCovers by preference(false)
+    var enableAnimatedCovers: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
     var disableAnimatedArtworkOnMobileData by preference(DisableAnimatedArtworkOnMobileDataKey, false)
 
     fun isAnimatedArtworkAllowedOnNetwork(network: PlaybackNetworkState = PlaybackNetworkStateStore.current): Boolean =
         !disableAnimatedArtworkOnMobileData || !network.isCellular
 
-    var enableAppleMusicArtistImages by preference(AppleMusicArtistImagesKey, false)
-    var enableAppleMusicArtistVideos by preference(AppleMusicArtistVideosKey, enableAppleMusicArtistImages)
+    var enableAppleMusicArtistImages: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+    var enableAppleMusicArtistVideos: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
     var animatedCoverResolution by preference(AnimatedCoverResolutionKey, AnimatedCoverResolution.MEDIUM_720)
     var appleMusicArtistVideoResolution by preference(AppleMusicArtistVideoResolutionKey, AnimatedCoverResolution.MEDIUM_720)
     var animatedCoverCacheJson by preference(AnimatedCoverCacheJsonKey, "{}")

@@ -19,12 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.music.ortol.shared.generated.resources.*
 import com.music.ortol.shared.settings.AndroidRefreshRateMode
-import com.music.ortol.shared.settings.AnimatedCoverResolution
 import com.music.ortol.shared.settings.AppLayout
 import com.music.ortol.shared.settings.DensityScale
 import com.music.ortol.shared.settings.LibraryGridColumnsRange
 import com.music.ortol.shared.settings.MiniPlayerType
-import com.music.ortol.shared.settings.MusicVideoQuality
 import com.music.ortol.shared.settings.PlayerBackgroundStyle
 import com.music.ortol.shared.settings.PlayerThumbnailStyle
 import com.music.ortol.shared.settings.PlayerType
@@ -403,14 +401,6 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                         description = stringResource(Res.string.appearance_player_style_description),
                     )
                 }
-                if (SettingsPageId.PLAYER_ARTWORK in host.availablePages) {
-                    navigation(
-                        id = "playerArtwork",
-                        title = stringResource(Res.string.artwork),
-                        destination = SettingsPageId.PLAYER_ARTWORK,
-                        description = stringResource(Res.string.settings_artwork_overview),
-                    )
-                }
                 if (SettingsPageId.MINI_PLAYER_STYLE in host.availablePages) {
                     navigation(
                         id = "miniPlayerStyle",
@@ -529,14 +519,6 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                         title = stringResource(Res.string.appearance_player_style),
                         destination = SettingsPageId.PLAYER_STYLE,
                         description = stringResource(Res.string.appearance_player_style_description),
-                    )
-                }
-                if (SettingsPageId.PLAYER_ARTWORK in host.availablePages) {
-                    navigation(
-                        id = "playerArtwork",
-                        title = stringResource(Res.string.artwork),
-                        destination = SettingsPageId.PLAYER_ARTWORK,
-                        description = stringResource(Res.string.settings_artwork_overview),
                     )
                 }
             }
@@ -794,130 +776,6 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     ) { enabled ->
                         settings.sliderStyle = if (enabled) SliderStyle.METRO else SliderStyle.DEFAULT
                     }
-                }
-            }
-        }
-    }
-
-    if (SettingsPageId.PLAYER_ARTWORK in host.availablePages) {
-        val resolutionChoices =
-            AnimatedCoverResolution.entries.map { resolution ->
-                SettingsChoice(
-                    resolution.name,
-                    stringResource(
-                        when (resolution) {
-                            AnimatedCoverResolution.LOW_360 -> Res.string.animated_cover_resolution_low
-                            AnimatedCoverResolution.MEDIUM_720 -> Res.string.animated_cover_resolution_medium
-                            AnimatedCoverResolution.HIGH_1080 -> Res.string.animated_cover_resolution_high
-                            AnimatedCoverResolution.ORIGINAL -> Res.string.animated_cover_resolution_original
-                        },
-                    ),
-                )
-            }
-        page(
-            id = SettingsPageId.PLAYER_ARTWORK,
-            title = stringResource(Res.string.artwork),
-            subtitle = stringResource(Res.string.settings_artwork_overview),
-            icon = OrtolIcons.Outlined.Palette,
-            tone = SettingsTone.ROSE,
-        ) {
-            val isAndroid = host.platform == SettingsPlatform.ANDROID
-            val canvasEnabled = settings.isCanvasEnabled
-            group("animatedCovers", stringResource(Res.string.settings_playback)) {
-                if (isAndroid) {
-                    switch(
-                        id = "playerCanvasEnabled",
-                        title = stringResource(Res.string.canvas),
-                        description = stringResource(Res.string.player_canvas_desc),
-                        checked = settings.playerCanvasEnabled,
-                    ) { settings.playerCanvasEnabled = it }
-                }
-                switch(
-                    id = "animatedCovers",
-                    title = stringResource(Res.string.enable_animated_covers),
-                    description = stringResource(Res.string.enable_animated_covers_desc),
-                    checked = settings.enableAnimatedCovers,
-                ) { settings.enableAnimatedCovers = it }
-                if (host.platform != SettingsPlatform.DESKTOP) {
-                    switch(
-                        id = "disableAnimatedArtworkOnMobileData",
-                        title = stringResource(Res.string.disable_animated_artwork_on_mobile_data),
-                        description = stringResource(Res.string.disable_animated_artwork_on_mobile_data_desc),
-                        checked = settings.disableAnimatedArtworkOnMobileData,
-                    ) { settings.disableAnimatedArtworkOnMobileData = it }
-                }
-                choice(
-                    id = "animatedCoverResolution",
-                    title = stringResource(Res.string.animated_cover_resolution),
-                    description = stringResource(Res.string.animated_cover_resolution_desc),
-                    valueLabel = resolutionChoices.first { it.id == settings.animatedCoverResolution.name }.label,
-                    choices = resolutionChoices,
-                    selectedChoiceId = settings.animatedCoverResolution.name,
-                    enabled = settings.enableAnimatedCovers,
-                ) { settings.animatedCoverResolution = AnimatedCoverResolution.valueOf(it) }
-            }
-            group(
-                "sources",
-                stringResource(Res.string.artwork_sources),
-                stringResource(Res.string.canvas_content_order_desc),
-                enabled = canvasEnabled || settings.enableAnimatedCovers,
-            ) {
-                custom(
-                    id = "canvasContentOrder",
-                    title = stringResource(Res.string.canvas_content_order),
-                ) {
-                    CanvasContentOrderSetting(host.platform, canvasEnabled, settings.enableAnimatedCovers)
-                }
-            }
-            if (host.platform != SettingsPlatform.IOS) {
-                group("artistArtwork", stringResource(Res.string.settings_artist_sources)) {
-                    switch(
-                        id = "appleMusicArtistImages",
-                        title = stringResource(Res.string.apple_music_artist_images_title),
-                        description = stringResource(Res.string.apple_music_artist_images_description),
-                        checked = settings.enableAppleMusicArtistImages,
-                    ) { settings.enableAppleMusicArtistImages = it }
-                    switch(
-                        id = "appleMusicArtistVideos",
-                        title = stringResource(Res.string.apple_music_artist_videos_title),
-                        description = stringResource(Res.string.apple_music_artist_videos_description),
-                        checked = settings.enableAppleMusicArtistVideos,
-                    ) { settings.enableAppleMusicArtistVideos = it }
-                    choice(
-                        id = "appleMusicArtistVideoResolution",
-                        title = stringResource(Res.string.apple_music_artist_video_quality_title),
-                        description = stringResource(Res.string.apple_music_artist_video_quality_description),
-                        valueLabel = resolutionChoices.first { it.id == settings.appleMusicArtistVideoResolution.name }.label,
-                        choices = resolutionChoices,
-                        selectedChoiceId = settings.appleMusicArtistVideoResolution.name,
-                    ) { settings.appleMusicArtistVideoResolution = AnimatedCoverResolution.valueOf(it) }
-                }
-            }
-            if (host.platform == SettingsPlatform.ANDROID) {
-                group(
-                    "youtubeCanvas",
-                    stringResource(Res.string.youtube_video_canvas),
-                    enabled = settings.isCanvasEnabled && settings.musicVideoPlaybackEnabled,
-                ) {
-                    val canvasQualityChoices =
-                        MusicVideoQuality.entries.map { quality ->
-                            SettingsChoice(
-                                quality.name,
-                                if (quality == MusicVideoQuality.AUTO) {
-                                    stringResource(Res.string.music_video_quality_auto)
-                                } else {
-                                    stringResource(Res.string.music_video_quality_resolution, quality.name.drop(1))
-                                },
-                            )
-                        }
-                    choice(
-                        id = "youtubeCanvasQuality",
-                        title = stringResource(Res.string.youtube_canvas_quality),
-                        description = stringResource(Res.string.youtube_canvas_quality_desc),
-                        valueLabel = canvasQualityChoices.first { it.id == settings.youtubeCanvasQuality.name }.label,
-                        choices = canvasQualityChoices,
-                        selectedChoiceId = settings.youtubeCanvasQuality.name,
-                    ) { settings.youtubeCanvasQuality = MusicVideoQuality.valueOf(it) }
                 }
             }
         }

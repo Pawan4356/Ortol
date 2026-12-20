@@ -141,7 +141,6 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                 SettingsPageId.BLOCKED_SONGS,
                 SettingsPageId.LYRICS_SOURCES,
                 SettingsPageId.LYRICS_ROMANIZATION,
-                SettingsPageId.PLAYER_ARTWORK,
                 SettingsPageId.PLAYER_STYLE,
             )
     val systemDefaultLabel = stringResource(Res.string.app_language_system)

@@ -36,10 +36,6 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                 listOf("layout", "background", "progress")
             }
 
-            SettingsPageId.PLAYER_ARTWORK -> {
-                listOf("animatedCovers", "sources", "youtubeCanvas", "artistArtwork")
-            }
-
             else -> {
                 emptyList()
             }
