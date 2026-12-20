@@ -12,7 +12,6 @@ import com.music.ortol.android.playback.ExoPlaybackBenchmarkPlayer
 import com.music.ortol.android.playback.PlayerConnection
 import com.music.ortol.android.playback.SongDownloadManager
 import com.music.ortol.android.widget.OrtolWidgetManager
-import com.music.ortol.android.widget.PlaylistWidgetManager
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.cipher.RemotePlayerConfigStore
 import com.metrolist.innertubex.cipher.YouTubeCipherService
@@ -86,19 +85,9 @@ val appModule =
             )
         }
 
-        single<PlaylistWidgetManager> {
-            PlaylistWidgetManager(
-                context = androidContext(),
-                database = get(),
-                applicationScope = get(),
-                imageLoader = get(),
-            )
-        }
-
         single<OrtolWidgetManager> {
             OrtolWidgetManager(
                 context = androidContext(),
-                playlistWidgetManager = get(),
                 imageLoader = get(),
             )
         }

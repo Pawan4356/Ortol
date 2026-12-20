@@ -230,7 +230,6 @@ import com.music.ortol.android.utils.isAndroidTv
 import com.music.ortol.android.utils.startActivitySafely
 import com.music.ortol.android.viewmodels.LibraryViewModel
 import com.music.ortol.android.viewmodels.PlaybackViewModel
-import com.music.ortol.android.widget.PlaylistWidgetReceiver
 import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.music.ortol.shared.auth.AuthManager
 import com.music.ortol.shared.auth.YouTubeSessionState
@@ -2412,17 +2411,6 @@ fun Intent.widgetTargetDestination(): IncomingDestination? {
         "PLAYLIST" -> IncomingDestination.Playlist(id)
 
         "AUTO_PLAYLIST" -> IncomingDestination.AutoPlaylist(id)
-
-        PlaylistWidgetReceiver.TARGET_TYPE_LOCAL,
-        PlaylistWidgetReceiver.TARGET_TYPE_ONLINE,
-        PlaylistWidgetReceiver.TARGET_TYPE_COLLECTION,
-        -> IncomingDestination.Playlist(id)
-
-        PlaylistWidgetReceiver.TARGET_TYPE_LIKED -> IncomingDestination.AutoPlaylist("liked")
-
-        PlaylistWidgetReceiver.TARGET_TYPE_DOWNLOADED -> IncomingDestination.AutoPlaylist("downloaded")
-
-        PlaylistWidgetReceiver.TARGET_TYPE_TOP -> IncomingDestination.AutoPlaylist("top100")
 
         "SONG" -> IncomingDestination.PlayVideo(id, null)
 

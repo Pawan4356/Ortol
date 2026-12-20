@@ -46,7 +46,6 @@ private const val COMPACT_PILL_HEIGHT_DP = 68
 
 class OrtolWidgetManager(
     private val context: Context,
-    private val playlistWidgetManager: PlaylistWidgetManager,
     private val imageLoader: ImageLoader,
 ) {
     private val updateMutex = Mutex()
@@ -54,7 +53,6 @@ class OrtolWidgetManager(
     private var cachedAlbumArt: Bitmap? = null
     private var cachedCookie12Art: Bitmap? = null
     private var cachedCookie9Art: Bitmap? = null
-    private var cachedPillArt: Bitmap? = null
     private var cachedWideCardArt: Bitmap? = null
     private var cachedArtworkSeed: Color? = null
     private val cookie12DefaultIcon by lazy { getCookieBitmap(appIconBitmap()) }
@@ -84,16 +82,12 @@ class OrtolWidgetManager(
     internal fun refreshProgressDemand() {
         val manager = getAppWidgetManager() ?: return
         val music = manager.getAppWidgetIds(ComponentName(context, MusicWidgetReceiver::class.java))
-        val playlists = manager.getAppWidgetIds(ComponentName(context, PlaylistWidgetReceiver::class.java))
         progressDemand.value = music.any { id ->
             val options = manager.getAppWidgetOptions(id)
             appWidgetSizes(options).any { (width, height) ->
                 musicWidgetSizePolicy(width, height, context.resources.configuration.fontScale).rendersProgress
             }
-        } ||
-            playlists.any { id ->
-                manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) >= PLAYLIST_WIDGET_COMPACT_MAX_WIDTH_DP
-            }
+        }
     }
 
     internal suspend fun updateProgress(
@@ -119,7 +113,6 @@ class OrtolWidgetManager(
                 progressBuckets[id] = bucket
             }
         }
-        playlistWidgetManager.updateProgress(duration, position)
         refreshProgressDemand()
     }
 
@@ -139,13 +132,6 @@ class OrtolWidgetManager(
         lastWidgetState = WidgetState(title, artist, artworkUri, isPlaying, isLiked, duration, currentPosition)
         lastControls = controls
         renderPlaybackWidgets()
-        try {
-            playlistWidgetManager.updateWidgets(title, artist, artworkUri, isPlaying, isLiked, duration, currentPosition, controls)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            Timber.w(error, "Failed to update playlist widgets")
-        }
         publishedPlayback = songId to playbackInstanceId
         refreshProgressDemand()
     }
@@ -156,10 +142,8 @@ class OrtolWidgetManager(
             val controls = lastControls
             val appWidgetManager = getAppWidgetManager() ?: return@withContext
             val musicWidgetIds = appWidgetManager.getAppWidgetIds(ComponentName(context, MusicWidgetReceiver::class.java))
-            val expressiveWidgetIds = appWidgetManager.getAppWidgetIds(ComponentName(context, ExpressiveWidgetReceiver::class.java))
-            val turntableWidgetIds = appWidgetManager.getAppWidgetIds(ComponentName(context, TurntableWidgetReceiver::class.java))
             musicWidgetViews.keys.retainAll(musicWidgetIds.toSet())
-            if (musicWidgetIds.isNotEmpty() || expressiveWidgetIds.isNotEmpty() || turntableWidgetIds.isNotEmpty()) {
+            if (musicWidgetIds.isNotEmpty()) {
                 val albumArt = getCachedAlbumArt(artworkUri)
                 val schemes = resolveSchemesForArtwork(albumArt)
                 progressBuckets.clear()
@@ -188,39 +172,6 @@ class OrtolWidgetManager(
                         }
                     }
                 }
-
-                if (expressiveWidgetIds.isNotEmpty()) {
-                    val pillArt = getCachedPillArtwork(albumArt)
-                    expressiveWidgetIds.forEach { widgetId ->
-                        safeUpdateAppWidget(
-                            appWidgetManager,
-                            widgetId,
-                            createExpressiveRemoteViewsForSize(
-                                appWidgetManager.getAppWidgetOptions(widgetId),
-                                pillArt,
-                                controls,
-                                schemes,
-                            ),
-                        )
-                    }
-                }
-
-                if (turntableWidgetIds.isNotEmpty()) {
-                    val cookieArt = getCachedCookie12Art(albumArt)
-                    turntableWidgetIds.forEach { widgetId ->
-                        safeUpdateAppWidget(
-                            appWidgetManager,
-                            widgetId,
-                            createTurntableRemoteViewsForSize(
-                                appWidgetManager.getAppWidgetOptions(widgetId),
-                                cookieArt,
-                                controls,
-                                isLiked,
-                                schemes,
-                            ),
-                        )
-                    }
-                }
             }
         }
 
@@ -228,13 +179,11 @@ class OrtolWidgetManager(
         updateMutex.withLock {
             if (MusicService.isRunning) {
                 renderPlaybackWidgets()
-                playlistWidgetManager.refreshWidgetsFromLastState()
             } else {
                 lastWidgetState = idleWidgetState()
                 lastControls = WidgetControls()
                 publishedPlayback = null
                 renderPlaybackWidgets()
-                playlistWidgetManager.updateIdleWidgets()
             }
             refreshProgressDemand()
         }
@@ -246,30 +195,6 @@ class OrtolWidgetManager(
             publishedPlayback = null
             withContext(Dispatchers.IO) {
                 updateMusicWidgets(appWidgetIds, idleWidgetState())
-            }
-        }
-
-    suspend fun updateIdleExpressiveWidgets(appWidgetIds: IntArray) =
-        updateMutex.withLock {
-            if (appWidgetIds.isEmpty() || MusicService.isRunning) return@withLock
-            withContext(Dispatchers.IO) {
-                val appWidgetManager = getAppWidgetManager() ?: return@withContext
-                val state = idleWidgetState()
-                val albumArt = getCachedAlbumArt(state.artworkUri)
-                val schemes = resolveSchemesForArtwork(albumArt)
-                val pillArt = getCachedPillArtwork(albumArt)
-                appWidgetIds.forEach { widgetId ->
-                    safeUpdateAppWidget(
-                        appWidgetManager,
-                        widgetId,
-                        createExpressiveRemoteViewsForSize(
-                            appWidgetManager.getAppWidgetOptions(widgetId),
-                            pillArt,
-                            WidgetControls(),
-                            schemes,
-                        ),
-                    )
-                }
             }
         }
 
@@ -299,42 +224,10 @@ class OrtolWidgetManager(
         }
     }
 
-    suspend fun updateIdleTurntableWidgets(appWidgetIds: IntArray) =
-        updateMutex.withLock {
-            if (appWidgetIds.isEmpty() || MusicService.isRunning) return@withLock
-            withContext(Dispatchers.IO) {
-                updateTurntableWidgets(appWidgetIds, idleWidgetState())
-            }
-        }
-
-    private suspend fun updateTurntableWidgets(
-        appWidgetIds: IntArray,
-        state: WidgetState,
-    ) {
-        val appWidgetManager = getAppWidgetManager() ?: return
-        val albumArt = getCachedAlbumArt(state.artworkUri)
-        val schemes = resolveSchemesForArtwork(albumArt)
-        val artwork = getCachedCookie12Art(albumArt)
-        appWidgetIds.forEach { widgetId ->
-            safeUpdateAppWidget(
-                appWidgetManager,
-                widgetId,
-                createTurntableRemoteViewsForSize(
-                    appWidgetManager.getAppWidgetOptions(widgetId),
-                    artwork,
-                    WidgetControls(),
-                    state.isLiked,
-                    schemes,
-                ),
-            )
-        }
-    }
-
     private fun getAppWidgetManager(): AppWidgetManager? {
         val manager = AppWidgetManager.getInstance(context)
         if (manager == null) {
             progressDemand.value = false
-            playlistWidgetManager.stopObservation()
         }
         return manager
     }
@@ -756,177 +649,6 @@ class OrtolWidgetManager(
         return views
     }
 
-    private fun createExpressiveRemoteViewsForSize(
-        options: Bundle,
-        pillArt: Bitmap?,
-        controls: WidgetControls,
-        schemes: WidgetColorSchemes,
-    ): RemoteViews =
-        remoteViewsForSizes(options) { width, height ->
-            if (width in 1 until THREE_CONTROLS_MIN_DP || height in 1 until THREE_CONTROLS_MIN_DP) {
-                return@remoteViewsForSizes createTransportControls(width, height, controls, schemes)
-            }
-            createExpressiveRemoteViews(pillArt, controls, schemes).apply {
-                val (horizontal, vertical) = turntableWidgetPadding(width, height)
-                val density = context.resources.displayMetrics.density
-                val horizontalPx = (horizontal * density).roundToInt()
-                val verticalPx = (vertical * density).roundToInt()
-                setViewPadding(android.R.id.background, horizontalPx, verticalPx, horizontalPx, verticalPx)
-                expressiveIconPadding(width, height)?.let { (playPadding, skipPadding) ->
-                    val playPx = (playPadding * density).roundToInt()
-                    val skipPx = (skipPadding * density).roundToInt()
-                    setViewPadding(R.id.widget_play_pause, playPx, playPx, playPx, playPx)
-                    setViewPadding(R.id.widget_prev, skipPx, skipPx, skipPx, skipPx)
-                    setViewPadding(R.id.widget_next, skipPx, skipPx, skipPx, skipPx)
-                }
-            }
-        }.create()
-
-    private fun createExpressiveRemoteViews(
-        pillArt: Bitmap?,
-        controls: WidgetControls,
-        schemes: WidgetColorSchemes,
-    ): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_expressive)
-        val playbackRequested = controls.playbackRequested
-        val label = if (playbackRequested) R.string.pause else R.string.play
-
-        views.setImageViewResource(
-            R.id.widget_play_pause,
-            if (playbackRequested) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
-        )
-        if (pillArt == null) {
-            views.setImageViewBitmap(R.id.widget_expressive_artwork, pillMaskBitmap())
-            views.setWidgetTint(context, R.id.widget_expressive_artwork, schemes) { it.primaryContainer }
-            views.setWidgetTint(context, R.id.widget_play_pause, schemes) { it.onPrimaryContainer }
-        } else {
-            views.setImageViewBitmap(R.id.widget_expressive_artwork, pillArt)
-            views.setWidgetTint(context, R.id.widget_expressive_artwork, schemes) { Color.Transparent }
-            views.setInt(R.id.widget_play_pause, "setColorFilter", AndroidColor.WHITE)
-        }
-        views.setImageViewBitmap(R.id.widget_prev_background, cookie12MaskBitmap())
-        views.setImageViewBitmap(R.id.widget_next_background, cookie12MaskBitmap())
-
-        views.setWidgetTint(context, R.id.widget_prev_background, schemes) { it.tertiaryContainer }
-        views.setWidgetTint(context, R.id.widget_next_background, schemes) { it.tertiaryContainer }
-        views.setWidgetTint(context, R.id.widget_prev, schemes) { it.onTertiaryContainer }
-        views.setWidgetTint(context, R.id.widget_next, schemes) { it.onTertiaryContainer }
-
-        views.setContentDescription(R.id.widget_play_pause_container, context.getString(label))
-        views.setBoolean(R.id.widget_play_pause_container, "setEnabled", controls.canPlayPause)
-        views.setOnClickPendingIntent(
-            R.id.widget_play_pause_container,
-            getMusicWidgetIntent(MusicWidgetReceiver.ACTION_PLAY_PAUSE, 20),
-        )
-        views.setContentDescription(R.id.widget_prev_container, context.getString(R.string.previous))
-        views.setBoolean(R.id.widget_prev_container, "setEnabled", controls.canPrevious)
-        views.setOnClickPendingIntent(
-            R.id.widget_prev_container,
-            getMusicWidgetIntent(MusicWidgetReceiver.ACTION_PREVIOUS, 21),
-        )
-        views.setContentDescription(R.id.widget_next_container, context.getString(R.string.next))
-        views.setBoolean(R.id.widget_next_container, "setEnabled", controls.canNext)
-        views.setOnClickPendingIntent(
-            R.id.widget_next_container,
-            getMusicWidgetIntent(MusicWidgetReceiver.ACTION_NEXT, 22),
-        )
-        views.setInt(R.id.widget_prev, "setImageAlpha", if (controls.canPrevious) 255 else 97)
-        views.setInt(R.id.widget_next, "setImageAlpha", if (controls.canNext) 255 else 97)
-        views.setInt(R.id.widget_play_pause, "setImageAlpha", if (controls.canPlayPause) 255 else 97)
-        views.setOnClickPendingIntent(android.R.id.background, getOpenAppIntent())
-        return views
-    }
-
-    private fun createTurntableRemoteViewsForSize(
-        options: Bundle,
-        cookieAlbumArt: Bitmap?,
-        controls: WidgetControls,
-        isLiked: Boolean,
-        schemes: WidgetColorSchemes,
-    ): RemoteViews {
-        val artwork = cookieAlbumArt ?: cookie12DefaultIcon
-        return remoteViewsForSizes(options) { width, height ->
-            createTurntableRemoteViews(artwork, controls, isLiked, schemes).apply {
-                val (horizontal, vertical) = turntableWidgetPadding(width, height)
-                val density = context.resources.displayMetrics.density
-                val horizontalPx = (horizontal * density).roundToInt()
-                val verticalPx = (vertical * density).roundToInt()
-                setViewPadding(android.R.id.background, horizontalPx, verticalPx, horizontalPx, verticalPx)
-            }
-        }.create()
-    }
-
-    private fun createTurntableRemoteViews(
-        cookieAlbumArt: Bitmap?,
-        controls: WidgetControls,
-        isLiked: Boolean,
-        schemes: WidgetColorSchemes,
-    ): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_turntable)
-        views.setImageViewBitmap(R.id.widget_turntable_album_art, cookieAlbumArt ?: cookie12DefaultIcon)
-        views.setImageViewBitmap(R.id.widget_turntable_play_bg, cookie12MaskBitmap())
-        if (isLiked) {
-            views.setImageViewBitmap(R.id.widget_turntable_like_bg, cookie9MaskBitmap())
-        } else {
-            views.setImageViewResource(R.id.widget_turntable_like_bg, R.drawable.widget_circle_bg)
-        }
-        views.setImageViewResource(
-            R.id.widget_turntable_play_pause,
-            if (controls.playbackRequested) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
-        )
-        views.setImageViewResource(
-            R.id.widget_turntable_like_icon,
-            if (isLiked) R.drawable.ic_widget_heart_nav else R.drawable.ic_widget_heart_outline_nav,
-        )
-
-        views.setWidgetTint(context, R.id.widget_turntable_transport_bg, schemes) { it.secondaryContainer }
-        views.setWidgetTint(context, R.id.widget_turntable_prev_icon, schemes) { it.onSecondaryContainer }
-        views.setWidgetTint(context, R.id.widget_turntable_next_icon, schemes) { it.onSecondaryContainer }
-        views.setWidgetTint(context, R.id.widget_turntable_play_bg, schemes) { it.primary }
-        views.setWidgetTint(context, R.id.widget_turntable_play_pause, schemes) { it.onPrimary }
-        views.setWidgetTint(context, R.id.widget_turntable_like_bg, schemes) {
-            if (isLiked) it.tertiary else it.tertiaryContainer
-        }
-        views.setWidgetTint(context, R.id.widget_turntable_like_icon, schemes) {
-            if (isLiked) it.onTertiary else it.onTertiaryContainer
-        }
-
-        views.setContentDescription(
-            R.id.widget_turntable_play_container,
-            context.getString(if (controls.playbackRequested) R.string.pause else R.string.play),
-        )
-        views.setContentDescription(
-            R.id.widget_turntable_like_button,
-            context.getString(if (isLiked) R.string.unlike else R.string.action_like),
-        )
-        views.setBoolean(R.id.widget_turntable_play_container, "setEnabled", controls.canPlayPause)
-        views.setBoolean(R.id.widget_turntable_prev_button, "setEnabled", controls.canPrevious)
-        views.setBoolean(R.id.widget_turntable_next_button, "setEnabled", controls.canNext)
-        views.setBoolean(R.id.widget_turntable_like_button, "setEnabled", controls.canLike)
-        views.setInt(R.id.widget_turntable_play_pause, "setImageAlpha", if (controls.canPlayPause) 255 else 97)
-        views.setInt(R.id.widget_turntable_prev_icon, "setImageAlpha", if (controls.canPrevious) 255 else 97)
-        views.setInt(R.id.widget_turntable_next_icon, "setImageAlpha", if (controls.canNext) 255 else 97)
-        views.setInt(R.id.widget_turntable_like_icon, "setImageAlpha", if (controls.canLike) 255 else 97)
-        views.setOnClickPendingIntent(R.id.widget_turntable_album_art, getOpenAppIntent())
-        views.setOnClickPendingIntent(
-            R.id.widget_turntable_play_container,
-            getMusicWidgetIntent(TurntableWidgetReceiver.ACTION_TURNTABLE_PLAY_PAUSE, 6),
-        )
-        views.setOnClickPendingIntent(
-            R.id.widget_turntable_prev_button,
-            getMusicWidgetIntent(TurntableWidgetReceiver.ACTION_TURNTABLE_PREVIOUS, 7),
-        )
-        views.setOnClickPendingIntent(
-            R.id.widget_turntable_next_button,
-            getMusicWidgetIntent(TurntableWidgetReceiver.ACTION_TURNTABLE_NEXT, 8),
-        )
-        views.setOnClickPendingIntent(
-            R.id.widget_turntable_like_button,
-            getMusicWidgetIntent(MusicWidgetReceiver.ACTION_LIKE, 9),
-        )
-        return views
-    }
-
     private suspend fun getCachedAlbumArt(artworkUri: String?): Bitmap? {
         if (artworkUri != null && artworkUri == cachedArtworkUri && cachedAlbumArt != null) return cachedAlbumArt
         val albumArt = artworkUri?.let { loadAlbumArt(it, 300) }
@@ -934,7 +656,6 @@ class OrtolWidgetManager(
         cachedAlbumArt = albumArt
         cachedCookie12Art = null
         cachedCookie9Art = null
-        cachedPillArt = null
         cachedWideCardArt = null
         cachedArtworkSeed = null
         return albumArt
@@ -945,9 +666,6 @@ class OrtolWidgetManager(
 
     private fun getCachedCookie9Art(albumArt: Bitmap?): Bitmap? =
         cachedCookie9Art ?: albumArt?.let(::getCookie9Bitmap)?.also { cachedCookie9Art = it }
-
-    private fun getCachedPillArtwork(albumArt: Bitmap?): Bitmap? =
-        cachedPillArt ?: albumArt?.let { getPillArtworkBitmap(it, addPlayScrim = true) }?.also { cachedPillArt = it }
 
     private fun getCachedWideCardArtwork(albumArt: Bitmap?): Bitmap? =
         cachedWideCardArt ?: albumArt?.let(::getWideCardArtworkBitmap)?.also { cachedWideCardArt = it }

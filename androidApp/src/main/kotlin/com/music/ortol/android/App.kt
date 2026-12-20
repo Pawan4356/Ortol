@@ -49,11 +49,8 @@ import com.music.ortol.android.utils.CrashHandler
 import com.music.ortol.android.utils.LauncherEntry
 import com.music.ortol.android.utils.createAppImageLoader
 import com.music.ortol.android.utils.isAndroidTv
-import com.music.ortol.android.widget.ExpressiveWidgetReceiver
 import com.music.ortol.android.widget.OrtolWidgetManager
 import com.music.ortol.android.widget.MusicWidgetReceiver
-import com.music.ortol.android.widget.PlaylistWidgetReceiver
-import com.music.ortol.android.widget.TurntableWidgetReceiver
 import com.music.ortol.android.widget.WidgetThemeConfig
 import com.music.ortol.shared.api.lastfm.LastFM
 import com.music.ortol.shared.api.lastfm.LastFmGalleryBrowser
@@ -217,9 +214,6 @@ class App :
         val manager = AppWidgetManager.getInstance(this) ?: return
         listOf(
             MusicWidgetReceiver::class.java,
-            ExpressiveWidgetReceiver::class.java,
-            PlaylistWidgetReceiver::class.java,
-            TurntableWidgetReceiver::class.java,
         ).forEach { receiver ->
             val component = ComponentName(this, receiver)
             val ids = manager.getAppWidgetIds(component)

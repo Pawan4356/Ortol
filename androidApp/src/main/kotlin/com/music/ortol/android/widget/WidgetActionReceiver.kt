@@ -9,14 +9,8 @@ import com.music.ortol.android.App
 import com.music.ortol.android.playback.MusicService
 import com.music.ortol.android.playback.PlayerConnection
 import com.music.ortol.android.utils.launchAsync
-import com.music.ortol.android.viewmodels.loadOrderedCachedSongs
-import com.music.ortol.shared.db.MusicDatabase
-import com.music.ortol.shared.model.BuiltinPlaylist
 import com.music.ortol.shared.state.SongLikeState
-import com.music.ortol.shared.widget.widgetTargetSongs
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.koin.core.context.GlobalContext
 import timber.log.Timber
 import java.util.UUID
@@ -36,16 +30,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 MusicWidgetReceiver.ACTION_NEXT,
                 MusicWidgetReceiver.ACTION_PREVIOUS,
                 MusicWidgetReceiver.ACTION_UPDATE_WIDGET,
-                PlaylistWidgetReceiver.ACTION_PLAY_TARGET,
                 -> intent.action
-
-                TurntableWidgetReceiver.ACTION_TURNTABLE_PLAY_PAUSE -> MusicWidgetReceiver.ACTION_PLAY_PAUSE
-
-                TurntableWidgetReceiver.ACTION_TURNTABLE_NEXT -> MusicWidgetReceiver.ACTION_NEXT
-
-                TurntableWidgetReceiver.ACTION_TURNTABLE_PREVIOUS -> MusicWidgetReceiver.ACTION_PREVIOUS
-
-                TurntableWidgetReceiver.ACTION_UPDATE_TURNTABLE_WIDGET -> MusicWidgetReceiver.ACTION_UPDATE_WIDGET
 
                 else -> null
             } ?: return
@@ -62,17 +47,10 @@ class WidgetActionReceiver : BroadcastReceiver() {
                         val widgets = AppWidgetManager.getInstance(context)
                         if (widgets == null) {
                             GlobalContext.get().get<OrtolWidgetManager>().refreshProgressDemand()
-                            GlobalContext.get().get<PlaylistWidgetManager>().stopObservation()
                             return@launchAsync
                         }
                         val manager = GlobalContext.get().get<OrtolWidgetManager>()
                         manager.updateIdleMusicWidgets(widgets.getAppWidgetIds(ComponentName(context, MusicWidgetReceiver::class.java)))
-                        manager.updateIdleExpressiveWidgets(
-                            widgets.getAppWidgetIds(ComponentName(context, ExpressiveWidgetReceiver::class.java)),
-                        )
-                        manager.updateIdleTurntableWidgets(
-                            widgets.getAppWidgetIds(ComponentName(context, TurntableWidgetReceiver::class.java)),
-                        )
                         if (MusicService.isRunning) {
                             context.startService(Intent(context, MusicService::class.java).setAction(serviceAction))
                         }
@@ -96,23 +74,6 @@ class WidgetActionReceiver : BroadcastReceiver() {
                     MusicWidgetReceiver.ACTION_LIKE -> {
                         connection.awaitConnected()
                         connection.currentSong.value?.let(SongLikeState::toggleLike)
-                    }
-
-                    PlaylistWidgetReceiver.ACTION_PLAY_TARGET -> {
-                        val id = intent.getStringExtra(PlaylistWidgetReceiver.EXTRA_TARGET_ID) ?: return@launchAsync
-                        val title = intent.getStringExtra(PlaylistWidgetReceiver.EXTRA_TARGET_TITLE)
-                        val type =
-                            intent.getStringExtra(PlaylistWidgetReceiver.EXTRA_TARGET_TYPE)
-                        if (type == PlaylistWidgetReceiver.TARGET_TYPE_ONLINE && BuiltinPlaylist.fromId(id) == null) {
-                            connection.playPlaylist(id, title.orEmpty())
-                        } else {
-                            val songs =
-                                withContext(Dispatchers.IO) {
-                                    val database = GlobalContext.get().get<MusicDatabase>()
-                                    database.widgetTargetSongs(type, id) { loadOrderedCachedSongs(database) }
-                                }
-                            if (songs.isNotEmpty()) connection.playQueue(songs, queueTitle = title, finite = true)
-                        }
                     }
                 }
             } catch (error: CancellationException) {
