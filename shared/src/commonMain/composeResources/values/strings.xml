@@ -5518,4 +5518,10 @@
     <!-- Translators: %1$s is the access token, shown once so it can be copied or typed on another device. -->
     <!-- Translators: %1$s is the date and time a client last used the API. -->
     <!-- Translators: %1$s is the name of a client. -->
+    <!-- Translators: Heading for the empty Home page; home_local_empty is shown under it. -->
+    <string name="home_empty_title">Nothing here yet</string>
+    <!-- Translators: Empty-state message for a playlist with no songs. -->
+    <string name="playlist_empty">This playlist is empty</string>
+    <!-- Translators: Empty-state guidance under playlist_empty. -->
+    <string name="playlist_empty_hint">Add songs from Search or from any song\u0027s menu.</string>
 </resources>

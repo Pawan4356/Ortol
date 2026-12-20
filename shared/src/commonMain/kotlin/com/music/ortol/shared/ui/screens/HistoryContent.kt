@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -35,7 +34,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -54,10 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.action_cannot_be_undone
 import com.music.ortol.shared.generated.resources.album
@@ -86,8 +82,6 @@ import com.music.ortol.shared.generated.resources.history_remove_item_message
 import com.music.ortol.shared.generated.resources.history_sort_date_listened
 import com.music.ortol.shared.generated.resources.history_sort_listening_time
 import com.music.ortol.shared.generated.resources.last_week
-import com.music.ortol.shared.generated.resources.menu
-import com.music.ortol.shared.generated.resources.n_selected
 import com.music.ortol.shared.generated.resources.required
 import com.music.ortol.shared.generated.resources.retry
 import com.music.ortol.shared.generated.resources.save
@@ -107,6 +101,7 @@ import com.music.ortol.shared.model.toggleDisplayedHistorySelection
 import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.CollapsingTopAppBar
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
+import com.music.ortol.shared.ui.components.EmptyPage
 import com.music.ortol.shared.ui.components.HistoryEntryGroupPosition
 import com.music.ortol.shared.ui.components.HistoryEntryRow
 import com.music.ortol.shared.ui.components.HistoryFilterBar
@@ -115,6 +110,7 @@ import com.music.ortol.shared.ui.components.LocalVisualWorkActive
 import com.music.ortol.shared.ui.components.PopupContent
 import com.music.ortol.shared.ui.components.PopupVisibility
 import com.music.ortol.shared.ui.components.RefreshIndicator
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.components.isAiLabeled
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.menu.MediaMenuSheet
@@ -124,7 +120,6 @@ import com.music.ortol.shared.ui.navigation.NavigationBackHandler
 import com.music.ortol.shared.ui.navigation.widthBreakpoint
 import com.music.ortol.shared.ui.selection.SelectionTopBar
 import com.music.ortol.shared.ui.theme.MdSpacing
-import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.DragScrollableColumn
 import com.music.ortol.shared.ui.utils.desktopArrowScroll
 import com.music.ortol.shared.utils.isPullToRefreshSupported
@@ -534,30 +529,19 @@ fun HistoryContent(
 
 @Composable
 private fun EmptyHistory(onRefresh: (() -> Unit)?) {
-    Column(
-        Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            OrtolIcons.Outlined.History,
-            null,
-            modifier = Modifier.size(MdSpacing.xl),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-        )
-        Spacer(Modifier.height(MdSpacing.sm))
-        Text(
-            stringResource(Res.string.history_empty),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.titleMedium,
-        )
-        if (onRefresh != null) {
-            Spacer(Modifier.height(MdSpacing.xs))
-            FilledTonalIconButton(onClick = onRefresh, shapes = IconButtonDefaults.shapes()) {
-                Icon(OrtolIcons.Outlined.Refresh, stringResource(Res.string.history_refresh))
-            }
-        }
-    }
+    EmptyPage(
+        title = stringResource(Res.string.history_empty),
+        actions =
+            if (onRefresh != null) {
+                {
+                    FilledTonalIconButton(onClick = onRefresh, shapes = IconButtonDefaults.shapes()) {
+                        Icon(OrtolIcons.Outlined.Refresh, stringResource(Res.string.history_refresh))
+                    }
+                }
+            } else {
+                null
+            },
+    )
 }
 
 @Composable

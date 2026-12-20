@@ -135,13 +135,14 @@ import com.music.ortol.shared.ui.components.BlurredArtworkBackground
 import com.music.ortol.shared.ui.components.ChipShelf
 import com.music.ortol.shared.ui.components.CollectionPreviews
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
+import com.music.ortol.shared.ui.components.EmptyPage
 import com.music.ortol.shared.ui.components.FittingText
 import com.music.ortol.shared.ui.components.PlaylistCoverImage
 import com.music.ortol.shared.ui.components.PopupContent
 import com.music.ortol.shared.ui.components.PopupVisibility
+import com.music.ortol.shared.ui.components.SongDownloadButton
 import com.music.ortol.shared.ui.components.SongThumbnailPlayingIndicator
 import com.music.ortol.shared.ui.components.VideoShelf
-import com.music.ortol.shared.ui.components.SongDownloadButton
 import com.music.ortol.shared.ui.components.YTListItem
 import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.components.images.AsyncImage
@@ -2287,37 +2288,5 @@ private fun NoResultsFound(
     text: SearchContentText,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier.fillMaxSize().padding(top = 72.dp),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            Surface(
-                shape = ComponentShapes.AlbumArtShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(width = 136.dp, height = 112.dp).rotate(-45f),
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        OrtolIcons.Outlined.Search,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp).rotate(45f),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                }
-            }
-            Text(
-                text = text.noResultsFound,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
+    EmptyPage(title = text.noResultsFound, modifier = modifier)
 }

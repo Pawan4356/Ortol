@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -108,6 +107,8 @@ import com.music.ortol.shared.generated.resources.more
 import com.music.ortol.shared.generated.resources.no_new_playlist_suggestions
 import com.music.ortol.shared.generated.resources.playlist_cover_update_failed
 import com.music.ortol.shared.generated.resources.playlist_cover_updated
+import com.music.ortol.shared.generated.resources.playlist_empty
+import com.music.ortol.shared.generated.resources.playlist_empty_hint
 import com.music.ortol.shared.generated.resources.playlist_name
 import com.music.ortol.shared.generated.resources.playlist_update_failed
 import com.music.ortol.shared.generated.resources.playlist_update_partially_failed
@@ -145,6 +146,7 @@ import com.music.ortol.shared.ui.components.CollectionLoadingPlaceholder
 import com.music.ortol.shared.ui.components.CollectionPreviews
 import com.music.ortol.shared.ui.components.CollectionSongsLoadingPlaceholder
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
+import com.music.ortol.shared.ui.components.EmptyPage
 import com.music.ortol.shared.ui.components.PlayerMenuAction
 import com.music.ortol.shared.ui.components.PlaylistCoverImage
 import com.music.ortol.shared.ui.components.PlaylistCoverMethodDialog
@@ -152,6 +154,7 @@ import com.music.ortol.shared.ui.components.PlaylistOrderControls
 import com.music.ortol.shared.ui.components.PopupContent
 import com.music.ortol.shared.ui.components.PopupVisibility
 import com.music.ortol.shared.ui.components.SongSelectionControls
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.components.isLikedAsState
 import com.music.ortol.shared.ui.components.withoutAiLabeled
 import com.music.ortol.shared.ui.icons.OrtolIcons
@@ -160,7 +163,6 @@ import com.music.ortol.shared.ui.screens.PlaylistContent
 import com.music.ortol.shared.ui.screens.playlistContentText
 import com.music.ortol.shared.ui.screens.playlistOrderControlsText
 import com.music.ortol.shared.ui.selection.rememberSelectionState
-import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.utils.ArtworkPrefetchWindow
 import com.music.ortol.shared.utils.ShareUrls
 import kotlinx.coroutines.CancellationException
@@ -791,7 +793,17 @@ fun PlaylistScreen(
                         } else {
                             null
                         },
-                    emptyContent = if (playlistInfo == null) ({ CollectionSongsLoadingPlaceholder() }) else null,
+                    emptyContent =
+                        if (playlistInfo == null || isLoading) {
+                            { CollectionSongsLoadingPlaceholder() }
+                        } else {
+                            {
+                                EmptyPage(
+                                    title = stringResource(Res.string.playlist_empty),
+                                    hint = stringResource(Res.string.playlist_empty_hint).takeIf { isEditablePlaylist },
+                                )
+                            }
+                        },
                     artworkSongs = songs,
                     durationSongs =
                         durationSongs

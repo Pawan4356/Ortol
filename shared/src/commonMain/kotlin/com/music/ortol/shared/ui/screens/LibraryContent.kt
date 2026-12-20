@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +71,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -78,6 +79,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -138,12 +140,14 @@ import com.music.ortol.shared.ui.components.AiBadge
 import com.music.ortol.shared.ui.components.ChipShelf
 import com.music.ortol.shared.ui.components.CollectionPreviews
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
+import com.music.ortol.shared.ui.components.EmptyPage
 import com.music.ortol.shared.ui.components.ExpandableSearchBar
 import com.music.ortol.shared.ui.components.ExpressiveFilterChip
 import com.music.ortol.shared.ui.components.GridCard
 import com.music.ortol.shared.ui.components.ListCard
 import com.music.ortol.shared.ui.components.ReorderMenu
 import com.music.ortol.shared.ui.components.albumPlayOverlay
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.components.isAiLabeled
 import com.music.ortol.shared.ui.components.libraryArtwork
 import com.music.ortol.shared.ui.components.libraryCover
@@ -162,7 +166,6 @@ import com.music.ortol.shared.ui.navigation.blockInput
 import com.music.ortol.shared.ui.navigation.widthBreakpoint
 import com.music.ortol.shared.ui.player.staticConnectedLeadingButtonShapes
 import com.music.ortol.shared.ui.player.staticConnectedTrailingButtonShapes
-import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.DragScrollableGrid
 import com.music.ortol.shared.ui.utils.desktopArrowScroll
 import com.music.ortol.shared.utils.containsNormalized
@@ -669,7 +672,18 @@ fun LibraryContent(
                         }
                         if (searchedItems.isEmpty() && searchedAutoPlaylists.isEmpty() && !error) {
                             item(key = "library_empty", contentType = "status", span = { GridItemSpan(maxLineSpan) }) {
-                                Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
+                                // Fill the visible space below the header so the empty page is centred in it.
+                                val density = LocalDensity.current
+                                val remainingHeight by remember(scrollState) {
+                                    derivedStateOf {
+                                        val info = scrollState.layoutInfo
+                                        info.visibleItemsInfo
+                                            .firstOrNull { it.key == "library_empty" }
+                                            ?.let { info.viewportEndOffset - info.afterContentPadding - it.offset.y }
+                                    }
+                                }
+                                val height = remainingHeight?.let { with(density) { it.toDp() } }?.coerceAtLeast(280.dp) ?: 280.dp
+                                Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
                                     if (isLoading) {
                                         Column(
                                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -679,22 +693,13 @@ fun LibraryContent(
                                             ContainedLoadingIndicator(label = text.loading)
                                         }
                                     } else {
-                                        Text(
-                                            when {
-                                                searchQuery.isNotBlank() -> {
-                                                    text.searchNoResults
-                                                }
-
-                                                showsLikedAlbums -> {
-                                                    stringResource(Res.string.library_albums_liked_empty)
-                                                }
-
-                                                else -> {
-                                                    text.empty
-                                                }
-                                            },
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                        EmptyPage(
+                                            title =
+                                                when {
+                                                    searchQuery.isNotBlank() -> text.searchNoResults
+                                                    showsLikedAlbums -> stringResource(Res.string.library_albums_liked_empty)
+                                                    else -> text.empty
+                                                },
                                         )
                                     }
                                 }

@@ -69,6 +69,7 @@ import com.music.ortol.android.viewmodels.HomeViewModel
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.error_occurred
+import com.music.ortol.shared.generated.resources.home_empty_title
 import com.music.ortol.shared.generated.resources.home_load_failed
 import com.music.ortol.shared.generated.resources.home_local_empty
 import com.music.ortol.shared.generated.resources.no_playable_items
@@ -85,6 +86,7 @@ import com.music.ortol.shared.model.YTItem
 import com.music.ortol.shared.model.isAvailableOffline
 import com.music.ortol.shared.settings.LibraryFilterType
 import com.music.ortol.shared.ui.components.ChipShelf
+import com.music.ortol.shared.ui.components.EmptyPage
 import com.music.ortol.shared.ui.components.HomeLoadingPlaceholder
 import com.music.ortol.shared.ui.components.PlayerMenuAction
 import com.music.ortol.shared.ui.components.PopupVisibility
@@ -329,7 +331,11 @@ fun HomeScreen(
 
                     uiState.hasNoHomeContent() -> {
                         item(key = "home_empty") {
-                            Text(stringResource(Res.string.home_local_empty), modifier = Modifier.padding(24.dp))
+                            EmptyPage(
+                                title = stringResource(Res.string.home_empty_title),
+                                hint = stringResource(Res.string.home_local_empty),
+                                modifier = Modifier.fillParentMaxSize(),
+                            )
                         }
                     }
 

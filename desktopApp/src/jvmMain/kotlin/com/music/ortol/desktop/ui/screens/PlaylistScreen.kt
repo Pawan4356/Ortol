@@ -45,6 +45,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import com.metrolist.innertubex.InnerTubeHttpException
 import com.music.ortol.desktop.state.app.AppState
 import com.music.ortol.desktop.state.content.ArtistState
 import com.music.ortol.desktop.state.content.HomeState
@@ -60,7 +61,6 @@ import com.music.ortol.desktop.ui.components.SongSwipeActions
 import com.music.ortol.desktop.utils.pickDesktopFile
 import com.music.ortol.desktop.utils.playlistCoverExtensions
 import com.music.ortol.desktop.utils.readPlaylistCover
-import com.metrolist.innertubex.InnerTubeHttpException
 import com.music.ortol.shared.api.PlaylistNotFoundException
 import com.music.ortol.shared.api.PlaylistSongAlreadyPresentException
 import com.music.ortol.shared.api.YouTubeRepository
@@ -84,6 +84,8 @@ import com.music.ortol.shared.generated.resources.more_options
 import com.music.ortol.shared.generated.resources.ok
 import com.music.ortol.shared.generated.resources.playlist_cover_update_failed
 import com.music.ortol.shared.generated.resources.playlist_cover_updated
+import com.music.ortol.shared.generated.resources.playlist_empty
+import com.music.ortol.shared.generated.resources.playlist_empty_hint
 import com.music.ortol.shared.generated.resources.playlist_name
 import com.music.ortol.shared.generated.resources.playlist_removed_from_youtube
 import com.music.ortol.shared.generated.resources.playlist_rename_action
@@ -114,6 +116,7 @@ import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.SongMetadataState
 import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.CollectionHeaderNavigation
+import com.music.ortol.shared.ui.components.EmptyPage
 import com.music.ortol.shared.ui.components.LoadingScreen
 import com.music.ortol.shared.ui.components.PlayerMenuAction
 import com.music.ortol.shared.ui.components.PlaylistCoverMethodDialog
@@ -488,6 +491,17 @@ fun PlaylistScreen(
             playlist = playlistInfo,
             songs = displayedSongs,
             artworkSongs = songs,
+            emptyContent =
+                if (PlaylistAlbumState.isPlaylistLoading) {
+                    null
+                } else {
+                    {
+                        EmptyPage(
+                            title = stringResource(Res.string.playlist_empty),
+                            hint = stringResource(Res.string.playlist_empty_hint).takeIf { isEditable },
+                        )
+                    }
+                },
             durationSongs = PlaylistAlbumState.playlistDurationSongs,
             hasMoreSongs = PlaylistAlbumState.playlistHasMore,
             hiddenSongCount = (PlaylistAlbumState.playlistTrackCount - songs.size).coerceAtLeast(0),

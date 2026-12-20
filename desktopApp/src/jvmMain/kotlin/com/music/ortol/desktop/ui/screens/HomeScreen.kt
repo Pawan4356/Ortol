@@ -43,6 +43,7 @@ import com.music.ortol.desktop.ui.components.PodcastContextMenu
 import com.music.ortol.desktop.ui.components.RetryableError
 import com.music.ortol.desktop.ui.components.SongContextMenu
 import com.music.ortol.shared.generated.resources.Res
+import com.music.ortol.shared.generated.resources.home_empty_title
 import com.music.ortol.shared.generated.resources.home_load_failed
 import com.music.ortol.shared.generated.resources.home_local_empty
 import com.music.ortol.shared.generated.resources.pin_to_speed_dial
@@ -62,6 +63,7 @@ import com.music.ortol.shared.model.YTItem
 import com.music.ortol.shared.model.toSongItem
 import com.music.ortol.shared.ui.components.ChipShelf
 import com.music.ortol.shared.ui.components.DesktopHorizontalScrollControls
+import com.music.ortol.shared.ui.components.EmptyPage
 import com.music.ortol.shared.ui.components.HomeLoadingPlaceholder
 import com.music.ortol.shared.ui.components.PlayerMenuAction
 import com.music.ortol.shared.ui.icons.OrtolIcons
@@ -102,9 +104,10 @@ fun HomeScreen() {
     }
 
     if (uiState.hasNoHomeContent()) {
-        Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(Res.string.home_local_empty))
-        }
+        EmptyPage(
+            title = stringResource(Res.string.home_empty_title),
+            hint = stringResource(Res.string.home_local_empty),
+        )
         return
     }
 

@@ -65,6 +65,7 @@ import com.music.ortol.shared.model.playlistTotalDuration
 import com.music.ortol.shared.ui.components.CollectionHeaderHorizontalPadding
 import com.music.ortol.shared.ui.components.CollectionHeaderNavigation
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
+import com.music.ortol.shared.ui.components.EmptyPage
 import com.music.ortol.shared.ui.components.GroupedListItem
 import com.music.ortol.shared.ui.components.InlineSearchRow
 import com.music.ortol.shared.ui.components.LazyListScrollbar
@@ -462,11 +463,7 @@ fun PlaylistContent(
 
                                     if (displayedSongs.isEmpty() && effectiveQuery.isNotBlank() && paginationContent == null) {
                                         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                            Text(
-                                                text = stringResource(Res.string.search_no_results),
-                                                style = MaterialTheme.typography.bodyLarge,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
+                                            EmptyPage(title = stringResource(Res.string.search_no_results))
                                         }
                                     } else if (displayedSongs.isEmpty() && emptyContent != null) {
                                         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -673,11 +670,7 @@ fun PlaylistContent(
                             if (displayedSongs.isEmpty() && effectiveQuery.isNotBlank() && paginationContent == null) {
                                 item(key = "search_no_results") {
                                     Box(itemModifier.padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = stringResource(Res.string.search_no_results),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
+                                        EmptyPage(title = stringResource(Res.string.search_no_results))
                                     }
                                 }
                             } else if (displayedSongs.isEmpty() && emptyContent != null) {
