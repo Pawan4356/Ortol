@@ -142,7 +142,6 @@ class LinuxCredentialRecoveryTest {
                     assertFalse(settings.credentialsPending)
                     assertEquals("SAPISID=stored", settings.innerTubeCookie)
                     assertEquals("stored-lastfm", settings.lastFmSession)
-                    assertEquals("stored-discord", settings.discordAccessToken)
                     assertEquals("stored-spotify", settings.spotifySession)
                     assertEquals("stored-deepl", settings.lyricsDeepLApiKey)
                     assertEquals("pending-visitor", settings.visitorData)

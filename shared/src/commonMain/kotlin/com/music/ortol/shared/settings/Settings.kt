@@ -87,7 +87,6 @@ import com.music.ortol.shared.constants.DevtoolsBenchmarkClientsKey
 import com.music.ortol.shared.constants.DevtoolsPlaybackClientKey
 import com.music.ortol.shared.constants.DevtoolsUnlockedKey
 import com.music.ortol.shared.constants.DisableAnimatedArtworkOnMobileDataKey
-import com.music.ortol.shared.constants.DiscordAlbumTemplateKey
 import com.music.ortol.shared.constants.DiscordPendingAuthSessionKey
 import com.music.ortol.shared.constants.DownloadQueueJsonKey
 import com.music.ortol.shared.constants.DownloadedCollectionSortDirectionKey
@@ -731,29 +730,6 @@ class Settings(
     var enableLogging by preference(false)
     var blockScreenshots by preference(false)
     var keepScreenOnMode by preference(KeepScreenOnMode.NEVER)
-    var enableDiscordIntegration by preference(false)
-    var discordRpcShowArtistIcon by preference(true)
-    var discordAdvancedMode by preference(false)
-    var discordActivityType by preference("2")
-    var discordActivityName by preference("")
-    var discordStateTemplate by preference("{artist.name}")
-    var discordDetailsTemplate by preference("{song.name}")
-    var discordAlbumTemplate by preference(DiscordAlbumTemplateKey, "{album.name}")
-    var discordButton1Enabled by preference(true)
-    var discordButton1Text by preference("Listen on YouTube Music")
-    var discordButton1Url by preference("{song.url}")
-    var discordButton2Enabled by preference(true)
-    var discordButton2Text by preference("Visit Ortol")
-    var discordButton2Url by preference("https://github.com/Pawan4356/Ortol")
-    var discordUsername by preference("")
-    var discordName by preference("")
-    var discordAvatar by preference("")
-    var discordPendingAuthSession by preference(DiscordPendingAuthSessionKey, "")
-    var discordAccessToken by preference("")
-    var discordRefreshToken by preference("")
-    var discordExpiresAt by preference(0L)
-    var discordDeviceVendorId by preference("")
-    var discordClientUuid by preference("")
 
     var artistBannerSource by preference("YOUTUBE")
     var artistIconSource by preference("YOUTUBE")

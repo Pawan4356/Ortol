@@ -24,7 +24,6 @@ import com.music.ortol.android.locale.AppLocale
 import com.music.ortol.android.locale.rememberAppLanguageChoices
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.back
-import com.music.ortol.shared.generated.resources.brand_discord
 import com.music.ortol.shared.generated.resources.brand_google
 import com.music.ortol.shared.generated.resources.continue_action
 import com.music.ortol.shared.generated.resources.finish
@@ -54,7 +53,6 @@ import com.music.ortol.shared.generated.resources.side_menu_welcome
 import com.music.ortol.shared.generated.resources.yes
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.ui.icons.OrtolIcons
-import com.music.ortol.shared.ui.icons.OrtolIconsBrand
 import com.music.ortol.shared.ui.onboarding.OnboardingPage
 import com.music.ortol.shared.ui.onboarding.OnboardingPageContent
 import com.music.ortol.shared.ui.onboarding.OnboardingPreferences
@@ -381,7 +379,6 @@ private fun OnboardingPage.description(): String =
 @Composable
 private fun savedAccounts(): List<OnboardingAccount> {
     val google = stringResource(Res.string.brand_google)
-    val discord = stringResource(Res.string.brand_discord)
     return buildList {
         if (
             Settings.shared.accountName.isNotBlank() ||
@@ -395,20 +392,6 @@ private fun savedAccounts(): List<OnboardingAccount> {
                     imageUrl = Settings.shared.accountThumbnail.ifBlank { null },
                     fallbackIcon = OrtolIcons.Outlined.AccountCircle,
                     fetchGoogleImage = true,
-                ),
-            )
-        }
-        if (
-            Settings.shared.discordName.isNotBlank() ||
-            Settings.shared.discordUsername.isNotBlank() ||
-            Settings.shared.discordAvatar.isNotBlank()
-        ) {
-            add(
-                OnboardingAccount(
-                    service = discord,
-                    displayName = Settings.shared.discordName.ifBlank { Settings.shared.discordUsername },
-                    imageUrl = Settings.shared.discordAvatar.ifBlank { null },
-                    fallbackIcon = OrtolIconsBrand.Discord,
                 ),
             )
         }

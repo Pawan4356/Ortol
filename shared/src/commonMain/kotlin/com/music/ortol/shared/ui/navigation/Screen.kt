@@ -110,8 +110,6 @@ sealed class Screen : NavKey {
     @Serializable
     data object Integrations : Screen()
 
-    @Serializable
-    data object Discord : Screen()
 
     @Serializable
     data object ListenTogether : Screen()
