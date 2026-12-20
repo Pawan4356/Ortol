@@ -13,19 +13,6 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-plugins {
-    id("com.gradle.develocity") version "4.6.1"
-}
-
-develocity {
-    buildScan {
-        termsOfUseUrl = "https://gradle.com/terms-of-service"
-        termsOfUseAgree = "yes"
-        val isFossBuild = gradle.startParameter.taskNames.any { it.contains("foss", ignoreCase = true) }
-        publishing.onlyIf { System.getenv("CI") != null && !isFossBuild }
-    }
-}
-
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
 
@@ -44,7 +31,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Metrolist"
+rootProject.name = "Ortol"
 if (useLocalInnerTubeX) {
     includeBuild("../innertubex") {
         dependencySubstitution {

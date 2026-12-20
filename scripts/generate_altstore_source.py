@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Write an AltStore/SideStore source for a stable release IPA.
 
-The release publishes it as `metrolist-altstore.json`, so the stable source URL is
-https://github.com/MetrolistGroup/Metrolist/releases/latest/download/metrolist-altstore.json.
+The release publishes it as `ortol-altstore.json`, so the stable source URL is
+https://github.com/Pawan4356/Ortol/releases/latest/download/ortol-altstore.json.
 """
 
 import argparse
@@ -10,19 +10,19 @@ import datetime
 import json
 from pathlib import Path
 
-BUNDLE_ID = "com.metrolist.MetrolistApp"
+BUNDLE_ID = "com.music.ortol.OrtolApp"
 MIN_OS_VERSION = "15.0"
 
 
 def source(repository: str, version: str, ipa: Path, date: str) -> dict:
     raw = f"https://raw.githubusercontent.com/{repository}/v{version}"
     return {
-        "name": "Metrolist",
-        "identifier": "com.metrolist.source",
+        "name": "Ortol",
+        "identifier": "com.music.ortol.source",
         "website": f"https://github.com/{repository}",
         "apps": [
             {
-                "name": "Metrolist",
+                "name": "Ortol",
                 "bundleIdentifier": BUNDLE_ID,
                 "developerName": "MetrolistGroup",
                 "localizedDescription": "A Material Design YouTube Music client.",

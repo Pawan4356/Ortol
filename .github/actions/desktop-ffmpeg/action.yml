@@ -152,5 +152,5 @@ runs:
         jar="${jars[0]}"
         # Git Bash paths must become Windows paths before Gradle reads the environment.
         if [[ "$RUNNER_OS" == Windows ]]; then jar="$(cygpath -m "$jar")"; fi
-        echo "METROLIST_FFMPEG_JAR=$jar" >> "$GITHUB_ENV"
+        echo "ORTOL_FFMPEG_JAR=$jar" >> "$GITHUB_ENV"
         echo "FFmpeg $FFMPEG_PLATFORM cache hit: ${CACHE_HIT:-false}"

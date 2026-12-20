@@ -6,7 +6,7 @@ Coordinate schema changes upstream. Do not modify `metroproto` here. Keep these 
 
 1. `.proto` definitions in `metroproto/`.
 2. JVM generation in `listenTogetherProto`.
-3. Shared models and validation in `shared/src/commonMain/kotlin/com/metrolist/shared/listentogether/network/Protocol.kt`.
+3. Shared models and validation in `shared/src/commonMain/kotlin/com/music/ortol/shared/listentogether/network/Protocol.kt`.
 4. JVM `MessageCodec.kt` and common `PortableMessageCodec.kt`.
 
 Import shared network models rather than generated JVM types. Native targets use the hand-written portable codec. It rejects more than 16,384 fields per protobuf object. Room-entry state must have matching room identifiers.

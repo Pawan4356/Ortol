@@ -63,7 +63,7 @@
     </array>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array>
-        <string>com.metrolist.automatic-backup</string>
+        <string>com.music.ortol.automatic-backup</string>
     </array>
     <key>UILaunchScreen</key>
     <dict/>

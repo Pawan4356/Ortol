@@ -4,8 +4,8 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $version = $env:APP_VERSION
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Test signing requires a numeric appVersion' }
-$installer = "metrolist-installer-windows-x64-$version.exe"
-$bundle = "Metrolist-$version.msixbundle"
+$installer = "ortol-installer-windows-x64-$version.exe"
+$bundle = "Ortol-$version.msixbundle"
 $helper = 'metro-wv2-helper.exe'
 $architectures = @('x64', 'arm64')
 $kit = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
@@ -33,9 +33,9 @@ function Invoke-SdkTool([string]$Tool, [string[]]$Arguments) {
 function Confirm-Executables([string]$Directory) {
     $expected = @{
         $installer = 0x8664
-        'x64/Metrolist.exe' = 0x8664
+        'x64/Ortol.exe' = 0x8664
         "x64/$helper" = 0x8664
-        'arm64/Metrolist.exe' = 0xAA64
+        'arm64/Ortol.exe' = 0xAA64
         "arm64/$helper" = 0xAA64
     }
     $root = (Resolve-Path $Directory).Path
@@ -46,7 +46,7 @@ function Confirm-Executables([string]$Directory) {
         if (!$expected.ContainsKey($name)) { throw "Unexpected file: $name" }
         $info = $file.VersionInfo
         Write-Host "${name}: $($info.ProductName) $($info.ProductVersion)"
-        if ($info.ProductName -cne 'Metrolist' -or $info.ProductVersion -cne $version) {
+        if ($info.ProductName -cne 'Ortol' -or $info.ProductVersion -cne $version) {
             throw "Unexpected product metadata for $name"
         }
         $reader = [IO.BinaryReader]::new($file.OpenRead())
@@ -69,7 +69,7 @@ if ($Step -eq 'stage') {
         if ($archives.Count -ne 1) { throw "Expected one $arch ZIP" }
         [IO.Compression.ZipFile]::ExtractToDirectory($archives[0].FullName, "$PWD/apps/$arch")
         New-Item -ItemType Directory "unsigned/$arch" | Out-Null
-        Copy-Item "apps/$arch/Metrolist.exe" "unsigned/$arch"
+        Copy-Item "apps/$arch/Ortol.exe" "unsigned/$arch"
         Copy-Item (Get-LoginHelper "apps/$arch") "unsigned/$arch"
     }
     Confirm-Executables 'unsigned'
@@ -99,9 +99,9 @@ function New-Msix([string]$Arch) {
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
          IgnorableNamespaces="uap rescap">
-  <Identity Name="MetrolistGroup.Metrolist.Test" Publisher="$publisher" Version="$version.0" ProcessorArchitecture="$Arch"/>
+  <Identity Name="MetrolistGroup.Ortol.Test" Publisher="$publisher" Version="$version.0" ProcessorArchitecture="$Arch"/>
   <Properties>
-    <DisplayName>Metrolist Test</DisplayName>
+    <DisplayName>Ortol Test</DisplayName>
     <PublisherDisplayName>MetrolistGroup</PublisherDisplayName>
     <Logo>Assets\Logo50.png</Logo>
   </Properties>
@@ -110,15 +110,15 @@ function New-Msix([string]$Arch) {
   </Dependencies>
   <Resources><Resource Language="$language"/></Resources>
   <Applications>
-    <Application Id="Metrolist" Executable="Metrolist.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Metrolist Test" Description="Metrolist" BackgroundColor="transparent"
+    <Application Id="Ortol" Executable="Ortol.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Ortol Test" Description="Ortol" BackgroundColor="transparent"
           Square44x44Logo="Assets\Logo44.png" Square150x150Logo="Assets\Logo150.png"/>
     </Application>
   </Applications>
   <Capabilities><rescap:Capability Name="runFullTrust"/></Capabilities>
 </Package>
 "@ | Set-Content "$app/AppxManifest.xml" -Encoding utf8NoBOM
-    Invoke-SdkTool 'makeappx' @('pack', '/d', $app, '/p', "msix/Metrolist-$Arch.msix", '/h', 'SHA256')
+    Invoke-SdkTool 'makeappx' @('pack', '/d', $app, '/p', "msix/Ortol-$Arch.msix", '/h', 'SHA256')
 }
 
 $store = [Security.Cryptography.X509Certificates.X509Store]::new('Root', 'LocalMachine')
@@ -133,13 +133,13 @@ try {
         foreach ($arch in $architectures) {
             $app = "apps/$arch"
             $target = Get-LoginHelper $app
-            Copy-Item "signed/$arch/Metrolist.exe" "$app/Metrolist.exe" -Force
+            Copy-Item "signed/$arch/Ortol.exe" "$app/Ortol.exe" -Force
             Copy-Item "signed/$arch/$helper" $target -Force
-            Confirm-Signature "$app/Metrolist.exe"
+            Confirm-Signature "$app/Ortol.exe"
             Confirm-Signature $target
             (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant() |
                 Set-Content "$target.sha256" -Encoding ascii -NoNewline
-            [IO.Compression.ZipFile]::CreateFromDirectory("$PWD/$app", "$PWD/test-packages/Metrolist-$arch.zip")
+            [IO.Compression.ZipFile]::CreateFromDirectory("$PWD/$app", "$PWD/test-packages/Ortol-$arch.zip")
             New-Msix $arch
         }
         Invoke-SdkTool 'makeappx' @('bundle', '/d', 'msix', '/p', "bundle/$bundle", '/bv', "$version.0")

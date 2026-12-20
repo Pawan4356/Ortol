@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="4dp"
-    android:theme="@style/Theme.Widget.Metrolist"
+    android:theme="@style/Theme.Widget.Ortol"
     tools:ignore="UseAppTint">
 
     <FrameLayout
@@ -26,7 +26,7 @@
             android:scaleType="fitCenter"
             android:src="@drawable/widget_pill_background" />
 
-        <!-- Padding sizes the icons for a 160dp widget; MetrolistWidgetManager scales it to the launcher size. -->
+        <!-- Padding sizes the icons for a 160dp widget; OrtolWidgetManager scales it to the launcher size. -->
         <ImageView
             android:id="@+id/widget_play_pause"
             android:layout_width="match_parent"

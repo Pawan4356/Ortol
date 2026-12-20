@@ -57,7 +57,7 @@ val jdkVendor =
     }
 
 val ffmpegVersion = "8.1.2-1.5.14"
-val cachedFfmpegJar = providers.environmentVariable("METROLIST_FFMPEG_JAR").orNull?.let(::File)
+val cachedFfmpegJar = providers.environmentVariable("ORTOL_FFMPEG_JAR").orNull?.let(::File)
 val isCi = providers.environmentVariable("CI").orNull == "true"
 val useBytedecoFfmpeg = cachedFfmpegJar == null && !isCi
 val javacppPlatform =
@@ -65,7 +65,7 @@ val javacppPlatform =
         val osName = System.getProperty("os.name").lowercase()
         val osArch =
             providers
-                .gradleProperty("metrolist.desktop.arch")
+                .gradleProperty("ortol.desktop.arch")
                 .orElse(System.getProperty("os.arch"))
                 .get()
                 .lowercase()
@@ -130,12 +130,12 @@ val windowsArm64FfmpegNatives =
             )
             doFirst {
                 environment(
-                    "METROLIST_FFMPEG_JAVA",
+                    "ORTOL_FFMPEG_JAVA",
                     java
                         .get()
                         .executablePath.asFile.absolutePath,
                 )
-                environment("METROLIST_FFMPEG_CLASSPATH", classpath.asPath)
+                environment("ORTOL_FFMPEG_CLASSPATH", classpath.asPath)
             }
         }
     }
@@ -144,10 +144,10 @@ val desktopFfmpegNatives =
         // JavaCPP caches natives by JAR name; keep old cached audio libraries out of the new extraction directory.
         val audioSuffix = if (javacppPlatform.startsWith("linux-")) "-system-audio" else ""
         check(cachedFfmpegJar != null || !isCi) {
-            "CI desktop jobs must run the .github/actions/desktop-ffmpeg action before Gradle to set METROLIST_FFMPEG_JAR"
+            "CI desktop jobs must run the .github/actions/desktop-ffmpeg action before Gradle to set ORTOL_FFMPEG_JAR"
         }
         if (cachedFfmpegJar != null) {
-            check(cachedFfmpegJar.isFile) { "METROLIST_FFMPEG_JAR does not point to a file: $cachedFfmpegJar" }
+            check(cachedFfmpegJar.isFile) { "ORTOL_FFMPEG_JAR does not point to a file: $cachedFfmpegJar" }
         }
         val cacheSuffix =
             cachedFfmpegJar
@@ -216,11 +216,11 @@ abstract class GenerateRoomMigrationTestSchemas : DefaultTask() {
 
     @TaskAction
     fun generate() {
-        val output = outputDirectory.file("com/metrolist/shared/db/HistoricalRoomSchemas.kt").get().asFile
+        val output = outputDirectory.file("com/music/ortol/shared/db/HistoricalRoomSchemas.kt").get().asFile
         output.parentFile.mkdirs()
         output.writeText(
             buildString {
-                appendLine("package com.metrolist.shared.db")
+                appendLine("package com.music.ortol.shared.db")
                 appendLine("import kotlin.io.encoding.Base64")
                 appendLine("internal fun historicalRoomSchema(version: Int): String = when (version) {")
                 schemaDirectory
@@ -243,7 +243,7 @@ abstract class GenerateRoomMigrationTestSchemas : DefaultTask() {
 
 val generateRoomMigrationTestSchemas =
     tasks.register<GenerateRoomMigrationTestSchemas>("generateRoomMigrationTestSchemas") {
-        schemaDirectory.set(layout.projectDirectory.dir("schemas/com.metrolist.shared.db.MusicDatabase"))
+        schemaDirectory.set(layout.projectDirectory.dir("schemas/com.music.ortol.shared.db.MusicDatabase"))
         outputDirectory.set(layout.buildDirectory.dir("generated/source/roomMigrationTest/kotlin"))
     }
 
@@ -257,11 +257,11 @@ abstract class GenerateOpusTestFixture : DefaultTask() {
 
     @TaskAction
     fun generate() {
-        val destination = outputDirectory.file("com/metrolist/shared/playback/opus/OpusTestFixture.kt").get().asFile
+        val destination = outputDirectory.file("com/music/ortol/shared/playback/opus/OpusTestFixture.kt").get().asFile
         destination.parentFile.mkdirs()
         val encoded = Base64.getEncoder().encodeToString(fixture.get().asFile.readBytes())
         destination.writeText(
-            "package com.metrolist.shared.playback.opus\n" +
+            "package com.music.ortol.shared.playback.opus\n" +
                 "import kotlin.io.encoding.Base64\n" +
                 "internal fun opusWebmFixture(): ByteArray = Base64.decode(\"$encoded\")\n",
         )
@@ -311,7 +311,7 @@ val bundledLanguageTags =
 
 kotlin {
     android {
-        namespace = "com.metrolist.shared"
+        namespace = "com.music.ortol.shared"
         compileSdk {
             version = release(37) { minorApiLevel = 2 }
         }
@@ -438,7 +438,6 @@ kotlin {
                 dependsOn(getByName("commonMain"))
                 dependencies {
                     implementation(project(":listenTogetherProto"))
-                    compileOnly(libs.sentry)
                     implementation(libs.ktor.client.logging)
                     implementation(libs.ktor.client.cio)
                     implementation(libs.okhttp)
@@ -534,10 +533,10 @@ val reflectionFreeTestSuites =
 
 tasks.named<Test>("desktopTest") {
     filter { reflectionFreeTestSuites.forEach(::excludeTestsMatching) }
-    systemProperty("metrolist.test.withoutReflection", "true")
+    systemProperty("ortol.test.withoutReflection", "true")
     systemProperty("io.ktor.development", "true")
     // Track opt-in flags so cached test environments cannot silently enable or skip LAN tests.
-    listOf("METROLIST_MEASURE_DISCOVERY", "METROLIST_TEST_IPV6_DISCOVERY").forEach { flag ->
+    listOf("ORTOL_MEASURE_DISCOVERY", "ORTOL_TEST_IPV6_DISCOVERY").forEach { flag ->
         val value = providers.environmentVariable(flag).orElse("0")
         inputs.property(flag, value)
         environment(flag, value.get())
@@ -552,7 +551,7 @@ tasks.named<Test>("desktopTest") {
 }
 
 compose.resources {
-    packageOfResClass = "com.metrolist.shared.generated.resources"
+    packageOfResClass = "com.music.ortol.shared.generated.resources"
     publicResClass = true
 }
 
@@ -689,9 +688,9 @@ val generateBuildConfig =
                     (name.contains("package", ignoreCase = true) && !name.contains("Debug", ignoreCase = true)) ||
                     name.contains("Distributable", ignoreCase = true)
             }
-        val metrolistDebugProp =
+        val ortolDebugProp =
             providers
-                .gradleProperty("metrolist.debug")
+                .gradleProperty("ortol.debug")
                 .orNull
                 ?.toBooleanStrictOrNull()
         val xcodeDebug =
@@ -699,7 +698,7 @@ val generateBuildConfig =
                 .environmentVariable("CONFIGURATION")
                 .orNull
                 ?.let { !it.equals("Release", ignoreCase = true) }
-        val debugValue: Boolean = metrolistDebugProp ?: xcodeDebug ?: !isReleaseTask
+        val debugValue: Boolean = ortolDebugProp ?: xcodeDebug ?: !isReleaseTask
         val lyprioBaseUrl =
             providers
                 .gradleProperty("LYPRIO_BASE_URL")
@@ -743,7 +742,7 @@ val generateBuildConfig =
         inputs.property("lyprioHmacKey", buildsFoss.map { if (it) "" else lyprioHmacKey })
         val sourceRevision =
             providers
-                .gradleProperty("metrolist.sourceRevision")
+                .gradleProperty("ortol.sourceRevision")
                 .orElse(providers.environmentVariable("GITHUB_SHA"))
                 .map(String::trim)
                 .filter { it.matches(Regex("[0-9a-fA-F]{40}")) }
@@ -753,17 +752,17 @@ val generateBuildConfig =
         inputs.property("sourceRevision", sourceRevision)
         inputs.property("bundledLanguageTags", bundledLanguageTags.joinToString(","))
 
-        inputs.property("debug", buildsFoss.map { metrolistDebugProp ?: xcodeDebug ?: (!it && !isReleaseTask) })
+        inputs.property("debug", buildsFoss.map { ortolDebugProp ?: xcodeDebug ?: (!it && !isReleaseTask) })
 
         outputs.dir(outputDir)
         outputs.cacheIf { false }
 
         doLast {
-            val configFile = outputDir.resolve("com/metrolist/shared/BuildConfig.kt")
+            val configFile = outputDir.resolve("com/music/ortol/shared/BuildConfig.kt")
             configFile.parentFile.mkdirs()
             configFile.writeText(
                 """
-                package com.metrolist.shared
+                package com.music.ortol.shared
 
                 import kotlin.experimental.ExperimentalObjCRefinement
                 import kotlin.native.HiddenFromObjC
@@ -1107,7 +1106,7 @@ val testServerWithoutReflection =
                 .get()
                 .asFile.absolutePath,
         )
-        systemProperty("metrolist.test.withoutReflection", "true")
+        systemProperty("ortol.test.withoutReflection", "true")
         systemProperty("io.ktor.development", "true")
         filter {
             reflectionFreeTestSuites.forEach(::includeTestsMatching)
@@ -1149,7 +1148,7 @@ tasks.register("verifyDesktopJarIntegrity") {
             val notice = licenseDirectory.resolve("NOTICE.md").readText()
             val referencedLicenses = Regex("`(licenses/[^`]+)`").findAll(notice).map { it.groupValues[1] }.toList() + "LICENSE"
             check(referencedLicenses.all { licenseDirectory.resolve(it).isFile }) { "Glyphmind NOTICE references missing license files" }
-            val resourcePrefix = "composeResources/com.metrolist.shared.generated.resources/files/licenses/glyphmind/"
+            val resourcePrefix = "composeResources/com.music.ortol.shared.generated.resources/files/licenses/glyphmind/"
             val missingLicenses =
                 licenseDirectory
                     .walkTopDown()

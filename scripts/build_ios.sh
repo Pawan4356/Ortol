@@ -9,7 +9,7 @@ build_dir="$root_dir/iosApp/build"
 derived_data_dir="$root_dir/iosApp/DerivedData"
 scheme="iosApp"
 project_path="$root_dir/iosApp/iosApp.xcodeproj"
-bundle_id="com.metrolist.MetrolistApp"
+bundle_id="com.music.ortol.OrtolApp"
 
 mode="sim"
 configuration="Debug"
@@ -38,7 +38,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     --clean)
       echo "Cleaning iOS build artifacts..."
-      rm -rf "$build_dir" "$derived_data_dir" "$dist_dir/Metrolist.ipa" "$dist_dir/Metrolist.app"
+      rm -rf "$build_dir" "$derived_data_dir" "$dist_dir/Ortol.ipa" "$dist_dir/Ortol.app"
       echo "Clean finished."
       exit 0
       ;;
@@ -61,12 +61,12 @@ marketing_version="$(bash "$root_dir/scripts/ios_version.sh")"
 build_version="$marketing_version"
 
 echo "=================================================="
-echo " Building Metrolist iOS ($configuration - Mode: $mode)"
+echo " Building Ortol iOS ($configuration - Mode: $mode)"
 echo "=================================================="
 
 if [[ "$mode" == "ipa" ]]; then
   echo "Step 1: Preparing app bundle for IPA packaging..."
-  archive_path="$build_dir/Metrolist.xcarchive"
+  archive_path="$build_dir/Ortol.xcarchive"
   rm -rf "$archive_path"
   
   xcodebuild archive \
@@ -145,13 +145,13 @@ if [[ "$mode" == "ipa" ]]; then
 
   echo "Step 3: Creating IPA package in dist/..."
   payload_dir="$build_dir/Payload"
-  rm -rf "$payload_dir" "$dist_dir/Metrolist.ipa"
+  rm -rf "$payload_dir" "$dist_dir/Ortol.ipa"
   mkdir -p "$payload_dir"
   cp -R "$app_bundle" "$payload_dir/"
   
-  (cd "$build_dir" && zip -qr "$dist_dir/Metrolist.ipa" Payload)
-  unzip -tq "$dist_dir/Metrolist.ipa"
-  echo "IPA package created: $dist_dir/Metrolist.ipa"
+  (cd "$build_dir" && zip -qr "$dist_dir/Ortol.ipa" Payload)
+  unzip -tq "$dist_dir/Ortol.ipa"
+  echo "IPA package created: $dist_dir/Ortol.ipa"
   echo "You can install this IPA using AltStore, SideStore, TrollStore, or Sideloadly."
 
 elif [[ "$mode" == "sim" ]]; then
@@ -169,9 +169,9 @@ elif [[ "$mode" == "sim" ]]; then
 
   app_path=$(find "$derived_data_dir/Build/Products/$configuration-iphonesimulator" -name "*.app" -type d | head -n 1)
   if [[ -n "$app_path" && -d "$app_path" ]]; then
-    rm -rf "$dist_dir/Metrolist.app"
-    cp -R "$app_path" "$dist_dir/Metrolist.app"
-    echo "Simulator App bundle created: $dist_dir/Metrolist.app"
+    rm -rf "$dist_dir/Ortol.app"
+    cp -R "$app_path" "$dist_dir/Ortol.app"
+    echo "Simulator App bundle created: $dist_dir/Ortol.app"
   else
     echo "Error: Could not find built app bundle in derived data."
     exit 1
@@ -180,7 +180,7 @@ elif [[ "$mode" == "sim" ]]; then
   if [[ "$run_after_build" == true ]]; then
     echo "Step 2: Deploying and launching on booted iOS Simulator..."
     if xcrun simctl list devices | grep -q "Booted"; then
-      xcrun simctl install booted "$dist_dir/Metrolist.app"
+      xcrun simctl install booted "$dist_dir/Ortol.app"
       xcrun simctl launch booted "$bundle_id"
       echo "App launched on iOS Simulator."
     else

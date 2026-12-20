@@ -1,0 +1,105 @@
+name: Android build
+
+# Builds only when you push to the android-build branch, or push a version tag (v1.2.3) to publish a release.
+on:
+  push:
+    branches: [android-build]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Prepare CI Gradle
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: android
+          # The release build reads signing credentials at configuration time.
+          persist-configuration-cache: 'false'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          accept-android-sdk-licenses: false
+          packages: ''
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: android --sdk="$ANDROID_HOME" --no-metrics sdk install platform-tools < <(yes)
+
+      - name: Prepare Android signing
+        id: signing
+        uses: ./.github/actions/prepare-android-signing
+        env:
+          KEYSTORE_PATH: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Require signing for releases
+        if: startsWith(github.ref, 'refs/tags/') && steps.signing.outputs.signing_available != 'true'
+        run: |
+          echo "::error::Release tags need the KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD secrets."
+          exit 1
+
+      - name: Build APK
+        id: build
+        shell: bash
+        env:
+          SIGNED: ${{ steps.signing.outputs.signing_available }}
+          KEYSTORE_FILE: ${{ steps.signing.outputs.keystore_path }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ "$SIGNED" == "true" ]]; then
+            export KEYSTORE_PATH="$KEYSTORE_FILE"
+            ./gradlew :androidApp:assembleRelease --no-daemon --no-configuration-cache
+            src=androidApp/build/outputs/apk/release; name=Ortol.apk
+          else
+            echo "::warning::Signing secrets are not set, so this is a debug APK (app ID com.music.ortol.debug)."
+            ./gradlew :androidApp:assembleDebug --no-daemon
+            src=androidApp/build/outputs/apk/debug; name=Ortol-debug.apk
+          fi
+          apks=("$src"/*.apk)
+          [[ ${#apks[@]} == 1 && -f "${apks[0]}" ]] || { echo "Expected exactly one APK in $src" >&2; ls -la "$src" >&2; exit 1; }
+          mkdir -p dist
+          cp "${apks[0]}" "dist/$name"
+          echo "apk=dist/$name" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ortol-android
+          path: ${{ steps.build.outputs.apk }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Attach to GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes \
+            || true
+          gh release upload "$TAG" ${{ steps.build.outputs.apk }} --clobber --repo "$GITHUB_REPOSITORY"

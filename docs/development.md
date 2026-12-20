@@ -65,17 +65,17 @@ This produces `dist/Metrolist.ipa`, signed ad hoc with the app's and widget's en
 
 ## Find the code for a change
 
-See [AGENTS.md](../AGENTS.md#modules) for modules and source sets. Put reusable logic in `shared`; keep platform APIs and native lifecycle handling in their platform source sets. Desktop Kotlin is under `desktopApp/src/jvmMain/kotlin/`, but its resources belong in `desktopApp/src/desktopMain/resources/`. The iOS Swift host is under `iosApp/`; its shared Compose entry point is `shared/src/iosMain/kotlin/com/metrolist/shared/MainViewController.kt`.
+See [AGENTS.md](../AGENTS.md#modules) for modules and source sets. Put reusable logic in `shared`; keep platform APIs and native lifecycle handling in their platform source sets. Desktop Kotlin is under `desktopApp/src/jvmMain/kotlin/`, but its resources belong in `desktopApp/src/desktopMain/resources/`. The iOS Swift host is under `iosApp/`; its shared Compose entry point is `shared/src/iosMain/kotlin/com/music/ortol/shared/MainViewController.kt`.
 
 | Change | Start here |
 | --- | --- |
-| Screens and components | `androidApp/src/main/kotlin/com/metrolist/android/ui/`, `desktopApp/src/jvmMain/kotlin/com/metrolist/desktop/ui/`, and `shared/src/commonMain/kotlin/com/metrolist/shared/ui/` |
-| Screen state and loading | `shared/src/commonMain/kotlin/com/metrolist/shared/viewmodels/`; Android also has wrappers under `androidApp/.../viewmodels/` |
-| YouTube requests and parsing | `shared/src/commonMain/kotlin/com/metrolist/shared/api/YouTubeRepository.kt` and the adjacent API operations; stream extraction is under `shared/.../youtube/` |
-| Database entities and queries | `shared/src/commonMain/kotlin/com/metrolist/shared/db/`, starting with `MusicDatabase.kt` |
+| Screens and components | `androidApp/src/main/kotlin/com/music/ortol/android/ui/`, `desktopApp/src/jvmMain/kotlin/com/music/ortol/desktop/ui/`, and `shared/src/commonMain/kotlin/com/music/ortol/shared/ui/` |
+| Screen state and loading | `shared/src/commonMain/kotlin/com/music/ortol/shared/viewmodels/`; Android also has wrappers under `androidApp/.../viewmodels/` |
+| YouTube requests and parsing | `shared/src/commonMain/kotlin/com/music/ortol/shared/api/YouTubeRepository.kt` and the adjacent API operations; stream extraction is under `shared/.../youtube/` |
+| Database entities and queries | `shared/src/commonMain/kotlin/com/music/ortol/shared/db/`, starting with `MusicDatabase.kt` |
 | Preferences | `shared/.../constants/PreferenceKeys.kt` and `shared/.../settings/Settings.kt` |
 | Playback | Shared `ui/playback/PlaybackController.kt`, Android `playback/PlayerConnection.kt`, desktop `state/playback/`, and shared `iosMain/.../playback/` |
-| Casting | `shared/src/jvmSharedMain/kotlin/com/metrolist/shared/cast/` |
+| Casting | `shared/src/jvmSharedMain/kotlin/com/music/ortol/shared/cast/` |
 
 For example, Android's `ui/screens/HomeScreen.kt` uses the Android `HomeViewModel`, which wraps the shared `HomeViewModel`. The shared class loads API data through `YouTubeRepository` and reads local state through `MusicDatabase`. Follow a screen's imports rather than assuming every platform uses the same wrapper. Koin registrations are in the platform `di/` directories and shared `youtube/di/SharedModule.kt`.
 
@@ -90,7 +90,7 @@ For example, Android's `ui/screens/HomeScreen.kt` uses the Android `HomeViewMode
 
 ## Icons
 
-Shared UI glyphs in `shared/src/commonMain/kotlin/com/metrolist/shared/ui/icons/` are generated from Google's [Material Symbols](https://github.com/google/material-design-icons) at the revision pinned in `scripts/generate_material_symbols.py`, under the Apache 2.0 license in `assets/material-symbols/LICENSE`. Run `python3 scripts/generate_material_symbols.py regen`, then `verify`. To move to a newer upstream revision, pass `--revision <full-commit-sha>`, update `UPSTREAM_REVISION` and record the SHA in the commit body. Run `python3 scripts/test_generate_material_symbols.py` after changing the generator. Its `taskbar` command refreshes the Windows taskbar ICO glyphs under `desktopApp/src/jvmMain/resources/`.
+Shared UI glyphs in `shared/src/commonMain/kotlin/com/music/ortol/shared/ui/icons/` are generated from Google's [Material Symbols](https://github.com/google/material-design-icons) at the revision pinned in `scripts/generate_material_symbols.py`, under the Apache 2.0 license in `assets/material-symbols/LICENSE`. Run `python3 scripts/generate_material_symbols.py regen`, then `verify`. To move to a newer upstream revision, pass `--revision <full-commit-sha>`, update `UPSTREAM_REVISION` and record the SHA in the commit body. Run `python3 scripts/test_generate_material_symbols.py` after changing the generator. Its `taskbar` command refreshes the Windows taskbar ICO glyphs under `desktopApp/src/jvmMain/resources/`.
 
 Bundled alternate launcher icons keep their preference IDs, Android `MainActivity*` aliases and iOS asset names so saved selections survive updates. Source artwork lives in `assets/app-icons/`. Android foregrounds are lossless WebP in `drawable-nodpi` with a shared 12% adaptive inset, and each monochrome vector keeps the scale and translation of its foreground. iOS uses 1024 px RGB PNGs. Android's Original icon matches `fastlane/metadata/android/en-US/images/icon.png` and uses wallpaper colors from `values-v31/colors.xml` on API 31 and later. Desktop has no icon picker.
 

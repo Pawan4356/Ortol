@@ -11,9 +11,9 @@
     <RootNamespace>MetroWv2Helper</RootNamespace>
     <!-- Identify the unsigned helper; Defender's ML model flags single-file apps with placeholder version info. -->
     <Company>Metrolist Project</Company>
-    <Product>Metrolist</Product>
-    <AssemblyTitle>Metrolist YouTube sign-in helper</AssemblyTitle>
-    <Description>Signs in to YouTube Music for Metrolist Desktop using Microsoft Edge WebView2.</Description>
+    <Product>Ortol</Product>
+    <AssemblyTitle>Ortol YouTube sign-in helper</AssemblyTitle>
+    <Description>Signs in to YouTube Music for Ortol Desktop using Microsoft Edge WebView2.</Description>
     <Copyright>Copyright (C) 2026 Metrolist Project</Copyright>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>

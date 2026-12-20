@@ -59,12 +59,12 @@ To use it from a NixOS or Home Manager configuration, add `github:MetrolistGroup
 
 ## Flatpak
 
-[flatpark](https://flatpark.org/apps/com.metrolist.desktop/) repackages the release AppImage as the Flatpak `com.metrolist.desktop` for x86_64 and aarch64:
+[flatpark](https://flatpark.org/apps/com.music.ortol.desktop/) repackages the release AppImage as the Flatpak `com.music.ortol.desktop` for x86_64 and aarch64:
 
 ```sh
 flatpak --user remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpark.flatpakrepo
-flatpak --user install flatpark com.metrolist.desktop
-flatpak run com.metrolist.desktop
+flatpak --user install flatpark com.music.ortol.desktop
+flatpak run com.music.ortol.desktop
 ```
 
 Inside the sandbox, the download folder can only be Downloads or Music. Update with `flatpak update`.

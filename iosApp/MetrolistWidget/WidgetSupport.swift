@@ -15,7 +15,7 @@ struct MetrolistWidgets: WidgetBundle {
 
 /// App group storage written by IosWidgets in shared/src/iosMain.
 enum WidgetStore {
-    // SideStore registers the app group under the signing team, as group.com.metrolist.MetrolistApp.TEAMID, and only
+    // SideStore registers the app group under the signing team, as group.com.music.ortol.MetrolistApp.TEAMID, and only
     // the embedded provisioning profile names it. IosWidgets in shared/src/iosMain resolves it the same way.
     static let group: String? = {
         guard let configured = Bundle.main.object(forInfoDictionaryKey: "MetrolistWidgetAppGroupIdentifier") as? String,

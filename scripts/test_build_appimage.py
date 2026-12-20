@@ -30,7 +30,7 @@ class AppImageBuildTest(unittest.TestCase):
             self.assertNotIn(":desktopApp:clean", package)
             self.assertNotIn("--no-build-cache", package)
             self.assertIn("--no-configuration-cache", package)
-            self.assertIn("-Pmetrolist.debug=false", package)
+            self.assertIn("-Portol.debug=false", package)
             self.assertIn("persist-configuration-cache: 'false'", package)
 
     def test_webview_cache_is_shared_but_pull_requests_cannot_write(self):
@@ -117,7 +117,7 @@ Path(sys.argv[sys.argv.index("--output") + 1]).write_bytes(b"corrupted download"
                     command.chmod(0o755)
                 gradle = root / "serialized-gradle"
                 gradle.write_text("#!/bin/sh\npwd > gradle-cwd\nprintf '%s\\n' \"$@\" > gradle-args\n" +
-                                  ("mkdir -p dist\nprintf image > dist/Metrolist.AppImage\n" if produces_output else ""))
+                                  ("mkdir -p dist\nprintf image > dist/Ortol.AppImage\n" if produces_output else ""))
                 gradle.chmod(0o755)
                 result = subprocess.run(
                     ["bash", str(root / "scripts/build_appimage.sh"), "--offline"],
@@ -128,10 +128,10 @@ Path(sys.argv[sys.argv.index("--output") + 1]).write_bytes(b"corrupted download"
                 self.assertEqual(result.returncode == 0, produces_output, result.stderr)
                 self.assertEqual((root / "gradle-cwd").read_text().strip(), str(root))
                 self.assertIn("--offline", (root / "gradle-args").read_text().splitlines())
-                self.assertIn("-Pmetrolist.debug=false", (root / "gradle-args").read_text().splitlines())
+                self.assertIn("-Portol.debug=false", (root / "gradle-args").read_text().splitlines())
                 self.assertTrue(os.access(tool, os.X_OK))
                 if produces_output:
-                    self.assertTrue(os.access(root / "dist/Metrolist.AppImage", os.X_OK))
+                    self.assertTrue(os.access(root / "dist/Ortol.AppImage", os.X_OK))
                 else:
                     self.assertIn("AppImage build produced no output", result.stderr)
 
@@ -141,7 +141,7 @@ Path(sys.argv[sys.argv.index("--output") + 1]).write_bytes(b"corrupted download"
             for directory in ('scripts','tools','commands','dist','native app'):
                 (root/directory).mkdir()
             shutil.copyfile(Path(__file__).with_name('build_appimage.sh'),root/'scripts/build_appimage.sh')
-            (root/'dist/Metrolist.AppImage').write_text('JVM artifact')
+            (root/'dist/Ortol.AppImage').write_text('JVM artifact')
             (root/'native app/AppRun').write_text('#!/bin/sh\n');(root/'native app/AppRun').chmod(0o755)
             tool=root/'tools/appimagetool.AppImage'
             tool.write_text('#!/bin/sh\ntest -z "${SOURCE_DATE_EPOCH+x}" || exit 2\nshift $(( $# - 1 ))\nprintf native > "$1"\n')
@@ -152,7 +152,7 @@ Path(sys.argv[sys.argv.index("--output") + 1]).write_bytes(b"corrupted download"
             result=subprocess.run(['bash',str(root/'scripts/build_appimage.sh'),'--native-appdir',str(root/'native app'),str(output)],capture_output=True,text=True,env={**os.environ,'PATH':str(root/'commands')+':'+os.environ['PATH'],'SOURCE_DATE_EPOCH':'1','GRADLE':str(root/'commands/gradle')})
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(output.read_text(),'native')
-            self.assertEqual((root/'dist/Metrolist.AppImage').read_text(),'JVM artifact')
+            self.assertEqual((root/'dist/Ortol.AppImage').read_text(),'JVM artifact')
 
     def test_selects_native_asset_and_rejects_untrusted_download(self):
         for architecture, asset in [("x86_64", "x86_64"), ("amd64", "x86_64"), ("aarch64", "aarch64"), ("arm64", "aarch64")]:

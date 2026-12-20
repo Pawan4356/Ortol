@@ -61,7 +61,7 @@
     <uses-permission
         android:name="android.permission.REQUEST_INSTALL_PACKAGES"
         tools:ignore="RequestInstallPackagesPolicy" />
-    <!-- Lets updates install without a prompt once Metrolist is its own installer (Android 12+). -->
+    <!-- Lets updates install without a prompt once Ortol is its own installer (Android 12+). -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <queries>
@@ -79,7 +79,7 @@
     </queries>
 
     <application
-        android:name="com.metrolist.android.App"
+        android:name="com.music.ortol.android.App"
         android:appCategory="audio"
         android:banner="@mipmap/tv_banner"
         android:icon="@mipmap/ic_launcher"
@@ -91,7 +91,7 @@
         android:enableOnBackInvokedCallback="true"
         android:networkSecurityConfig="@xml/network_security_config"
         tools:targetApi="tiramisu"
-        android:theme="@style/Theme.Metrolist.Starting">
+        android:theme="@style/Theme.Ortol.Starting">
         <!-- Android Auto also loads the templated media UI; Android Automotive OS keeps the media browser. -->
         <meta-data
             android:name="com.google.android.gms.car.application"
@@ -104,7 +104,7 @@
             android:resource="@drawable/ic_launcher_monochrome" />
         <!-- Media clients need exported artwork URIs; the provider checks callers and serves only approved artwork. -->
         <provider
-            android:name="com.metrolist.android.playback.MediaArtworkProvider"
+            android:name="com.music.ortol.android.playback.MediaArtworkProvider"
             android:authorities="${applicationId}.media-artwork"
             android:exported="true"
             tools:ignore="ExportedContentProvider" />
@@ -122,7 +122,7 @@
             android:resource="@xml/automotive_app_desc" />
 
         <activity
-            android:name="com.metrolist.android.MainActivity"
+            android:name="com.music.ortol.android.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:resizeableActivity="true"
@@ -133,12 +133,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <intent-filter>
-                <action android:name="com.metrolist.music.action.SEARCH" />
+                <action android:name="com.music.ortol.action.SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
             <intent-filter>
-                <action android:name="com.metrolist.music.action.LIBRARY" />
+                <action android:name="com.music.ortol.action.LIBRARY" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
@@ -172,7 +172,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="metrolist" android:host="listen-together" />
+                <data android:scheme="ortol" android:host="listen-together" />
             </intent-filter>
 
             <intent-filter android:autoVerify="true">
@@ -216,14 +216,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="vnd.youtube" />
                 <data android:scheme="vnd.youtube.launch" />
-                <data android:scheme="metrolist" />
+                <data android:scheme="ortol" />
             </intent-filter>
 
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="metrolist-auth" />
+                <data android:scheme="ortol-auth" />
                 <data android:host="discord" />
                 <data android:pathPrefix="/callback" />
             </intent-filter>
@@ -240,7 +240,7 @@
         </activity>
 
         <activity
-            android:name="com.metrolist.android.backup.RestoreRestartActivity"
+            android:name="com.music.ortol.android.backup.RestoreRestartActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:finishOnTaskLaunch="true"
@@ -255,7 +255,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -273,7 +273,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_arctic_haze"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -291,7 +291,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_aurum_dark"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -309,7 +309,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_aurum_light"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -327,7 +327,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_haze_dark"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -345,7 +345,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_leap_dark"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -364,7 +364,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_lavender_leap"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -382,7 +382,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_metromallow"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -399,7 +399,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_neural_aero"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -416,7 +416,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_neural_synth"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -433,7 +433,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_pride_special"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -450,7 +450,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_palestine"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -467,7 +467,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_palestine_keffiyeh_soft"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -484,7 +484,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_palestine_keffiyeh_gray"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -501,7 +501,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_palestine_keffiyeh_classic"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -518,7 +518,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_palestine_plain"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -535,7 +535,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_palestine_white"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -552,7 +552,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_palestine_flag"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -569,7 +569,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_plus"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -586,7 +586,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_pink_sass"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -603,7 +603,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_midnight_blue"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -620,7 +620,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_electric_lime"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -637,7 +637,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_ember"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -654,7 +654,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_deep_teal"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -671,7 +671,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_lavender"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -688,7 +688,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_grape"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -705,7 +705,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_pride_spectrum"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -724,7 +724,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -742,7 +742,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_kaye_static"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -760,7 +760,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_zenith_black"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -778,7 +778,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_zenith_white"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -796,7 +796,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_gradient"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -814,7 +814,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_gradient_light"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -832,7 +832,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_train_black"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -850,7 +850,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_train_white"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -868,7 +868,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -886,7 +886,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="${appLabel}"
-            android:targetActivity="com.metrolist.android.MainActivity">
+            android:targetActivity="com.music.ortol.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -899,24 +899,24 @@
         </activity-alias>
 
         <service
-            android:name="com.metrolist.shared.youtube.playback.PoTokenService"
+            android:name="com.music.ortol.shared.youtube.playback.PoTokenService"
             android:exported="false"
             android:process=":potoken" />
 
         <service
-            android:name="com.metrolist.android.playlistimport.AndroidPlaylistImportService"
+            android:name="com.music.ortol.android.playlistimport.AndroidPlaylistImportService"
             android:exported="false"
             android:foregroundServiceType="dataSync"
             android:stopWithTask="false" />
 
         <service
-            android:name="com.metrolist.android.playback.DownloadService"
+            android:name="com.music.ortol.android.playback.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync"
             android:stopWithTask="false" />
 
         <service
-            android:name="com.metrolist.android.playback.MusicService"
+            android:name="com.music.ortol.android.playback.MusicService"
             android:enabled="true"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback"
@@ -928,7 +928,7 @@
         </service>
 
         <service
-            android:name="com.metrolist.android.car.MetrolistCarAppService"
+            android:name="com.music.ortol.android.car.OrtolCarAppService"
             android:exported="true"
             tools:ignore="ExportedService">
             <intent-filter>
@@ -938,19 +938,19 @@
         </service>
 
         <receiver
-            android:name="com.metrolist.android.listentogether.ListenTogetherNotificationReceiver"
+            android:name="com.music.ortol.android.listentogether.ListenTogetherNotificationReceiver"
             android:exported="false" />
 
         <receiver
-            android:name="com.metrolist.android.playback.DownloadNotificationReceiver"
+            android:name="com.music.ortol.android.playback.DownloadNotificationReceiver"
             android:exported="false" />
 
         <receiver
-            android:name="com.metrolist.android.update.CrashUpdateInstallReceiver"
+            android:name="com.music.ortol.android.update.CrashUpdateInstallReceiver"
             android:process=":crash"
             android:exported="false" />
         <receiver
-            android:name="com.metrolist.android.update.UpdateInstallReceiver"
+            android:name="com.music.ortol.android.update.UpdateInstallReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
@@ -966,7 +966,7 @@
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <receiver
-            android:name="com.metrolist.android.widget.MusicWidgetReceiver"
+            android:name="com.music.ortol.android.widget.MusicWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_music_player">
             <intent-filter>
@@ -979,7 +979,7 @@
         </receiver>
 
         <receiver
-            android:name="com.metrolist.android.widget.ExpressiveWidgetReceiver"
+            android:name="com.music.ortol.android.widget.ExpressiveWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_expressive_player">
             <intent-filter>
@@ -992,7 +992,7 @@
         </receiver>
 
         <receiver
-            android:name="com.metrolist.android.widget.PlaylistWidgetReceiver"
+            android:name="com.music.ortol.android.widget.PlaylistWidgetReceiver"
             android:exported="true"
             android:label="@string/playlists">
             <intent-filter>
@@ -1005,7 +1005,7 @@
         </receiver>
 
         <receiver
-            android:name="com.metrolist.android.widget.TurntableWidgetReceiver"
+            android:name="com.music.ortol.android.widget.TurntableWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_turntable">
             <intent-filter>
@@ -1018,7 +1018,7 @@
         </receiver>
 
         <receiver
-            android:name="com.metrolist.android.widget.RecognizerWidgetReceiver"
+            android:name="com.music.ortol.android.widget.RecognizerWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_recognizer_name">
             <intent-filter>
@@ -1031,12 +1031,12 @@
         </receiver>
 
         <service
-            android:name="com.metrolist.android.recognition.RecognitionWidgetService"
+            android:name="com.music.ortol.android.recognition.RecognitionWidgetService"
             android:exported="false"
             android:foregroundServiceType="microphone|mediaProjection" />
 
         <activity
-            android:name="com.metrolist.android.recognition.RecognitionLaunchActivity"
+            android:name="com.music.ortol.android.recognition.RecognitionLaunchActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTask"
@@ -1044,7 +1044,7 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <service
-            android:name="com.metrolist.android.quicksettings.MusicRecognizerTileService"
+            android:name="com.music.ortol.android.quicksettings.MusicRecognizerTileService"
             android:exported="true"
             android:icon="@drawable/ic_widget_mic"
             android:label="@string/recognize_music"
@@ -1058,7 +1058,7 @@
         </service>
 
         <receiver
-            android:name="com.metrolist.android.widget.WidgetActionReceiver"
+            android:name="com.music.ortol.android.widget.WidgetActionReceiver"
             android:exported="false" />
 
         <activity
@@ -1075,7 +1075,7 @@
             android:theme="@android:style/Theme.NoDisplay"
             android:process=":crash">
             <intent-filter>
-                <action android:name="com.metrolist.music.action.CRASH_LOGS" />
+                <action android:name="com.music.ortol.action.CRASH_LOGS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

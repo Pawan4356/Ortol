@@ -1,5 +1,5 @@
--- Recorded schema from MetrolistGroup/Metrolist, reduced to SQL.
--- Source: e6fea3b36c68841bad21daa6252e1d69ecd3afbe:app/schemas/com.metrolist.music.db.InternalDatabase/26.json
+-- Recorded schema from Pawan4356/Ortol, reduced to SQL.
+-- Source: e6fea3b36c68841bad21daa6252e1d69ecd3afbe:app/schemas/com.music.ortol.db.InternalDatabase/26.json
 CREATE TABLE IF NOT EXISTS `song` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `duration` INTEGER NOT NULL, `thumbnailUrl` TEXT, `albumId` TEXT, `albumName` TEXT, `explicit` INTEGER NOT NULL DEFAULT 0, `year` INTEGER, `date` INTEGER, `dateModified` INTEGER, `liked` INTEGER NOT NULL, `likedDate` INTEGER, `totalPlayTime` INTEGER NOT NULL, `inLibrary` INTEGER, `dateDownload` INTEGER, `isLocal` INTEGER NOT NULL, `libraryAddToken` TEXT, `libraryRemoveToken` TEXT, `romanizeLyrics` INTEGER NOT NULL DEFAULT true, `isDownloaded` INTEGER NOT NULL DEFAULT 0, `isUploaded` INTEGER NOT NULL DEFAULT false, PRIMARY KEY(`id`));
 CREATE INDEX IF NOT EXISTS `index_song_albumId` ON `song` (`albumId`);
 CREATE TABLE IF NOT EXISTS `artist` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `thumbnailUrl` TEXT, `channelId` TEXT, `lastUpdateTime` INTEGER NOT NULL, `bookmarkedAt` INTEGER, `isLocal` INTEGER NOT NULL, PRIMARY KEY(`id`));

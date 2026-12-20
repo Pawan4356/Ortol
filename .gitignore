@@ -1,3 +1,5 @@
+PLAN.md
+
 # Gradle
 .gradle/
 build/
@@ -95,3 +97,7 @@ HANDOFF.md
 .opencode
 .mcp.json
 /*.flatpak
+
+# Signing keys (never commit)
+*.jks
+keystore.properties

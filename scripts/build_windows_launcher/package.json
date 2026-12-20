@@ -1,5 +1,5 @@
 {
-  "name": "metrolist-windows-launcher",
+  "name": "ortol-windows-launcher",
   "private": true,
   "dependencies": {
     "pe-library": "2.0.3"

@@ -1,0 +1,98 @@
+name: Windows build
+
+# Builds only when you push to the windows-build branch, or push a version tag (v1.2.3) to publish a release.
+on:
+  push:
+    branches: [windows-build]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zip:
+    name: x64 portable ZIP
+    runs-on: windows-2025
+    timeout-minutes: 150
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      # Built from source on the first run (slow), then restored from the Actions cache.
+      - name: Prepare desktop FFmpeg
+        uses: ./.github/actions/desktop-ffmpeg
+        with:
+          platform: windows-x86_64
+
+      - name: Prepare CI Gradle
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: desktop-windows-x64
+
+      - name: Generate installer icons
+        uses: ./.github/actions/generate-icons
+
+      # The packaged app still bundles the WebView2 login helper; it goes away when sign-in is removed.
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: metro-wv2-helper/global.json
+
+      - name: Build Windows login helper
+        shell: pwsh
+        working-directory: metro-wv2-helper
+        run: |
+          $output = "../desktopApp/src/desktopMain/resources/windows"
+          dotnet publish "metro-wv2-helper.csproj" --configuration Release --runtime win-x64 --self-contained true --output $output -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -p:PublishReadyToRun=true
+          if ($LASTEXITCODE -ne 0) { throw "Windows login helper build failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path (Join-Path $output "metro-wv2-helper.exe") -PathType Leaf)) { throw "Windows login helper was not produced" }
+
+      - name: Build Windows portable package
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :desktopApp:assembleWindowsRelease \
+            -Portol.debug=false \
+            -Portol.verifyPackaging=false \
+            -Portol.desktop.arch=x86_64 \
+            --no-daemon \
+            --no-configuration-cache
+
+      - name: Collect ZIP
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          zips=(dist/*.zip)
+          [[ ${#zips[@]} == 1 && -f "${zips[0]}" ]] || { echo "Expected one ZIP in dist" >&2; ls -la dist >&2; exit 1; }
+          output="dist/Ortol-windows.zip"
+          [[ "${zips[0]}" == "$output" ]] || mv "${zips[0]}" "$output"
+          echo "path=$output" >> "$GITHUB_OUTPUT"
+
+      - name: Upload ZIP
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ortol-windows-x64
+          path: ${{ steps.package.outputs.path }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Attach to GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes \
+            || true
+          gh release upload "$TAG" ${{ steps.package.outputs.path }} --clobber --repo "$GITHUB_REPOSITORY"

@@ -1,4 +1,4 @@
-package com.metrolist.desktop.nativeimage;
+package com.music.ortol.desktop.nativeimage;
 
 import java.util.List;
 import java.io.FileOutputStream;

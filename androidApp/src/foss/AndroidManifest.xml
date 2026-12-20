@@ -11,10 +11,10 @@
 
     <application>
         <receiver
-            android:name="com.metrolist.android.update.CrashUpdateInstallReceiver"
+            android:name="com.music.ortol.android.update.CrashUpdateInstallReceiver"
             tools:node="remove" />
         <receiver
-            android:name="com.metrolist.android.update.UpdateInstallReceiver"
+            android:name="com.music.ortol.android.update.UpdateInstallReceiver"
             tools:node="remove" />
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

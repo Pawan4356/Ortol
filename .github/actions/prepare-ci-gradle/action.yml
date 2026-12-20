@@ -100,10 +100,6 @@ runs:
       shell: bash
       run: sed '/^org.gradle.java.home=/d' gradle.properties > gradle.properties.tmp && mv gradle.properties.tmp gradle.properties
 
-    - name: Set Sentry upload behavior
-      shell: bash
-      run: echo "SENTRY_IGNORE_ERRORS=true" >> "$GITHUB_ENV"
-
     - name: Grant execute permission for gradlew
       if: runner.os != 'Windows'
       shell: bash

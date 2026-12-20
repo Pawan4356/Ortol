@@ -20,7 +20,7 @@ ROOT = HERE.parents[1]
 CONFIG = HERE / 'config.json'
 LIBRARIES = ('avutil', 'swresample', 'avcodec', 'avformat', 'swscale', 'avfilter', 'avdevice')
 API = re.compile(r'\b_?((?:av\w*|swr|sws)_\w+)')
-BASH = os.environ.get('METROLIST_FFMPEG_BASH', 'bash')
+BASH = os.environ.get('ORTOL_FFMPEG_BASH', 'bash')
 SYSTEM_AUDIO = ('libasound.so*', 'libpulse*.so*', 'libjack*.so*', 'libpipewire-*.so*', 'libspa-*.so*')
 # The reduced decoder/device set omits the legacy Broadcom/MMAL components.
 REMOVED_COMPONENT_LIBRARIES = {'libvchiq_arm.so', 'libvcos.so', 'libbcm_host.so'}
@@ -425,7 +425,7 @@ needs_exe_wrapper = false
         for license in directory.glob('*'):
             if license.is_file() and (license.name.startswith(('COPYING', 'LICENSE')) or license.name == 'README'):
                 entries[f'META-INF/licenses/{name}/{license.name}'] = license.read_bytes()
-    entries['META-INF/metrolist-ffmpeg.json'] = json.dumps(config, indent=2).encode()
+    entries['META-INF/ortol-ffmpeg.json'] = json.dumps(config, indent=2).encode()
     write_archive(jar, entries, zipfile.ZIP_DEFLATED)
     verify_jni(config, platform, work, jar.resolve())
     digest = hashlib.sha256(jar.read_bytes()).hexdigest()
