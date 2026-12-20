@@ -5,6 +5,8 @@
     <color name="teal_700">#FF018786</color>
     <color name="ic_launcher_background">#FF000000</color>
     <color name="ic_launcher_glyph">#FFFFFFFF</color>
+    <!-- Backdrop of the Ortol icon artwork; keep in sync with scripts/gen_brand_assets.py. -->
+    <color name="ortol_icon_background">#FF0F1326</color>
 
     <color name="widget_text_primary">@color/widget_on_surface</color>
     <color name="widget_text_secondary">@color/widget_on_surface_variant</color>

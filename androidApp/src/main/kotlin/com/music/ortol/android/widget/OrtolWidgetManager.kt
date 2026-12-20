@@ -1002,7 +1002,7 @@ class OrtolWidgetManager(
                 color = backgroundColor
             }
         canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), cornerRadius, cornerRadius, paint)
-        AppCompatResources.getDrawable(context, R.drawable.ic_launcher_foreground)?.mutate()?.let { glyph ->
+        AppCompatResources.getDrawable(context, R.drawable.ic_launcher_glyph)?.mutate()?.let { glyph ->
             glyph.setTint(iconColor)
             val iconSize = (minOf(width, height) * 0.9f).roundToInt()
             val left = (width - iconSize) / 2
