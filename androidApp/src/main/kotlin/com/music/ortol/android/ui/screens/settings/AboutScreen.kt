@@ -15,7 +15,6 @@ import com.music.ortol.android.BuildConfig
 import com.music.ortol.android.LocalMiniPlayerBottomInset
 import com.music.ortol.android.playback.LocalPlayerConnection
 import com.music.ortol.android.playback.resolveIncomingPlaybackSong
-import com.music.ortol.shared.discord.openDiscordUrl
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.app_name
 import com.music.ortol.shared.generated.resources.logo
@@ -49,11 +48,7 @@ fun AndroidAboutScreen(
         bottomInset = miniPlayerInset,
         onNavigateBack = onNavigateBack.takeUnless { LocalSettingsPageHasTopBar.current },
         onOpenCommunityLink = { link ->
-            if (link.kind == AboutCommunityLinkKind.DISCORD) {
-                val _ = runCatching { context.openDiscordUrl(link.url) }
-            } else {
-                val _ = runCatching { uriHandler.openUri(link.url) }
-            }
+            val _ = runCatching { uriHandler.openUri(link.url) }
         },
         onDevtoolsUnlocked = onDevtoolsUnlocked,
         onPlayFavoriteSong =

@@ -11,7 +11,6 @@ import com.music.ortol.shared.deviceconnect.DcLocalPlaybackState
 import com.music.ortol.shared.deviceconnect.DcPlaybackSnapshot
 import com.music.ortol.shared.deviceconnect.DcScrobbleSession
 import com.music.ortol.shared.deviceconnect.DeviceConnectPlaybackPort
-import com.music.ortol.shared.discord.DiscordRpcManager
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.playback_unable_to_play_queued_track
 import com.music.ortol.shared.model.SongItem
@@ -57,7 +56,6 @@ internal class AndroidDeviceConnectPlayback(
     private val isCasting: () -> Boolean,
     private val onSave: () -> Unit,
     private val onQueueCleared: () -> Unit,
-    private val onDiscordUpdate: () -> Unit,
 ) {
     var playbackReleased = false
         private set
@@ -360,7 +358,6 @@ internal class AndroidDeviceConnectPlayback(
                 player.setExternalReportingEnabled(enabled)
                 val song = player.currentSong.value
                 scrobbleManager.setReportingEnabled(enabled, song, player.isPlaying.value, session)
-                if (!enabled) DiscordRpcManager.clear() else onDiscordUpdate()
             }
         }
 

@@ -5,8 +5,6 @@
 
 package com.music.ortol.desktop.utils
 
-import com.music.ortol.desktop.auth.DesktopDiscordLogin
-import com.music.ortol.desktop.auth.parseDiscordLoginCallback
 import com.music.ortol.desktop.state.app.DesktopNavigation
 import com.music.ortol.desktop.state.app.UiState
 import com.music.ortol.desktop.state.content.ArtistState
@@ -61,7 +59,6 @@ object DesktopUrlHandler {
     fun canHandle(rawInput: String?): Boolean {
         if (rawInput.isNullOrBlank()) return false
         val normalized = normalizeUrl(rawInput) ?: return false
-        if (parseDiscordLoginCallback(normalized) != null) return true
         if (isListenTogetherUrl(normalized)) return true
         return parseYouTubePodcastId(normalized) != null || parseYouTubeUrl(normalized) != null
     }
@@ -117,8 +114,6 @@ object DesktopUrlHandler {
 
     private fun executeOpenUrl(url: String) {
         ComposeTrayManager.showWindow()
-        if (parseDiscordLoginCallback(url) != null && DesktopDiscordLogin.flow.handleCallback(url)) return
-
         val roomCode = extractListenTogetherRoomCode(url)
         if (roomCode != null) {
             if (!Settings.shared.listenTogetherEnabled) return

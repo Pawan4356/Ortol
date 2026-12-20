@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.sp
 import com.music.ortol.desktop.state.content.ArtistState
 import com.music.ortol.desktop.state.content.LibraryState
 import com.music.ortol.desktop.state.content.PlaylistAlbumState
-import com.music.ortol.desktop.state.playback.DiscordRpcState
+import com.music.ortol.desktop.state.content.ArtistIconCache
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.desktop.storage.DownloadState
 import com.music.ortol.shared.constants.ListItemHeight
@@ -298,7 +298,7 @@ fun YTListItem(
     val thumbnail =
         if (item is ArtistItem) {
             val cacheKey = item.id
-            val cached = DiscordRpcState.artistIconCache[cacheKey]
+            val cached = ArtistIconCache.entries[cacheKey]
             cached ?: item.thumbnail
         } else {
             item.thumbnail
@@ -313,7 +313,7 @@ fun YTListItem(
 
     if (item is ArtistItem && ArtistState.artistIconSource != ArtistSource.YOUTUBE) {
         LaunchedEffect(item.id, ArtistState.artistIconSource) {
-            if (DiscordRpcState.artistIconCache[item.id] == null) {
+            if (ArtistIconCache.entries[item.id] == null) {
                 ArtistState.fetchArtistIconOnDemand(item.id, item.title, ArtistState.artistIconSource)
             }
         }

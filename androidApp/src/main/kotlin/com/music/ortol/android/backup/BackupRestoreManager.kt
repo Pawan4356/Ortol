@@ -39,7 +39,6 @@ import com.music.ortol.shared.db.DATABASE_VERSION
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.entities.toSongItem
 import com.music.ortol.shared.db.getDatabaseBuilder
-import com.music.ortol.shared.discord.DiscordTokenStore
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.settings.ArtistNameAliases
 import com.music.ortol.shared.settings.PortableSettings
@@ -196,7 +195,6 @@ class BackupRestoreManager(
     private suspend fun backup(writeArchive: (File) -> Unit): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
-                DiscordTokenStore.migrateLegacyCredentials(context)
                 Settings.shared.flush()
                 database.useReaderConnection { }
                 val databasePath = context.getDatabasePath(BACKUP_DATABASE_ENTRY).path
@@ -616,7 +614,6 @@ class BackupRestoreManager(
         fun applyPendingRestore(context: Context) {
             val pending = pendingRestore(context)
             if (!pending.request.exists()) return
-            DiscordTokenStore.migrateLegacyCredentials(context)
             val request = json.decodeFromString<PendingRestoreRequest>(pending.request.readText())
             pending.install(
                 currentDatabase = context.getDatabasePath(BACKUP_DATABASE_ENTRY),

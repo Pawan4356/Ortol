@@ -105,12 +105,6 @@ import com.music.ortol.shared.deviceconnect.DcPlaybackCommand
 import com.music.ortol.shared.deviceconnect.DcRepeatMode
 import com.music.ortol.shared.deviceconnect.DcSyncError
 import com.music.ortol.shared.deviceconnect.DeviceConnectManager
-import com.music.ortol.shared.discord.DiscordActivityBuilder
-import com.music.ortol.shared.discord.DiscordDefaults
-import com.music.ortol.shared.discord.DiscordRpcManager
-import com.music.ortol.shared.discord.PresenceStatus
-import com.music.ortol.shared.discord.discordPlaybackTimestamps
-import com.music.ortol.shared.discord.resolveDiscordButtonLabel
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.playback_unable_to_play_queued_track
 import com.music.ortol.shared.generated.resources.search_no_results
@@ -804,7 +798,6 @@ class MusicService :
                 isCasting = { castManager.state.value.status != CastConnectionStatus.DISCONNECTED },
                 onSave = ::savePlaybackState,
                 onQueueCleared = ::clearPersistedPlaybackState,
-                onDiscordUpdate = ::syncDiscordState,
             )
         sleepTimerController =
             SleepTimerController(
@@ -1479,39 +1472,6 @@ class MusicService :
                 handleDeviceVolumeChanged()
             }
         }
-        serviceScope.launch {
-            combine(
-                player.playbackSpeed,
-                player.duration,
-                player.wantsPlaybackState,
-                player.playbackStateFlow,
-                isPlaybackLoading,
-            ) { _, _, _, _, _ -> Unit }
-                .combine(castManager.state.map { it.isBuffering }.distinctUntilChanged()) { _, _ -> Unit }
-                .collect { syncDiscordState() }
-        }
-        serviceScope.launch {
-            DiscordRpcManager.settingsRevision.collect { syncDiscordState() }
-        }
-        serviceScope.launch {
-            combine(
-                snapshotFlow { Settings.shared.enableDiscordIntegration },
-                player.isPlaying,
-                listeningHistory.reportingEnabled,
-                castManager.state,
-            ) { enabled, playing, reporting, cast -> Triple(enabled, if (cast.isConnected) cast.isPlaying else playing, reporting) }
-                .distinctUntilChanged()
-                .collectLatest { (enabled, playing, reporting) ->
-                    syncDiscordState()
-                    if (!enabled || !playing || !reporting) {
-                        return@collectLatest
-                    }
-                    while (isActive) {
-                        delay(30_000.milliseconds)
-                        syncDiscordState()
-                    }
-                }
-        }
     }
 
     private fun setupNotificationChannel() {
@@ -1676,19 +1636,12 @@ class MusicService :
                     pauseOnMute.cancelResume()
                     queueCoordinator.retryPendingRadioBootstrap()
                 }
-                if (Settings.shared.enableDiscordIntegration) syncDiscordState()
             }
         }
 
         serviceScope.launch {
             player.currentSong.collectLatest { song ->
                 videoMode.onSongChanged(song)
-                if (Settings.shared.enableDiscordIntegration) syncDiscordState()
-            }
-        }
-        serviceScope.launch {
-            SongMetadataState.revision.collectLatest {
-                if (Settings.shared.enableDiscordIntegration) syncDiscordState()
             }
         }
 
@@ -1828,7 +1781,6 @@ class MusicService :
             player.repeatLoopCount.drop(1).collect {
                 flushPodcastProgress()
                 savePlaybackState()
-                if (Settings.shared.enableDiscordIntegration) syncDiscordState()
             }
         }
         queueCoordinator.observeSoundProof {
@@ -3845,9 +3797,6 @@ class MusicService :
         }
         isRunning = false
         running.value = false
-        if (Settings.shared.enableDiscordIntegration) {
-            DiscordRpcManager.clear()
-        }
         syncPlayback.release()
         AndroidDeviceConnect.manager.remote.detach(syncPlayback.port)
         castManager.closeImmediately()
@@ -4419,85 +4368,6 @@ class MusicService :
                 )
             }
         }
-    }
-
-    private fun syncDiscordState() {
-        if (!externalReportingEnabled || !Settings.shared.enableDiscordIntegration) {
-            DiscordRpcManager.clear()
-            return
-        }
-
-        val song =
-            player.currentSong.value?.let(SongMetadataState::apply) ?: run {
-                DiscordRpcManager.clear()
-                return
-            }
-        val cast = castManager.state.value.takeIf { it.isConnected }
-        val isLoading =
-            isPlaybackLoading.value ||
-                (cast?.isBuffering ?: (player.wantsPlaybackState.value && player.playbackStateFlow.value == Player.STATE_BUFFERING))
-        val isPlaying = !isLoading && (cast?.isPlaying ?: player.isPlaying.value)
-
-        val timestamps =
-            discordPlaybackTimestamps(
-                now = System.currentTimeMillis(),
-                positionMs = cast?.positionMs ?: player.currentPosition.value,
-                durationMs = cast?.durationMs ?: player.duration.value,
-                speed = if (cast != null) 1f else player.playbackSpeed(),
-                playing = isPlaying,
-            )
-
-        val artistName = song.artists.displayNames().ifEmpty { getString(R.string.unknown_artist) }
-        val songTitle = song.title
-
-        val settings = Settings.shared
-        val activity =
-            DiscordActivityBuilder.build(
-                song = song,
-                artistName = artistName,
-                albumName = song.album?.name,
-                artistThumbnail =
-                    song.artists
-                        .firstOrNull()
-                        ?.thumbnail
-                        .takeIf { settings.discordRpcShowArtistIcon },
-                songTitle = songTitle,
-                startTimestamp = timestamps.start,
-                endTimestamp = timestamps.end,
-                advancedMode = settings.discordAdvancedMode,
-                activityType = settings.discordActivityType.toIntOrNull() ?: 2,
-                activityName = settings.discordActivityName,
-                stateTemplate = settings.discordStateTemplate,
-                detailsTemplate = settings.discordDetailsTemplate,
-                albumTemplate = settings.discordAlbumTemplate,
-                btn1Enabled = settings.discordButton1Enabled,
-                btn1Label =
-                    resolveDiscordButtonLabel(
-                        settings.discordButton1Text,
-                        DiscordDefaults.BUTTON1_LABEL,
-                        getString(R.string.discord_button1_text_default),
-                    ),
-                btn1Url = settings.discordButton1Url,
-                btn2Enabled = settings.discordButton2Enabled,
-                btn2Label =
-                    resolveDiscordButtonLabel(
-                        settings.discordButton2Text,
-                        DiscordDefaults.BUTTON2_LABEL,
-                        getString(R.string.discord_button2_text_default),
-                    ),
-                btn2Url = settings.discordButton2Url,
-                basicBtn1Label = getString(R.string.discord_button1_text_default),
-                basicBtn2Label = getString(R.string.discord_button2_text_default),
-                unknownAlbum = getString(R.string.discord_unknown_album),
-            )
-
-        DiscordRpcManager.setActivity(
-            activity = activity,
-            songId = song.id,
-            isPlaying = isPlaying,
-            status = PresenceStatus.Online,
-            isLoading = isLoading,
-        )
     }
 }
 

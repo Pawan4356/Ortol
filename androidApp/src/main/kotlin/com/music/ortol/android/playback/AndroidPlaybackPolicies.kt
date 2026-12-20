@@ -62,11 +62,6 @@ import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.deviceconnect.DcPlaybackAction
 import com.music.ortol.shared.deviceconnect.DcPlaybackCommand
 import com.music.ortol.shared.deviceconnect.DcSyncError
-import com.music.ortol.shared.discord.DiscordActivityBuilder
-import com.music.ortol.shared.discord.DiscordDefaults
-import com.music.ortol.shared.discord.DiscordRpcManager
-import com.music.ortol.shared.discord.PresenceStatus
-import com.music.ortol.shared.discord.resolveDiscordButtonLabel
 import com.music.ortol.shared.model.RadioQueueChip
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.canSwitchToMusicVideo

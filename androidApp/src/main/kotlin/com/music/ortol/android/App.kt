@@ -68,9 +68,6 @@ import com.music.ortol.shared.api.lastfm.LastFmGalleryBrowser
 import com.music.ortol.shared.auth.AuthManager
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.checkAndroidDatabaseVersion
-import com.music.ortol.shared.discord.DiscordRpcManager
-import com.music.ortol.shared.discord.DiscordTokenStore
-import com.music.ortol.shared.discord.observeDiscordInitialization
 import com.music.ortol.shared.equalizer.EqualizerProfiles
 import com.music.ortol.shared.listentogether.network.isAllowedListenTogetherServerUrl
 import com.music.ortol.shared.playlist.PendingPlaylistAdds
@@ -327,21 +324,6 @@ class App :
             playerConnection = { get<PlayerConnection>() },
             imageLoader = { get<ImageLoader>() },
         )
-
-        get<CoroutineScope>().launch(Dispatchers.Main.immediate) {
-            ProcessLifecycleOwner
-                .get()
-                .lifecycle.currentStateFlow
-                .map { it.isAtLeast(Lifecycle.State.STARTED) }
-                .distinctUntilChanged()
-                .collect(DiscordRpcManager::setForeground)
-        }
-        get<CoroutineScope>().launch(Dispatchers.Main.immediate) {
-            observeDiscordInitialization {
-                DiscordTokenStore.init(this@App)
-                DiscordRpcManager.init(GlobalYouTube.client)
-            }
-        }
 
         get<CoroutineScope>().launch {
             IconUtils.syncWithPreference(this@App)

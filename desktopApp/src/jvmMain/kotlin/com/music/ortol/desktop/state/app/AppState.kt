@@ -19,7 +19,6 @@ import com.music.ortol.desktop.utils.AppLogger
 import com.music.ortol.desktop.utils.WaylandScale
 import com.music.ortol.shared.api.artwork.AnimatedArtworkService
 import com.music.ortol.shared.api.artwork.DirectCanvasProvider
-import com.music.ortol.shared.discord.DiscordRpcManager
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.copied
 import com.music.ortol.shared.generated.resources.could_not_download_update_manager
@@ -245,8 +244,6 @@ object AppState {
         cancelUpdateDownload()
         SearchState.close()
         scope.coroutineContext[Job]?.cancelAndJoin()
-        DiscordRpcManager
-            .destroy()
         val _ = runCatching { GlobalYouTube.close() }
     }
 }

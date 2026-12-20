@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.music.ortol.desktop.state.app.AppState
 import com.music.ortol.desktop.state.app.DesktopNavigation
-import com.music.ortol.desktop.state.playback.DiscordRpcState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.shared.api.artwork.ArtistArtworkFetchResult
 import com.music.ortol.shared.api.lastfm.LastFM
@@ -349,7 +348,7 @@ object ArtistState {
                                     ArtistSource.CUSTOM -> getCustomArtistBanner(artistId)
                                     else -> null
                                 }
-                            iconUrl?.let { DiscordRpcState.artistIconCache[artistId] = it }
+                            iconUrl?.let { ArtistIconCache.entries[artistId] = it }
                         }
                         if (artistId != null) {
                             val bannerUrl =
@@ -477,7 +476,7 @@ object ArtistState {
                     }
                 if (photoUrl != null) {
                     withContext(Dispatchers.Main) {
-                        DiscordRpcState.artistIconCache[artistId] = photoUrl
+                        ArtistIconCache.entries[artistId] = photoUrl
                     }
                 }
             } catch (e: Exception) {
