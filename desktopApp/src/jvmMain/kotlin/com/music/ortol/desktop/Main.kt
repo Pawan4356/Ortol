@@ -178,6 +178,7 @@ import com.music.ortol.desktop.youtube.DesktopPageBoundTokenHost
 import com.music.ortol.desktop.youtube.DesktopPageBoundTokenRuntime
 import com.music.ortol.shared.BuildConfig
 import com.music.ortol.shared.api.lastfm.LastFM
+import com.music.ortol.shared.api.musicvideo.MusicVideoResolver
 import com.music.ortol.shared.db.DatabaseDowngradeException
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.generated.resources.Res
@@ -198,11 +199,11 @@ import com.music.ortol.shared.generated.resources.playback_error
 import com.music.ortol.shared.generated.resources.technical_information
 import com.music.ortol.shared.generated.resources.window_title_now_playing
 import com.music.ortol.shared.network.WindowsTrustStore
+import com.music.ortol.shared.playback.PlaybackClientStats
 import com.music.ortol.shared.playlist.PendingPlaylistAdds
 import com.music.ortol.shared.settings.AppLayout
 import com.music.ortol.shared.settings.LibraryFilterType
 import com.music.ortol.shared.settings.PlayerBackgroundStyle
-import com.music.ortol.shared.playback.PlaybackClientStats
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.settings.awaitDesktopCredentialChanges
 import com.music.ortol.shared.settings.defaultOpenTabRoot
@@ -227,6 +228,7 @@ import com.music.ortol.shared.ui.components.LoadingScreen
 import com.music.ortol.shared.ui.components.LocalDownloadedSongIds
 import com.music.ortol.shared.ui.components.LocalSongDownloader
 import com.music.ortol.shared.ui.components.LocalVisualWorkActive
+import com.music.ortol.shared.ui.components.PastedLinkHost
 import com.music.ortol.shared.ui.components.PlaylistSaveFeedback
 import com.music.ortol.shared.ui.components.PlaylistSnackbarHost
 import com.music.ortol.shared.ui.components.PopupVisibility
@@ -450,6 +452,10 @@ private fun DesktopWindowScope.AppContent(
                     }
                 }
             }
+            PastedLinkHost(
+                musicVideoResolver = remember { GlobalContext.get().get<MusicVideoResolver>() },
+                onPlay = { song -> PlayerState.playTrack(song) },
+            )
             PopupVisibility(visible = PlayerState.showPlayerError) {
                 AlertDialog(
                     onDismissRequest = { PlayerState.showPlayerError = false },

@@ -53,6 +53,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.music.ortol.desktop.state.app.AppState
 import com.music.ortol.desktop.state.app.UiState
 import com.music.ortol.desktop.state.content.ArtistState
@@ -70,6 +71,8 @@ import com.music.ortol.desktop.ui.components.PlaylistContextMenu
 import com.music.ortol.desktop.ui.components.PodcastContextMenu
 import com.music.ortol.desktop.ui.components.SongContextMenu
 import com.music.ortol.shared.db.isHistoryPlaylistId
+import com.music.ortol.shared.download.PastedLinkRequests
+import com.music.ortol.shared.download.findYouTubeLink
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.action_cannot_be_undone
 import com.music.ortol.shared.generated.resources.artist
@@ -90,6 +93,8 @@ import com.music.ortol.shared.generated.resources.library_sort_updated
 import com.music.ortol.shared.generated.resources.list_view
 import com.music.ortol.shared.generated.resources.loading
 import com.music.ortol.shared.generated.resources.new_playlist
+import com.music.ortol.shared.generated.resources.paste_link
+import com.music.ortol.shared.generated.resources.paste_link_none
 import com.music.ortol.shared.generated.resources.playlist_create_action
 import com.music.ortol.shared.generated.resources.playlist_name
 import com.music.ortol.shared.generated.resources.playlist_rename_action
@@ -140,6 +145,8 @@ import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import java.awt.Toolkit
+import java.awt.datatransfer.DataFlavor
 
 @Composable
 fun LibraryScreen(
@@ -413,6 +420,7 @@ fun LibraryScreen(
                     hoverColor = colorScheme.onSurfaceVariant,
                 ),
         )
+        val pasteLinkNoneText = stringResource(Res.string.paste_link_none)
         ScrollingAddButton(
             label = stringResource(Res.string.new_playlist),
             onClick = { showNewPlaylistMenu = true },
@@ -426,8 +434,17 @@ fun LibraryScreen(
                 DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                     DropdownMenuItem(
                         modifier = Modifier.navigationPopupSource(),
+                        text = { Text(stringResource(Res.string.paste_link)) },
+                        shape = groupedMenuItemShapes(0, 2).shape,
+                        onClick = {
+                            showNewPlaylistMenu = false
+                            openPastedLink(readDesktopClipboardText(), pasteLinkNoneText)
+                        },
+                    )
+                    DropdownMenuItem(
+                        modifier = Modifier.navigationPopupSource(),
                         text = { Text(stringResource(Res.string.create_playlist)) },
-                        shape = groupedMenuItemShapes(0, 1).shape,
+                        shape = groupedMenuItemShapes(1, 2).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             showCreateDialog = true
@@ -629,4 +646,23 @@ internal fun PlaylistNameDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) } },
     )
+}
+
+private fun readDesktopClipboardText(): String? =
+    runCatching {
+        Toolkit.getDefaultToolkit().systemClipboard.getData(DataFlavor.stringFlavor) as? String
+    }.getOrNull()?.takeIf(String::isNotBlank)
+
+// Ortol paste → download: song links open "Download from link"; collections open their pages.
+private fun openPastedLink(
+    text: String?,
+    noLinkMessage: String,
+) {
+    when (val link = text?.let(::findYouTubeLink)) {
+        is YouTubeUrlParser.ParsedUrl.Video -> PastedLinkRequests.openVideo(link.id)
+        is YouTubeUrlParser.ParsedUrl.Album -> PlaylistAlbumState.fetchAlbumData(link.id)
+        is YouTubeUrlParser.ParsedUrl.Playlist -> PlaylistAlbumState.fetchPlaylistData(link.id)
+        is YouTubeUrlParser.ParsedUrl.Artist -> ArtistState.fetchArtistData(link.id)
+        null -> AppState.scope.launch { AppState.snackbarHostState.showSnackbar(noLinkMessage) }
+    }
 }

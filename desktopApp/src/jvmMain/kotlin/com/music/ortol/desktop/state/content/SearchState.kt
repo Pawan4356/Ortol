@@ -8,11 +8,11 @@ package com.music.ortol.desktop.state.content
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.music.ortol.desktop.state.app.AppState
 import com.music.ortol.desktop.state.app.DesktopNavigation
 import com.music.ortol.desktop.state.app.UiState
-import com.music.ortol.desktop.state.playback.PlayerState
-import com.metrolist.innertubex.utils.YouTubeUrlParser
+import com.music.ortol.shared.download.PastedLinkRequests
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.search_history_removal_failed
 import com.music.ortol.shared.model.SearchFilter
@@ -70,7 +70,7 @@ object SearchState {
 
                 is DesktopSearchLink.Media -> {
                     when (val destination = link.destination) {
-                        is YouTubeUrlParser.ParsedUrl.Video -> PlayerState.playFromId(destination.id)
+                        is YouTubeUrlParser.ParsedUrl.Video -> PastedLinkRequests.openVideo(destination.id)
                         is YouTubeUrlParser.ParsedUrl.Playlist -> PlaylistAlbumState.fetchPlaylistData(destination.id)
                         is YouTubeUrlParser.ParsedUrl.Album -> PlaylistAlbumState.fetchAlbumData(destination.id)
                         is YouTubeUrlParser.ParsedUrl.Artist -> ArtistState.fetchArtistData(destination.id)
