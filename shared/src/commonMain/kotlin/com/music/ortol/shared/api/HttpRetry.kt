@@ -6,13 +6,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlin.time.Clock
 
-internal fun scrobbleStatusDisposition(statusCode: Int): ScrobbleFailureDisposition =
-    when {
-        statusCode == 401 || statusCode == 403 -> ScrobbleFailureDisposition.AUTHENTICATION
-        statusCode in setOf(408, 425, 429) || statusCode >= 500 -> ScrobbleFailureDisposition.RETRY
-        else -> ScrobbleFailureDisposition.PERMANENT
-    }
-
 internal fun parseRetryAfter(value: String?): Long? {
     val text = value?.trim().orEmpty()
     text.toLongOrNull()?.let { return it.coerceAtLeast(0L) * 1000L }

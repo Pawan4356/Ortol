@@ -1,6 +1,5 @@
 package com.music.ortol.desktop.history
 
-import com.music.ortol.shared.api.lastfm.LastFmListen
 import com.music.ortol.shared.db.HistoryCursor
 import com.music.ortol.shared.db.HistoryStatGroup
 import com.music.ortol.shared.db.MusicDatabase
@@ -268,10 +267,9 @@ object HistoryRepository {
     suspend fun getStatisticsSnapshot(
         sinceMs: Long,
         untilMs: Long,
-        lastFm: List<LastFmListen> = emptyList(),
     ) = run {
         initialize()
-        database.historyStatisticsSnapshot(sinceMs, untilMs, lastFm = lastFm)
+        database.historyStatisticsSnapshot(sinceMs, untilMs)
     }
 
     suspend fun getMostPlayed(

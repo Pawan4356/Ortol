@@ -2673,9 +2673,6 @@
     <string name="account_nightly_update_available">새 Nightly 사용 가능</string>
     <string name="webview_runtime_unavailable">내장 브라우저를 시작하지 못했습니다. Microsoft Edge WebView2 Runtime을 설치하거나 복구한 후 Ortol를 다시 시작하세요.</string>
     <string name="go_forward">앞으로</string>
-    <string name="lastfm_session_expired_title">Last.fm 로그인 만료됨</string>
-    <string name="lastfm_session_expired">Last.fm에 다시 로그인</string>
-    <string name="lastfm_session_expired_description">Last.fm 로그인이 더 이상 유효하지 않습니다. 재생 기록은 저장되었다가 로그인하면 전송됩니다.</string>
     <string name="desktop_show_taskbar_progress">작업 표시줄에 재생 진행 상황 표시</string>
     <string name="desktop_show_taskbar_progress_desc">작업 표시줄 아이콘에 현재 곡의 진행 상황을 표시합니다</string>
     <string name="tray_hide_miniplayer">미니 플레이어 숨기기</string>

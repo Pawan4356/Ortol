@@ -84,8 +84,6 @@ import com.music.ortol.shared.playback.findPlaybackHttpStatusCode
 import com.music.ortol.shared.playback.isAutoMixQueueSource
 import com.music.ortol.shared.playback.isRecommendationGeneratedQueueSource
 import com.music.ortol.shared.playback.isRecommendedQueueSource
-import com.music.ortol.shared.scrobble.ScrobbleManager
-import com.music.ortol.shared.scrobble.ScrobbleSessions
 import com.music.ortol.shared.settings.AutomotiveSongPlaybackMode
 import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.settings.MusicVideoQuality

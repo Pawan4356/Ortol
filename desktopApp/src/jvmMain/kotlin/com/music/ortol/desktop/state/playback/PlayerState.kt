@@ -42,7 +42,6 @@ import com.music.ortol.shared.deviceconnect.DcPlaybackAction
 import com.music.ortol.shared.deviceconnect.DcPlaybackCommand
 import com.music.ortol.shared.deviceconnect.DcPlaybackSnapshot
 import com.music.ortol.shared.deviceconnect.DcRepeatMode
-import com.music.ortol.shared.deviceconnect.DcScrobbleSession
 import com.music.ortol.shared.deviceconnect.DeviceConnectPlaybackPort
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.error_audio_output_unavailable
@@ -101,7 +100,6 @@ import com.music.ortol.shared.playback.shouldSkipAfterPlaybackFailure
 import com.music.ortol.shared.playback.songsShareAlbum
 import com.music.ortol.shared.playback.sponsorblock.observeSponsorBlockSkipping
 import com.music.ortol.shared.playlist.PlaylistSave
-import com.music.ortol.shared.scrobble.ScrobbleManager
 import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.settings.ResumeOnOpenMode
 import com.music.ortol.shared.settings.Settings
@@ -615,7 +613,6 @@ object PlayerState {
                         explicitRadioQueue = syncSession.explicitRadioQueue,
                         recommendationsLocked = syncSession.recommendationsLocked,
                         canExtendQueue = currentTrack?.let(::canLoadRecommendations) == true,
-                        scrobbleSession = scrobbleManager.session(),
                     )
                 }
 
@@ -684,9 +681,6 @@ object PlayerState {
                         persistPlaybackState()
                     }
                 }
-                if (playback != null) {
-                    scrobbleManager.setReportingEnabled(false, player.currentSong.value, playback.playing, playback.scrobbleSession)
-                }
             }
 
             override suspend fun setPlaying(playing: Boolean) =
@@ -746,24 +740,18 @@ object PlayerState {
                     syncSession.acknowledge(snapshot)
                 }
 
-            override fun setExternalReportingEnabled(
-                enabled: Boolean,
-                session: DcScrobbleSession?,
-            ) {
+            override fun setExternalReportingEnabled(enabled: Boolean) {
                 val reportingChanged = externalReportingEnabled != enabled
                 externalReportingEnabled = enabled
                 if (reportingChanged) Logger.i(REPORTING_TAG, "platform reporting enabled=$enabled")
                 player.setExternalReportingEnabled(enabled)
                 val song = player.currentSong.value
-                scrobbleManager.setReportingEnabled(enabled, song, player.isPlaying.value, session)
                 if (enabled && reportingChanged) resetPlaybackTimeTracking(song)
             }
         }
 
     suspend fun release() {
         withContext(Dispatchers.Main) {
-            // A fading-out song's scrobble is queued before the scope that would finish it is cancelled.
-            scrobbleManager.finishFadingOutSession()
             runCatching { finalizeHistory(close = true) }.exceptionOrNull()?.let {
                 Logger.e("PlayerState", "Failed to record final listening session", it)
             }
@@ -880,14 +868,7 @@ object PlayerState {
             queue,
             video,
             fetch = { fetchPlaybackResource(it) },
-            onSongChanged = { song, resource, previousSongId ->
-                if (previousSongId == song.id && externalReportingEnabled) {
-                    // A repeated song fading into itself still keeps its outgoing occurrence's session.
-                    player.fadingOutSongId.value?.takeIf { it == song.id }?.let {
-                        player.fadingOutPlayedSampler(it)?.let { playedMs -> scrobbleManager.detachFadingOutSession(it, playedMs) }
-                    }
-                    scrobbleManager.onPlayerStateChanged(player.isPlaying.value, song, newPlayback = true)
-                }
+            onSongChanged = { song, resource, _ ->
                 updateCurrentTrack(song, startArtworkFetch = true)
                 if (!resource.hasVideo) attachBackgroundVideoResource(song, playbackTransitionGeneration)
             },
@@ -1400,8 +1381,6 @@ object PlayerState {
         set(value) {
             library.showAddToPlaylistSong = value
         }
-
-    internal val scrobbleManager = ScrobbleManager(scope)
 
     private fun refreshCurrentTrackOccurrenceId(track: SongItem?) {
         currentTrackOccurrenceId =
@@ -2101,7 +2080,6 @@ object PlayerState {
                 if (it != null) return@collect
                 // Both finished sessions are taken at once and the write runs apart, so this collector
                 // never suspends and cannot miss a later completion.
-                scrobbleManager.finishFadingOutSession()
                 history.takeTail()?.let { tail ->
                     scope.launch(start = CoroutineStart.ATOMIC) {
                         try {
@@ -2240,12 +2218,6 @@ object PlayerState {
             combine(player.isPlaying, player.currentSong) { playing, song ->
                 playing to song
             }.collectLatest { (playing, song) ->
-                if (externalReportingEnabled) {
-                    player.fadingOutSongId.value?.takeIf { it != song?.id }?.let {
-                        player.fadingOutPlayedSampler(it)?.let { playedMs -> scrobbleManager.detachFadingOutSession(it, playedMs) }
-                    }
-                    scrobbleManager.onPlayerStateChanged(playing, song)
-                }
                 if (playing && song != null) {
                     player.currentPlaybackResource.value
                         ?.takeIf { it.videoId == song.id }
@@ -2826,12 +2798,6 @@ object PlayerState {
         applyPlaybackSpeed(state.speed)
         state.pitch?.let(player::setPlaybackPitch)
         setPlayingFromSync(state.playing)
-        scrobbleManager.setReportingEnabled(
-            externalReportingEnabled,
-            track,
-            player.isPlaying.value,
-            state.scrobbleSession,
-        )
         if (!deviceConnect.isFollowing) {
             if (deviceRadioBootstrapPending) {
                 startPendingExplicitRadioBootstrap(track, snapshot.sessionId)
@@ -3861,9 +3827,6 @@ object PlayerState {
             ) {
                 pendingResumePosition = null
             }
-            if (previousSongId == song.id && externalReportingEnabled) {
-                scrobbleManager.onPlayerStateChanged(startPlaying, song, newPlayback = true)
-            }
             onTrackPlaybackStarted(song, localResource, generation)
         } finally {
             if (!handedOff) resource.discardCastTemporaryFile()
@@ -3965,7 +3928,6 @@ object PlayerState {
                         }
                         onTrackPlaybackStarted(replaySong, resource, generation)
                         finalizeHistory(nextSong = replaySong)
-                        scrobbleManager.onPlaybackInstanceStart(replaySong)
                         return@launch
                     }
                     if (resource == null) return@launch

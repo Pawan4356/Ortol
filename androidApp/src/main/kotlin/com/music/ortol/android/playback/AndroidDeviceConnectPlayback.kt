@@ -9,7 +9,6 @@ import com.music.ortol.android.deviceconnect.toDeviceConnectRepeatMode
 import com.music.ortol.android.deviceconnect.toPlayerRepeatMode
 import com.music.ortol.shared.deviceconnect.DcLocalPlaybackState
 import com.music.ortol.shared.deviceconnect.DcPlaybackSnapshot
-import com.music.ortol.shared.deviceconnect.DcScrobbleSession
 import com.music.ortol.shared.deviceconnect.DeviceConnectPlaybackPort
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.playback_unable_to_play_queued_track
@@ -17,7 +16,6 @@ import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.isVideoSong
 import com.music.ortol.shared.playback.MusicQueueSnapshot
 import com.music.ortol.shared.playback.PlaybackSeekSource
-import com.music.ortol.shared.scrobble.ScrobbleManager
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.utils.Logger
 import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
@@ -48,7 +46,6 @@ internal class AndroidDeviceConnectPlayback(
     private val queue: AndroidQueueCoordinator,
     private val video: AndroidVideoModeController,
     private val transitions: AndroidQueueTransitions,
-    private val scrobbleManager: ScrobbleManager,
     private val history: AndroidListeningHistory,
     private val repeatMode: MutableStateFlow<Int>,
     private val shuffleModeEnabled: MutableStateFlow<Boolean>,
@@ -112,7 +109,6 @@ internal class AndroidDeviceConnectPlayback(
                             !queue.isFiniteQueue && !queue.recommendationsLocked && Settings.shared.autoLoadMore &&
                                 repeatMode.value == Player.REPEAT_MODE_OFF && PlaybackNetworkStateStore.current.connected &&
                                 player.currentSong.value != null,
-                        scrobbleSession = scrobbleManager.session(),
                     )
                 }
 
@@ -217,12 +213,6 @@ internal class AndroidDeviceConnectPlayback(
                 appliedSyncSessionId = snapshot.sessionId
                 appliedSyncTrackRevision = snapshot.trackRevision
                 syncTargetLoaded = true
-                scrobbleManager.setReportingEnabled(
-                    history.enabled,
-                    song,
-                    player.isPlaying.value,
-                    desired.scrobbleSession,
-                )
                 if (!queue.isFiniteQueue && queue.recommendationBootstrapJob == null && song != null &&
                     (!desired.explicitRadioQueue || explicitRadioBootstrapPending)
                 ) {
@@ -313,12 +303,7 @@ internal class AndroidDeviceConnectPlayback(
                 player.setControllerPlayback(playback)
                 if (clearsQueue) onQueueCleared()
                 if (playback == null && wasController) queue.rearmAutoLoadMore()
-                if (playback !=
-                    null
-                ) {
-                    if (!provisional) onSave()
-                    scrobbleManager.setReportingEnabled(false, player.currentSong.value, playback.playing, playback.scrobbleSession)
-                }
+                if (playback != null && !provisional) onSave()
             }
 
             override suspend fun setPlaying(playing: Boolean) =
@@ -348,16 +333,11 @@ internal class AndroidDeviceConnectPlayback(
                     if (!playbackReleased) player.setPlaybackSpeed(speed)
                 }
 
-            override fun setExternalReportingEnabled(
-                enabled: Boolean,
-                session: DcScrobbleSession?,
-            ) {
+            override fun setExternalReportingEnabled(enabled: Boolean) {
                 val reportingChanged = history.enabled != enabled
                 history.setEnabled(enabled)
                 if (reportingChanged) Logger.i(REPORTING_TAG, "platform reporting enabled=$enabled")
                 player.setExternalReportingEnabled(enabled)
-                val song = player.currentSong.value
-                scrobbleManager.setReportingEnabled(enabled, song, player.isPlaying.value, session)
             }
         }
 

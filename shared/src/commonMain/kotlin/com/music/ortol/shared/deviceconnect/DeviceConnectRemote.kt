@@ -141,7 +141,7 @@ class DeviceConnectRemote(
             if (port === playback) return@enqueue
             cancelApply()
             port = playback
-            playback.setExternalReportingEnabled(enabled = !isFollowing, session = canonical?.playback?.scrobbleSession)
+            playback.setExternalReportingEnabled(enabled = !isFollowing)
             _state.value = _state.value.copy(playbackAvailable = true)
             canonical?.let { applyCanonical(it) }
         }
@@ -533,7 +533,7 @@ class DeviceConnectRemote(
         _state.value =
             DcSyncState(sessionId = sessionId, targetId = deviceId, playbackAvailable = port != null)
         startingDefaultPlayback = false
-        port?.setExternalReportingEnabled(enabled = false, session = null)
+        port?.setExternalReportingEnabled(enabled = false)
         port?.setAudioOutputEnabled(false)
         port?.setControllerPlayback(
             (snapshot?.playback ?: DcLocalPlaybackState()).copy(positionMs = snapshot?.playback?.positionMs ?: 0L),
@@ -659,7 +659,6 @@ class DeviceConnectRemote(
                 ready = message.ready,
                 canExtendQueue = message.canExtendQueue,
                 playbackError = message.playbackError,
-                scrobbleSession = if (clockCapable) message.scrobbleSession else current.playback.scrobbleSession,
                 queue = current.playback.queue.copy(currentIndex = message.index),
             )
         if (!validDcPlaybackScalars(playback)) {
@@ -787,7 +786,7 @@ class DeviceConnectRemote(
         pullAfterConfirmation = false
         confirmedPullSessionId = null
         playback?.setControllerPlayback(null)
-        playback?.setExternalReportingEnabled(enabled = true, session = snapshot.playback.scrobbleSession)
+        playback?.setExternalReportingEnabled(enabled = true)
         playback?.setAudioOutputEnabled(true)
         if (playback != null) {
             if (snapshot.playback.explicitRadioQueue && snapshot.playback.queue.displayedItems.size == 1) playback.onExplicitRadioRequest()
@@ -985,13 +984,9 @@ class DeviceConnectRemote(
                     playback =
                         current.playback.copy(
                             queue = local.queue,
-                            scrobbleSession = local.scrobbleSession,
                             durationMs = local.durationMs.takeIf { it > 0 } ?: current.playback.durationMs,
                         ),
                 )
-            if (local.scrobbleSession != current.playback.scrobbleSession) {
-                controllers.filter { it !in clockPeers && it in peers }.forEach { sendSnapshot(it) }
-            }
             // Follow the audible clock after load or seek completes so controllers do not run ahead.
             val latest = canonical ?: return
             if (applyJob?.isActive != true && local.ready && local.playing && latest.playback.playing &&
@@ -1321,7 +1316,7 @@ class DeviceConnectRemote(
     private fun publishState() {
         val snapshot = canonical ?: return
         val following = isFollowing
-        port?.setExternalReportingEnabled(enabled = !following, session = snapshot.playback.scrobbleSession)
+        port?.setExternalReportingEnabled(enabled = !following)
         val previous = _state.value
         _state.value =
             previous.copy(
@@ -1380,7 +1375,6 @@ class DeviceConnectRemote(
                 ready = current.playback.ready,
                 canExtendQueue = current.playback.canExtendQueue,
                 playbackError = current.playback.playbackError,
-                scrobbleSession = current.playback.scrobbleSession,
                 queueStateId = current.queueStateId,
             )
         if (!legacyOnly) lastClockBroadcastMs = monotonicClockMs()
@@ -1461,7 +1455,7 @@ class DeviceConnectRemote(
         try {
             port?.setControllerPlayback(null)
             if (pause) port?.setPlaying(false)
-            port?.setExternalReportingEnabled(enabled = true, session = null)
+            port?.setExternalReportingEnabled(enabled = true)
             port?.setAudioOutputEnabled(true)
         } finally {
             canonical = null

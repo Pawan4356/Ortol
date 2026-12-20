@@ -1604,9 +1604,6 @@
         <item quantity="one">从此设备中移除 %1$d 首歌曲？</item>
         <item quantity="other">从此设备中移除 %1$d 首歌曲？</item>
     </plurals>
-    <string name="lastfm_session_expired_title">Last.fm 登录已过期</string>
-    <string name="lastfm_session_expired">请再次登录 Last.fm</string>
-    <string name="lastfm_session_expired_description">您的 Last.fm 登录不再有效。登录后，播放记录将被保存并发送。</string>
     <string name="cached_songs_empty">没有缓存的歌曲</string>
     <string name="playlist_rename_action">重命名</string>
     <string name="tray_unknown_title">未知标题</string>

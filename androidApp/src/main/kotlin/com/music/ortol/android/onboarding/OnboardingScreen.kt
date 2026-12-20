@@ -26,7 +26,6 @@ import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.back
 import com.music.ortol.shared.generated.resources.brand_discord
 import com.music.ortol.shared.generated.resources.brand_google
-import com.music.ortol.shared.generated.resources.brand_lastfm
 import com.music.ortol.shared.generated.resources.continue_action
 import com.music.ortol.shared.generated.resources.finish
 import com.music.ortol.shared.generated.resources.no
@@ -383,7 +382,6 @@ private fun OnboardingPage.description(): String =
 @Composable
 private fun savedAccounts(): List<OnboardingAccount> {
     val google = stringResource(Res.string.brand_google)
-    val lastFm = stringResource(Res.string.brand_lastfm)
     val discord = stringResource(Res.string.brand_discord)
     return buildList {
         if (
@@ -398,17 +396,6 @@ private fun savedAccounts(): List<OnboardingAccount> {
                     imageUrl = Settings.shared.accountThumbnail.ifBlank { null },
                     fallbackIcon = OrtolIcons.Outlined.AccountCircle,
                     fetchGoogleImage = true,
-                ),
-            )
-        }
-        if (Settings.shared.lastFmUsername.isNotBlank() || Settings.shared.lastFmSession.isNotBlank()) {
-            add(
-                OnboardingAccount(
-                    service = lastFm,
-                    displayName = Settings.shared.lastFmUsername.ifBlank { lastFm },
-                    imageUrl = null,
-                    fallbackIcon = OrtolIconsBrand.LastFm,
-                    fetchLastFmImage = true,
                 ),
             )
         }

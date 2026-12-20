@@ -143,7 +143,6 @@ import com.music.ortol.shared.constants.LikedSongsCustomOrdersJsonKey
 import com.music.ortol.shared.constants.LikedSongsOrderAccountKey
 import com.music.ortol.shared.constants.LikedSongsOrderCustomizedKey
 import com.music.ortol.shared.constants.LikedSongsRecencyJsonKey
-import com.music.ortol.shared.constants.ListenBrainzApiUrlKey
 import com.music.ortol.shared.constants.ListenTogetherServerMetadataKey
 import com.music.ortol.shared.constants.LoudnessLevelKey
 import com.music.ortol.shared.constants.LyricsActiveByRealTimingKey
@@ -221,22 +220,12 @@ import com.music.ortol.shared.constants.SleepTimerDefaultMinutesKey
 import com.music.ortol.shared.constants.SliderTrackThicknessDpKey
 import com.music.ortol.shared.constants.SlimNavBarKey
 import com.music.ortol.shared.constants.SongShareLinkKey
-import com.music.ortol.shared.constants.SonosphereEnabledKey
-import com.music.ortol.shared.constants.SonosphereTokenKey
-import com.music.ortol.shared.constants.SonosphereUseNowPlayingKey
-import com.music.ortol.shared.constants.SonosphereUsernameKey
 import com.music.ortol.shared.constants.SpeedDialArtworkRefreshTimesKey
 import com.music.ortol.shared.constants.SpeedDialSurprisePinnedKey
 import com.music.ortol.shared.constants.SponsorBlockEnabledKey
 import com.music.ortol.shared.constants.SwipeToRemoveFromQueueKey
 import com.music.ortol.shared.constants.SwipeToRemoveSongKey
 import com.music.ortol.shared.constants.SwipeToSongKey
-import com.music.ortol.shared.constants.TealAppPasswordKey
-import com.music.ortol.shared.constants.TealDidKey
-import com.music.ortol.shared.constants.TealEnabledKey
-import com.music.ortol.shared.constants.TealHandleKey
-import com.music.ortol.shared.constants.TealPdsUrlKey
-import com.music.ortol.shared.constants.TealUseNowPlayingKey
 import com.music.ortol.shared.constants.TempoPitchPresetsJsonKey
 import com.music.ortol.shared.constants.TokenLoginWarningDismissedKey
 import com.music.ortol.shared.constants.UpdateInstallMethodKey
@@ -313,15 +302,6 @@ class Settings(
             "deviceConnectRequireApproval",
             "deviceConnectLastUsedDeviceId",
         )
-    }
-
-    fun migrateLegacyV13AccountSettings() {
-        if (lastFmUsername.isBlank()) {
-            lastFmUsername = settings.getString("lastfmUsername", "")
-        }
-        if (lastFmSession.isBlank()) {
-            lastFmSession = settings.getString("lastfmSession", "")
-        }
     }
 
     private val sleepTimerDefaultMinutes by preference(SleepTimerDefaultMinutesKey, 15)
@@ -761,42 +741,13 @@ class Settings(
     var discordDeviceVendorId by preference("")
     var discordClientUuid by preference("")
 
-    var lastFmUsername by preference("")
-    var lastFmSession by preference("")
-    var lastFmSessionExpired by preference(false)
-    var lastFmEnabled by preference(true)
-    var lastFmUseNowPlaying by preference(true)
-    var lastFmShowFriends by preference(true)
-    var lastFmActivityEnabled by preference(true)
-    var lastFmFriendsCacheUser by preference("")
-    var lastFmFriendsCacheJson by preference("")
-    var lastFmDelayPercent by preference(0.5f)
-    var lastFmMinDuration by preference(30)
-    var lastFmMaxDelay by preference(180)
     var artistBannerSource by preference("YOUTUBE")
     var artistIconSource by preference("YOUTUBE")
     var artistCustomBannersJson by preference("{}")
     var lastFmArtistCacheJson by preference(LastFmArtistCacheJsonKey, "{}")
     var lastFmPhotoCacheJson by preference(LastFmPhotoCacheJsonKey, "{}")
 
-    var listenBrainzToken by preference("")
-    var listenBrainzUsername by preference("")
-    var listenBrainzEnabled by preference(false)
-    var listenBrainzUseNowPlaying by preference(true)
-    var listenBrainzApiUrl by preference(ListenBrainzApiUrlKey, "")
-    var sonosphereToken by preference(SonosphereTokenKey, "")
-    var sonosphereUsername by preference(SonosphereUsernameKey, "")
-    var sonosphereEnabled by preference(SonosphereEnabledKey, false)
-    var sonosphereUseNowPlaying by preference(SonosphereUseNowPlayingKey, true)
-    var tealAppPassword by preference(TealAppPasswordKey, "")
-    var tealHandle by preference(TealHandleKey, "")
-    var tealDid by preference(TealDidKey, "")
-    var tealPdsUrl by preference(TealPdsUrlKey, "")
-    var tealEnabled by preference(TealEnabledKey, false)
-    var tealUseNowPlaying by preference(TealUseNowPlayingKey, true)
     var songShareLink by preference(SongShareLinkKey, SongShareLink.YOUTUBE_MUSIC.name)
-    var pendingScrobblesJson by preference("[]")
-    var corruptPendingScrobblesJson by preference("")
     var systemInDarkTheme by preference(false)
     // Listen Together is cut from Ortol; it stays off until its leftover code is deleted in Phase 2.
     var listenTogetherEnabled: Boolean
@@ -1523,7 +1474,6 @@ class Settings(
         private val nonPortableKeys =
             secureSettingsKeys +
                 setOf(
-                    "lastFmSessionExpired",
                     SkipSoundProofArtistsKey,
                     "aiSlopBlocklistCache",
                     "aiSlopBlocklistUpdatedAt",

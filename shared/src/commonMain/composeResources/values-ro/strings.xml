@@ -2760,9 +2760,6 @@
     <string name="switch_to_video">Schimbă la video</string>
     <string name="desktop_tray_toggle_on_click_desc_mac">Atunci când vei face clic-dreapta pe pictograma din bară, fereastra aplicației Ortol va fi deschisă sau închisă</string>
     <string name="window_title_now_playing">%1$s • %2$s</string>
-    <string name="lastfm_session_expired_title">Autentificarea la Last.fm a expirat</string>
-    <string name="lastfm_session_expired">Autentifică-te la Last.fm din nou</string>
-    <string name="lastfm_session_expired_description">Autentificarea ta la Last.fm nu mai este validă. Redările sunt salvate și trimise după ce te autentifici din nou.</string>
     <string name="tray_hide_miniplayer">Ascunde miniplayerul</string>
     <string name="lyrics_share_story_style">Personalizează imaginea</string>
     <string name="application_failure_log_raw_description">Evenimentele de redare și erorile aplicației sunt înregistrate aici. Evenimentele interfeței de utilizator sunt excluse.</string>

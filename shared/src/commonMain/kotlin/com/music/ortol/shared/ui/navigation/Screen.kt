@@ -123,12 +123,6 @@ sealed class Screen : NavKey {
     data object Discord : Screen()
 
     @Serializable
-    data object LastFm : Screen()
-
-    @Serializable
-    data object ListenBrainz : Screen()
-
-    @Serializable
     data object ListenTogether : Screen()
 
     @Serializable

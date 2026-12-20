@@ -11,8 +11,6 @@ import com.music.ortol.shared.constants.DiscordPendingAuthSessionKey
 import com.music.ortol.shared.constants.LyricsOpenRouterOAuthKey
 import com.music.ortol.shared.constants.LyricsOpenRouterOAuthSessionKey
 import com.music.ortol.shared.constants.RemoteApiClientsKey
-import com.music.ortol.shared.constants.SonosphereTokenKey
-import com.music.ortol.shared.constants.TealAppPasswordKey
 import com.music.ortol.shared.utils.LogBridge
 import com.music.ortol.shared.utils.Logger
 import com.music.ortol.shared.utils.OsUtil
@@ -75,11 +73,7 @@ private val secretKeys =
         DelegatedSessionIdKey,
         DelegatedSessionDataSyncIdKey,
         "innerTubeAuthUser",
-        "lastFmSession",
         "spotifySession",
-        "listenBrainzToken",
-        SonosphereTokenKey,
-        TealAppPasswordKey,
         "lyricsAiApiKey",
         "lyricsAiApiKeys",
         LyricsOpenRouterOAuthKey,
@@ -587,7 +581,6 @@ private fun migrateLegacyPreferences(
             "visitorData" to listOf("visitorData", "VISITOR_DATA"),
             "dataSyncId" to listOf("dataSyncId", "DATASYNC_ID"),
             "innerTubeAuthUser" to listOf("innerTubeAuthUser"),
-            "lastFmSession" to listOf("lastFmSession", "LASTFM_SESSION"),
             "accountName" to listOf("accountName"),
             "accountEmail" to listOf("accountEmail"),
             "accountChannelHandle" to listOf("accountChannelHandle"),

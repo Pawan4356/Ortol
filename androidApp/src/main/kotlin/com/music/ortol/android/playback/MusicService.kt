@@ -139,8 +139,6 @@ import com.music.ortol.shared.playback.isMediaTransportFailure
 import com.music.ortol.shared.playback.observePlaybackCheckpoints
 import com.music.ortol.shared.playback.shouldSkipAfterPlaybackFailure
 import com.music.ortol.shared.playback.sponsorblock.observeSponsorBlockSkipping
-import com.music.ortol.shared.scrobble.ScrobbleManager
-import com.music.ortol.shared.scrobble.ScrobbleSessions
 import com.music.ortol.shared.settings.AutomotiveSongPlaybackMode
 import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.settings.MusicVideoQuality
@@ -466,7 +464,6 @@ class MusicService :
                 )
             }
         }
-    private lateinit var scrobbleManager: ScrobbleManager
 
     private lateinit var syncPlayback: AndroidDeviceConnectPlayback
     private val podcastWriterScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -781,7 +778,6 @@ class MusicService :
                 awaitLikes = { (application as App).startup.await() },
                 carConnected = carConnected,
             )
-        scrobbleManager = ScrobbleManager(serviceScope)
         listeningHistory =
             AndroidListeningHistory(player, castManager.state, serviceScope, getKoin().get<PlayHistoryRepository>()::recordLocalPlay)
         syncPlayback =
@@ -790,7 +786,6 @@ class MusicService :
                 queue = queueCoordinator,
                 video = videoMode,
                 transitions = transitions,
-                scrobbleManager = scrobbleManager,
                 history = listeningHistory,
                 repeatMode = _repeatMode,
                 shuffleModeEnabled = _shuffleModeEnabled,
@@ -821,9 +816,6 @@ class MusicService :
         player.startPreloadedNextAtEof = { completedInstance ->
             if (!sleepTimerController.isStopAfterCurrentSong) queueCoordinator.tryStartPreloadedNextAtEof(completedInstance)
         }
-
-        ScrobbleSessions
-            .restorePersistedAccounts()
 
         registerVolumeMuteObserver()
         observeAndroidAutoConnection()
@@ -1615,18 +1607,6 @@ class MusicService :
         serviceScope.launch(Dispatchers.IO) {
             PlaybackNetworkStateStore.state.first { it.connected }
             streamResolver.prewarm()
-        }
-        serviceScope.launch {
-            observeAndroidScrobbles(player) { song, playing, newPlayback ->
-                // A repeated song fading into itself is a new occurrence, so its outgoing session is detached too.
-                player.fadingOutSongId.value
-                    ?.takeIf { it != song?.id || newPlayback }
-                    ?.let { id -> player.fadingOutPlayedSampler(id)?.let { scrobbleManager.detachFadingOutSession(id, it) } }
-                scrobbleManager.onPlayerStateChanged(playing, song, newPlayback)
-            }
-        }
-        serviceScope.launch {
-            player.fadingOutSongId.collect { if (it == null) scrobbleManager.finishFadingOutSession() }
         }
         serviceScope.launch {
             player.isPlaying.collectLatest { isPlaying ->
@@ -3789,8 +3769,6 @@ class MusicService :
         updatePodcastProgress()
         val podcastWrite = podcastProgress.flush()
         if (podcastWrite == null) podcastWriterScope.cancel() else podcastWrite.invokeOnCompletion { podcastWriterScope.cancel() }
-        // A fading-out song's scrobble is queued before the scope that would finish it is cancelled.
-        scrobbleManager.finishFadingOutSession()
         val historyWrite = listeningHistory.flush()
         runBlocking {
             awaitFinalPlaybackCheckpoints(checkpoint, historyWrite, podcastWrite)

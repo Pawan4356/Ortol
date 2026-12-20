@@ -195,8 +195,6 @@ import com.music.ortol.shared.generated.resources.copy
 import com.music.ortol.shared.generated.resources.desktop_display_unavailable
 import com.music.ortol.shared.generated.resources.desktop_omarchy_unsupported
 import com.music.ortol.shared.generated.resources.desktop_platform_unsupported
-import com.music.ortol.shared.generated.resources.lastfm_session_expired_description
-import com.music.ortol.shared.generated.resources.lastfm_session_expired_title
 import com.music.ortol.shared.generated.resources.learn_more
 import com.music.ortol.shared.generated.resources.logo_foreground
 import com.music.ortol.shared.generated.resources.ok
@@ -208,7 +206,6 @@ import com.music.ortol.shared.generated.resources.youtube_session_expired_messag
 import com.music.ortol.shared.generated.resources.youtube_session_expired_title
 import com.music.ortol.shared.network.WindowsTrustStore
 import com.music.ortol.shared.playlist.PendingPlaylistAdds
-import com.music.ortol.shared.scrobble.ScrobbleSessions
 import com.music.ortol.shared.settings.AppLayout
 import com.music.ortol.shared.settings.LibraryFilterType
 import com.music.ortol.shared.settings.PlayerBackgroundStyle
@@ -523,34 +520,6 @@ private fun DesktopWindowScope.AppContent(
                     },
                     dismissButton = {
                         TextButton(onClick = YouTubeSessionState::dismissExpiredSessionNotice, shapes = ButtonDefaults.shapes()) {
-                            Text(stringResource(Res.string.action_not_now))
-                        }
-                    },
-                )
-            }
-            PopupVisibility(
-                visible =
-                    ScrobbleSessions.showLastFmExpiredNotice.collectAsState().value &&
-                        !YouTubeSessionState.showExpiredSessionNotice.collectAsState().value,
-            ) {
-                AlertDialog(
-                    onDismissRequest = ScrobbleSessions::dismissLastFmExpiredNotice,
-                    title = { Text(stringResource(Res.string.lastfm_session_expired_title)) },
-                    text = { Text(stringResource(Res.string.lastfm_session_expired_description)) },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                ScrobbleSessions.dismissLastFmExpiredNotice()
-                                UiState.integrationsInitialPage = SettingsPageId.SCROBBLING
-                                UiState.showIntegrationsSettings = true
-                            },
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(Res.string.action_login))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = ScrobbleSessions::dismissLastFmExpiredNotice, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(Res.string.action_not_now))
                         }
                     },
@@ -1206,16 +1175,11 @@ private fun runDesktopApp(args: Array<String>) {
                     .onFailure { AppLogger.warning("Main", "Failed to clear legacy queued scrobbles", it) }
             }
 
-            // Load independent HTTP/scrobble, storage index, playback, Home, and session state concurrently on IO.
+            // Load independent HTTP, storage index, playback, Home, and session state concurrently on IO.
             // Keep object initializers acyclic: PlayerState reads SongCacheManager/DownloadManager, which must not reach back to PlayerState.
             coroutineScope {
                 launch {
-                    LastFM.initialize(
-                        apiKey = BuildConfig.LASTFM_API_KEY,
-                        secret = BuildConfig.LASTFM_SECRET,
-                    )
-                    LastFM.sessionKey = settings.lastFmSession.ifBlank { null }
-                    ScrobbleSessions.restorePersistedAccounts()
+                    LastFM.initialize(apiKey = BuildConfig.LASTFM_API_KEY)
                     GlobalYouTube.applyContentRegion(
                         contentCountry = settings.contentCountry,
                         contentLanguage = settings.contentLanguage,
@@ -1296,7 +1260,6 @@ private fun runDesktopApp(args: Array<String>) {
                         true -> {
                             withContext(Dispatchers.Main) {
                                 refreshRecoveredDesktopCredentials()
-                                ScrobbleSessions.restorePersistedAccounts()
                                 GlobalYouTube.applyContentRegion(
                                     contentCountry = settings.contentCountry,
                                     contentLanguage = settings.contentLanguage,

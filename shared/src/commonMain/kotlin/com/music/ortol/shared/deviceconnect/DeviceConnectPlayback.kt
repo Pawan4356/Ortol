@@ -62,15 +62,6 @@ data class DcPlaybackCommand(
 )
 
 @Serializable
-data class DcScrobbleSession(
-    val songId: String,
-    val startedAtTimestamp: Long,
-    val accumulatedPlayedMs: Long,
-    val completed: Boolean,
-    val pending: Boolean,
-)
-
-@Serializable
 data class DcLocalPlaybackState(
     val queue: MusicQueueSnapshot = MusicQueueSnapshot(),
     val title: String? = null,
@@ -82,7 +73,6 @@ data class DcLocalPlaybackState(
     val pitch: Float? = null,
     val ready: Boolean = false,
     val finite: Boolean = true,
-    val scrobbleSession: DcScrobbleSession? = null,
     val volume: Float = 1f,
     val explicitRadioQueue: Boolean = false,
     val recommendationsLocked: Boolean = false,
@@ -161,10 +151,7 @@ interface DeviceConnectPlaybackPort {
 
     suspend fun acknowledge(snapshot: DcPlaybackSnapshot) = Unit
 
-    fun setExternalReportingEnabled(
-        enabled: Boolean,
-        session: DcScrobbleSession?,
-    ) = Unit
+    fun setExternalReportingEnabled(enabled: Boolean) = Unit
 }
 
 @Serializable
@@ -200,7 +187,6 @@ data class DcSyncMessage(
     val repeatMode: DcRepeatMode = DcRepeatMode.OFF,
     val seek: Boolean = false,
     val ready: Boolean = true,
-    val scrobbleSession: DcScrobbleSession? = null,
     val volume: Float = 1f,
     val auto: Boolean = false,
     val pause: Boolean = false,

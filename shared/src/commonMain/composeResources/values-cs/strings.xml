@@ -2634,9 +2634,6 @@
     <string name="widget_time_pair">%1$s / %2$s</string>
     <string name="widget_track_description">%1$s, %2$s</string>
     <string name="widget_play_item">Přehrát %1$s</string>
-    <string name="lastfm_session_expired_title">Relace Last.fm vypršela</string>
-    <string name="lastfm_session_expired">Přihlásit se do Last.fm znovu</string>
-    <string name="lastfm_session_expired_description">Vaše Last.fm přihlášení je již neplatné. Přehrání jsou uložena a budou odeslána po přihlášení.</string>
     <string name="tray_hide_miniplayer">Skrýt mini přehrávač</string>
     <string name="channel_switch_browse_hint">Na stránce YouTube Music otevřete nabídku profilového obrázku, vyberte svůj kanál a vyberte %1$s.</string>
     <string name="settings_cast_title">Odesílání</string>

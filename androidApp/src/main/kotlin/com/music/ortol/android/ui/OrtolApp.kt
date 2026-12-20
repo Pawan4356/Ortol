@@ -253,8 +253,6 @@ import com.music.ortol.shared.generated.resources.downloads
 import com.music.ortol.shared.generated.resources.error
 import com.music.ortol.shared.generated.resources.filter_library
 import com.music.ortol.shared.generated.resources.home
-import com.music.ortol.shared.generated.resources.lastfm_session_expired_description
-import com.music.ortol.shared.generated.resources.lastfm_session_expired_title
 import com.music.ortol.shared.generated.resources.listen_together
 import com.music.ortol.shared.generated.resources.listen_together_guest_choice_message
 import com.music.ortol.shared.generated.resources.listen_together_guest_choice_title
@@ -284,7 +282,6 @@ import com.music.ortol.shared.model.SearchFilter
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.playback.LocalPlayerSession
 import com.music.ortol.shared.playback.PlaybackSnackbarEvents
-import com.music.ortol.shared.scrobble.ScrobbleSessions
 import com.music.ortol.shared.settings.MiniPlayerType
 import com.music.ortol.shared.settings.ResumeOnOpenMode
 import com.music.ortol.shared.settings.Settings
@@ -528,33 +525,6 @@ fun OrtolApp(
                 },
                 dismissButton = {
                     TextButton(onClick = YouTubeSessionState::dismissExpiredSessionNotice, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(Res.string.action_not_now))
-                    }
-                },
-            )
-        }
-        PopupVisibility(
-            visible =
-                ScrobbleSessions.showLastFmExpiredNotice.collectAsState().value &&
-                    !YouTubeSessionState.showExpiredSessionNotice.collectAsState().value,
-        ) {
-            AlertDialog(
-                onDismissRequest = ScrobbleSessions::dismissLastFmExpiredNotice,
-                title = { Text(stringResource(Res.string.lastfm_session_expired_title)) },
-                text = { Text(stringResource(Res.string.lastfm_session_expired_description)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            ScrobbleSessions.dismissLastFmExpiredNotice()
-                            navigator.navigate(Screen.LastFm)
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(stringResource(Res.string.action_login))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = ScrobbleSessions::dismissLastFmExpiredNotice, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(Res.string.action_not_now))
                     }
                 },
@@ -1224,10 +1194,6 @@ fun OrtolApp(
 
                             IncomingDestination.BackupRestore -> {
                                 navigator.navigate(Screen.BackupRestore)
-                            }
-
-                            IncomingDestination.LastFm -> {
-                                navigator.navigate(Screen.LastFm)
                             }
 
                             IncomingDestination.Player -> {
@@ -2236,8 +2202,6 @@ sealed class IncomingDestination {
 
     object BackupRestore : IncomingDestination()
 
-    object LastFm : IncomingDestination()
-
     object Player : IncomingDestination()
 
     data class Search(
@@ -2348,10 +2312,6 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
 
         MainActivity.ACTION_BACKUP_RESTORE -> {
             IncomingDestination.BackupRestore
-        }
-
-        MainActivity.ACTION_LASTFM -> {
-            IncomingDestination.LastFm
         }
 
         else -> {
@@ -2713,22 +2673,6 @@ fun getEntryProvider(
 
         entry<Screen.UpdateDetails>(metadata = navTabMetadata) {
             UpdateDetailsScreen(onNavigateBack = { navigator.goBack() })
-        }
-
-        entry<Screen.LastFm>(metadata = navTabMetadata) {
-            SettingsIntegrationsScreen(
-                onNavigateBack = { navigator.goBack() },
-                onNavigateToListenTogether = { navigator.navigate(Screen.ListenTogetherSettings) },
-                initialPage = SettingsPageId.SCROBBLING,
-            )
-        }
-
-        entry<Screen.ListenBrainz>(metadata = navTabMetadata) {
-            SettingsIntegrationsScreen(
-                onNavigateBack = { navigator.goBack() },
-                onNavigateToListenTogether = { navigator.navigate(Screen.ListenTogetherSettings) },
-                initialPage = SettingsPageId.SCROBBLING,
-            )
         }
 
         entry<Screen.BackupRestore>(metadata = navTabMetadata) {

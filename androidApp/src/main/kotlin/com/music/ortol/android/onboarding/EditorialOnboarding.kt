@@ -40,7 +40,6 @@ import coil3.compose.SubcomposeAsyncImage
 import com.music.ortol.android.R
 import com.music.ortol.android.ui.component.Material3SettingsGroup
 import com.music.ortol.android.ui.component.Material3SettingsItem
-import com.music.ortol.shared.api.lastfm.LastFM
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.action_login
 import com.music.ortol.shared.generated.resources.migrated
@@ -58,7 +57,6 @@ import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.onboarding.OnboardingPage
 import com.music.ortol.shared.ui.onboarding.OnboardingPageContent
 import org.jetbrains.compose.resources.stringResource
-import com.music.ortol.shared.BuildConfig as SharedBuildConfig
 import com.music.ortol.shared.ui.onboarding.OnboardingContent as SharedOnboardingContent
 
 @Composable
@@ -204,15 +202,6 @@ private fun OnboardingAccountAvatar(
                 GlobalYouTube.updateCookie(Settings.shared.innerTubeCookie)
                 value = GlobalYouTubeRepository.instance.getAccountInfo()?.thumbnailUrl
                 if (!value.isNullOrBlank()) Settings.shared.accountThumbnail = value.orEmpty()
-            }
-            if (value.isNullOrBlank() && account.fetchLastFmImage && SharedBuildConfig.LASTFM_API_KEY.isNotBlank()) {
-                value =
-                    LastFM
-                        .getUserInfo(GlobalYouTube.client, account.displayName, SharedBuildConfig.LASTFM_API_KEY)
-                        .getOrNull()
-                        ?.image
-                        ?.lastOrNull { it.url.isNotBlank() }
-                        ?.url
             }
         }
     Box(Modifier.size(54.dp)) {

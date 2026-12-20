@@ -6,8 +6,6 @@ import com.music.ortol.shared.constants.DiscordPendingAuthSessionKey
 import com.music.ortol.shared.constants.LyricsOpenRouterOAuthKey
 import com.music.ortol.shared.constants.LyricsOpenRouterOAuthSessionKey
 import com.music.ortol.shared.constants.RemoteApiClientsKey
-import com.music.ortol.shared.constants.SonosphereTokenKey
-import com.music.ortol.shared.constants.TealAppPasswordKey
 
 internal val secureSettingsKeys =
     setOf(
@@ -18,10 +16,6 @@ internal val secureSettingsKeys =
         DelegatedSessionIdKey,
         DelegatedSessionDataSyncIdKey,
         "innerTubeAuthUser",
-        "lastFmSession",
-        "listenBrainzToken",
-        SonosphereTokenKey,
-        TealAppPasswordKey,
         "lyricsAiApiKey",
         "lyricsAiApiKeys",
         LyricsOpenRouterOAuthKey,

@@ -17,5 +17,3 @@
 -dontwarn kotlin.reflect.full.KClassifiers
 -dontwarn kotlin.reflect.jvm.ReflectJvmMapping
 
-# ScrobbleManager uses coroutine lambdas that R8 may strip as unreachable.
--keep class com.music.ortol.shared.scrobble.ScrobbleManager$** { *; }

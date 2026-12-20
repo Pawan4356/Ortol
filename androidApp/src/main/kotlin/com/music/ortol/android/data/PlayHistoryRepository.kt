@@ -1,6 +1,5 @@
 package com.music.ortol.android.data
 
-import com.music.ortol.shared.api.lastfm.LastFmListen
 import com.music.ortol.shared.db.HistoryCursor
 import com.music.ortol.shared.db.HistoryStatGroup
 import com.music.ortol.shared.db.MusicDatabase
@@ -141,8 +140,7 @@ class PlayHistoryRepository(
     suspend fun getStatisticsSnapshot(
         sinceMs: Long,
         untilMs: Long,
-        lastFm: List<LastFmListen> = emptyList(),
-    ) = database.historyStatisticsSnapshot(sinceMs, untilMs, catalogArtistIds = true, lastFm = lastFm)
+    ) = database.historyStatisticsSnapshot(sinceMs, untilMs, catalogArtistIds = true)
 
     suspend fun getMostPlayed(
         limit: Int = 20,

@@ -25,8 +25,6 @@ import com.music.ortol.desktop.ui.components.AlbumContextMenu
 import com.music.ortol.desktop.ui.components.ArtistContextMenu
 import com.music.ortol.desktop.ui.components.SongContextMenu
 import com.music.ortol.desktop.utils.saveImage
-import com.music.ortol.shared.api.lastfm.LastFmHistoryCache
-import com.music.ortol.shared.api.lastfm.LastFmListen
 import com.music.ortol.shared.db.HistoryAlbumStatistic
 import com.music.ortol.shared.db.HistoryArtistStatistic
 import com.music.ortol.shared.db.HistoryStatGroup
@@ -60,8 +58,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
@@ -132,15 +128,8 @@ fun StatsScreen() {
                 artistLookupGeneration++
             }
 
-            // Keep filtering local history while Last.fm loads the selected period.
-            val lastFm =
-                flow {
-                    emit(emptyList<LastFmListen>())
-                    val listens = LastFmHistoryCache.listens(sinceMs, untilMs)
-                    if (listens.isNotEmpty()) emit(listens)
-                }
-            combine(lastFm, BlockedContent.version) { listens, _ -> listens }.collectLatest { listens ->
-                show(withContext(Dispatchers.IO) { HistoryRepository.getStatisticsSnapshot(sinceMs, untilMs, listens) })
+            BlockedContent.version.collectLatest {
+                show(withContext(Dispatchers.IO) { HistoryRepository.getStatisticsSnapshot(sinceMs, untilMs) })
             }
         } catch (error: CancellationException) {
             throw error

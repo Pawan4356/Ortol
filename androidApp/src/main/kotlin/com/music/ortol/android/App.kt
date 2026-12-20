@@ -42,7 +42,6 @@ import com.music.ortol.android.playback.DownloadService
 import com.music.ortol.android.playback.MusicService
 import com.music.ortol.android.playback.PlayerConnection
 import com.music.ortol.android.playback.SongDownloadManager
-import com.music.ortol.android.scrobble.LastFmSessionNotification
 import com.music.ortol.android.ui.GlobalPlaybackNetworkMonitor
 import com.music.ortol.android.update.AppUpdateManager
 import com.music.ortol.android.utils.CrashHandler
@@ -275,7 +274,7 @@ class App :
 
     private fun initializeApp(appStart: Long) {
         checkAndroidDatabaseVersion(this)
-        LastFM.initialize(SharedBuildConfig.LASTFM_API_KEY, SharedBuildConfig.LASTFM_SECRET)
+        LastFM.initialize(SharedBuildConfig.LASTFM_API_KEY)
         LastFM.renderedPageLoader = LastFmGalleryBrowser::load
         playbackNetworkMonitor.start()
         AppLocale.sync(this)
@@ -283,7 +282,6 @@ class App :
         hadLegacyInstallationAtStartup = legacyInstallMigration.hasLegacyInstallation()
         onboardingManager = OnboardingManager(this, hadLegacyInstallationAtStartup)
         applyTvContinuePlaybackDefault()
-        if (hadLegacyInstallationAtStartup) Settings.shared.migrateLegacyV13AccountSettings()
         setPlaybackServicesEnabled(onboardingManager.isComplete)
         migrateCleartextIntegrations()
         migrateLegacyEqualizerProfiles()
@@ -319,7 +317,6 @@ class App :
                 .setName(getString(R.string.completed_downloads))
                 .build(),
         )
-        LastFmSessionNotification.register(this)
 
         Timber.tag(TAG).d("App onCreate complete elapsed=%dms", SystemClock.elapsedRealtime() - appStart)
     }

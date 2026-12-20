@@ -581,8 +581,6 @@ class LegacySettingsMigrationTest {
     fun currentDestinationWinsAndMalformedValuesDoNotAbortMigration() {
         val backing =
             MapSettings(
-                "lastfmUsername" to "legacy",
-                "lastFmUsername" to "current",
                 "themeMode" to "not-an-enum",
                 "lyricsAiApiKey" to "secret",
                 "crossfadeDurationFloat" to "bad",
@@ -590,7 +588,6 @@ class LegacySettingsMigrationTest {
 
         val settings = Settings(backing)
 
-        assertEquals("current", settings.lastFmUsername)
         assertEquals("secret", settings.lyricsAiApiKey)
         assertEquals(ThemeMode.AUTO, settings.themeMode)
         assertEquals(10f, settings.crossfadeDuration)
@@ -718,8 +715,6 @@ class LegacySettingsMigrationTest {
             Settings(MapSettings()).portableSettingsFromLegacy(
                 mapOf(
                     "contentCountry" to "DE",
-                    "lastFmUsername" to "canonical",
-                    "lastfmUsername" to "alias",
                     "selectedThemeColor" to 7,
                     "pureBlack" to true,
                     "similarContent" to false,
@@ -733,7 +728,6 @@ class LegacySettingsMigrationTest {
                 ),
             )
 
-        assertEquals("canonical", portable.entries.single { it.key == "lastFmUsername" }.value)
         assertEquals("7", portable.entries.single { it.key == "selectedThemeColor" }.value)
         assertEquals(ThemeMode.PURE_BLACK.ordinal.toString(), portable.entries.single { it.key == "themeMode" }.value)
         assertFalse(portable.entries.any { it.key == "topListLength" })
