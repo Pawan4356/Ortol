@@ -95,7 +95,7 @@ import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
 import com.music.ortol.shared.ui.components.PopupVisibility
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.sanitizeDataSyncId
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.utils.BlockScreenshots
 import com.music.ortol.shared.utils.Logger
 import com.music.ortol.shared.youtube.logging.YtLogger
@@ -632,12 +632,12 @@ fun LoginScreen(
                         Row {
                             TextButton(
                                 onClick = onNavigateToTokenLogin,
-                                modifier = Modifier.tvFocusHighlight(RoundedCornerShape(100.dp)),
+                                modifier = Modifier.focusOutline(RoundedCornerShape(100.dp)),
                                 shapes = ButtonDefaults.shapes(),
                             ) { Text(stringResource(Res.string.token_login)) }
                             TextButton(
                                 onClick = onNavigateBack,
-                                modifier = Modifier.tvFocusHighlight(RoundedCornerShape(100.dp)),
+                                modifier = Modifier.focusOutline(RoundedCornerShape(100.dp)),
                                 shapes = ButtonDefaults.shapes(),
                             ) { Text(stringResource(Res.string.cancel)) }
                         }
@@ -646,7 +646,7 @@ fun LoginScreen(
                         Button(
                             onClick = { tvWarningAccepted = true },
                             modifier =
-                                Modifier.tvFocusHighlight(
+                                Modifier.focusOutline(
                                     RoundedCornerShape(100.dp),
                                 ),
                             shapes = ButtonDefaults.shapes(),

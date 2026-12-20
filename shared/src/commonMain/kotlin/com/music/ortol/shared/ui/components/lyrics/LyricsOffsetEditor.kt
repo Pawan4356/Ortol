@@ -72,7 +72,7 @@ import com.music.ortol.shared.generated.resources.settings_reset_to_default
 import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.playback.retainPlaybackKeyFocus
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -205,7 +205,7 @@ fun LyricsOffsetEditor(
                             Modifier
                                 .weight(1f, fill = false)
                                 .semantics { contentDescription = title }
-                                .tvFocusHighlight()
+                                .focusOutline()
                                 .onFocusChanged { if (!it.isFocused) tvKeyboardRequested = false }
                                 .onInterceptKeyBeforeSoftKeyboard { event ->
                                     if (isTv && tvKeyboardRequested && event.key == Key.Back) {

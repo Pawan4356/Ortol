@@ -66,8 +66,6 @@ import com.music.ortol.shared.state.SongMetadataState
 import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.theme.ComponentShapes
-import com.music.ortol.shared.ui.tv.RequestTvFocus
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 import com.music.ortol.shared.ui.utils.DragScrollableColumn
 import com.music.ortol.shared.utils.containsNormalized
 import com.music.ortol.shared.utils.normalizeForSearch
@@ -197,7 +195,6 @@ fun PlaylistChooserContent(
     val chooserModifier =
         if (isTv) {
             val focusRequester = remember { FocusRequester() }
-            if (!busy) RequestTvFocus(focusRequester)
             // Keep the D-pad on the chooser controls instead of the sheet's scrim and drag handle.
             modifier
                 .focusRequester(focusRequester)
@@ -365,7 +362,7 @@ fun PlaylistChooserContent(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .then(if (isTv) Modifier.tvFocusHighlight(CircleShape) else Modifier),
+                    .then(if (isTv) Modifier.focusOutline(CircleShape) else Modifier),
             shapes = ButtonDefaults.shapes(),
         ) {
             Text(stringResource(if (removing) Res.string.save else Res.string.add))

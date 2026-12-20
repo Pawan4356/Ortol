@@ -62,7 +62,6 @@ import com.music.ortol.shared.model.allowsReordering
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.menu.ExpressiveSelectionMenu
 import com.music.ortol.shared.ui.menu.trackPressPosition
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 import com.music.ortol.shared.ui.utils.carouselScroll
 import org.jetbrains.compose.resources.stringResource
 
@@ -196,7 +195,7 @@ fun CollectionFilterBar(
                             enabled = !reorderMode,
                             modifier =
                                 Modifier
-                                    .tvFocusHighlight(
+                                    .focusOutline(
                                         RoundedCornerShape(
                                             topStart = 24.dp,
                                             bottomStart = 24.dp,
@@ -232,7 +231,7 @@ fun CollectionFilterBar(
                             enabled = !reorderMode && effectiveSort?.allowsReordering() != true,
                             modifier =
                                 Modifier
-                                    .tvFocusHighlight(
+                                    .focusOutline(
                                         RoundedCornerShape(
                                             topStart = 4.dp,
                                             bottomStart = 4.dp,
@@ -287,7 +286,7 @@ fun CollectionFilterBar(
                 FilledTonalButton(
                     onClick = { onReorderModeChange(!reorderMode) },
                     enabled = reorderMode || effectiveSort?.allowsReordering() == true,
-                    modifier = Modifier.tvFocusHighlight(CircleShape).semantics { selected = reorderMode },
+                    modifier = Modifier.focusOutline(CircleShape).semantics { selected = reorderMode },
                     colors =
                         ButtonDefaults.filledTonalButtonColors(
                             containerColor =
@@ -309,7 +308,7 @@ fun CollectionFilterBar(
                 }
             }
             if (onClear != null) {
-                TextButton(onClick = onClear, modifier = Modifier.tvFocusHighlight(CircleShape), shapes = ButtonDefaults.shapes()) {
+                TextButton(onClick = onClear, modifier = Modifier.focusOutline(CircleShape), shapes = ButtonDefaults.shapes()) {
                     Text(
                         text = text.clear ?: "",
                         color = MaterialTheme.colorScheme.error,

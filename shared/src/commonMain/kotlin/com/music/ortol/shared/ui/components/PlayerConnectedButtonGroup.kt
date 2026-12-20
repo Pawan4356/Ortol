@@ -44,7 +44,6 @@ import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -204,7 +203,7 @@ fun PlayerConnectedButtonGroup(
                             Modifier
                                 .navigationPopupSource()
                                 .then(if (action.text != null) Modifier.widthIn(min = buttonWidth) else Modifier.width(buttonWidth))
-                                .tvFocusHighlight(playerGroupButtonShapes(leading, trailing).shape, bringIntoView = false),
+                                .focusOutline(playerGroupButtonShapes(leading, trailing).shape),
                     ) {
                         if (action.text != null) {
                             Text(

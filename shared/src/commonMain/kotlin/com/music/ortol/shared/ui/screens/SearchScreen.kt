@@ -92,7 +92,7 @@ import com.music.ortol.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.music.ortol.shared.ui.navigation.ContentMaxWidth
 import com.music.ortol.shared.ui.navigation.widthBreakpoint
 import com.music.ortol.shared.ui.playback.LocalPlaybackController
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.viewmodels.SearchViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -388,7 +388,7 @@ fun SearchBar(
                     if (isQuerySubmitted) {
                         IconButton(
                             onClick = onBack,
-                            modifier = Modifier.size(barHeight).tvFocusHighlight(CircleShape, scale = 1f),
+                            modifier = Modifier.size(barHeight).focusOutline(CircleShape),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
@@ -414,7 +414,7 @@ fun SearchBar(
                                 .weight(1f)
                                 .height(barHeight)
                                 .focusRequester(focusRequester)
-                                .tvFocusHighlight(scale = 1f)
+                                .focusOutline()
                                 .onFocusChanged {
                                     isFocused = it.isFocused
                                     if (!it.isFocused) tvKeyboardRequested = false
@@ -483,7 +483,7 @@ fun SearchBar(
                     if (query.isNotEmpty()) {
                         IconButton(
                             onClick = onClear,
-                            modifier = Modifier.size(barHeight).tvFocusHighlight(CircleShape, scale = 1f),
+                            modifier = Modifier.size(barHeight).focusOutline(CircleShape),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
@@ -496,7 +496,7 @@ fun SearchBar(
                     } else if (onMicrophoneClick != null) {
                         IconButton(
                             onClick = onMicrophoneClick,
-                            modifier = Modifier.size(barHeight).tvFocusHighlight(CircleShape, scale = 1f),
+                            modifier = Modifier.size(barHeight).focusOutline(CircleShape),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(

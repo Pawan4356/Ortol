@@ -162,8 +162,6 @@ import com.music.ortol.shared.ui.theme.ComponentShapes
 import com.music.ortol.shared.ui.theme.gridCellInset
 import com.music.ortol.shared.ui.theme.gridCellShape
 import com.music.ortol.shared.ui.theme.uiEnhanced
-import com.music.ortol.shared.ui.tv.RequestTvFocus
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 import com.music.ortol.shared.ui.utils.DragScrollableColumn
 import com.music.ortol.shared.ui.utils.artistArtworkShape
 import com.music.ortol.shared.ui.utils.artworkBlur
@@ -639,12 +637,12 @@ private fun ConfirmDeleteDialog(
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.tvFocusHighlight(CircleShape), shapes = ButtonDefaults.shapes()) {
+            TextButton(onClick = onConfirm, modifier = Modifier.focusOutline(CircleShape), shapes = ButtonDefaults.shapes()) {
                 Text(textData.delete)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.tvFocusHighlight(CircleShape), shapes = ButtonDefaults.shapes()) {
+            TextButton(onClick = onDismiss, modifier = Modifier.focusOutline(CircleShape), shapes = ButtonDefaults.shapes()) {
                 Text(textData.cancel)
             }
         },
@@ -1037,10 +1035,6 @@ private fun SearchResultsList(
     val hasSearched = uiState.hasSearched
     val resultsFocusRequester = remember(uiState.query) { FocusRequester() }
     val hasVisibleItems by remember(listState) { derivedStateOf { listState.layoutInfo.visibleItemsInfo.isNotEmpty() } }
-    RequestTvFocus(
-        resultsFocusRequester,
-        enabled = hasSearched && !isSearching && hasVisibleItems,
-    )
 
     val summaries = searchSummary?.summaries.orEmpty()
     val filteredItems = filteredResults?.items.orEmpty()

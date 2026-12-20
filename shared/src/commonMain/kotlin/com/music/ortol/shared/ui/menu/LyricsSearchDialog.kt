@@ -67,7 +67,7 @@ import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.withStaticCorners
 import com.music.ortol.shared.ui.icons.OrtolIcons
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
 import org.jetbrains.compose.resources.stringResource
 
@@ -138,7 +138,7 @@ fun LyricsSearchDialog(
                     onClick = submitSearch,
                     enabled = title.text.isNotBlank(),
                     shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.tvFocusHighlight(),
+                    modifier = Modifier.focusOutline(),
                 ) {
                     Text(stringResource(Res.string.search))
                 }
@@ -221,7 +221,7 @@ private fun LyricsSearchOnlineActions(
                 OutlinedIconButton(
                     onClick = onCancel,
                     shapes = IconButtonDefaults.shapes(),
-                    modifier = Modifier.size(ButtonDefaults.MinHeight).tvFocusHighlight(CircleShape),
+                    modifier = Modifier.size(ButtonDefaults.MinHeight).focusOutline(CircleShape),
                 ) {
                     Icon(OrtolIcons.Outlined.Close, contentDescription = cancelLabel)
                 }
@@ -230,7 +230,7 @@ private fun LyricsSearchOnlineActions(
                     onClick = onCancel,
                     shapes = ButtonDefaults.shapes(),
                     contentPadding = LyricsSearchActionPadding,
-                    modifier = Modifier.tvFocusHighlight(CircleShape),
+                    modifier = Modifier.focusOutline(CircleShape),
                 ) {
                     Text(cancelLabel, maxLines = 1)
                 }
@@ -258,7 +258,7 @@ private fun LyricsSearchOnlineActions(
                                 interactionSource = interactionSource,
                                 shapes = ButtonDefaults.shapes(shape = shapes.shape, pressedShape = shapes.pressedShape),
                                 contentPadding = LyricsSearchActionPadding,
-                                modifier = Modifier.animateWidth(interactionSource, 12.dp).tvFocusHighlight(shapes.shape),
+                                modifier = Modifier.animateWidth(interactionSource, 12.dp).focusOutline(shapes.shape),
                             ) {
                                 Text(label, maxLines = 1)
                             }
@@ -297,7 +297,7 @@ private fun LyricsSearchTextField(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .tvFocusHighlight()
+                .focusOutline()
                 .onFocusChanged { if (!it.isFocused) tvKeyboardRequested = false }
                 .onInterceptKeyBeforeSoftKeyboard { event ->
                     if (isTv && tvKeyboardRequested && event.key == Key.Back) {

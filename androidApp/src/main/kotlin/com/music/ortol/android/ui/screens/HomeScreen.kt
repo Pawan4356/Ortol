@@ -105,8 +105,7 @@ import com.music.ortol.shared.ui.navigation.LocalRootContentActive
 import com.music.ortol.shared.ui.screens.HomeContent
 import com.music.ortol.shared.ui.screens.HomeShelf
 import com.music.ortol.shared.ui.screens.homeContentText
-import com.music.ortol.shared.ui.tv.RequestTvFocus
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -216,7 +215,6 @@ fun HomeScreen(
     val topPadding = tabContentTopPadding()
 
     val initialTvFocusRequester = remember { FocusRequester() }
-    RequestTvFocus(initialTvFocusRequester, enabled = rootActive && !showTopRefreshIndicator)
 
     fun shuffleHomeContent() {
         if (playerConnection == null) {
@@ -347,7 +345,7 @@ fun HomeScreen(
                                 Modifier
                                     .padding(horizontal = 16.dp, vertical = 8.dp)
                                     .focusRequester(initialTvFocusRequester)
-                                    .tvFocusHighlight(),
+                                    .focusOutline(),
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Text(stringResource(if (showTopRefreshIndicator) Res.string.refreshing else Res.string.refresh))

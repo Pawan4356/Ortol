@@ -168,7 +168,7 @@ import com.music.ortol.shared.ui.screens.libraryAutoPlaylists
 import com.music.ortol.shared.ui.screens.libraryContentText
 import com.music.ortol.shared.ui.screens.rememberLibrarySearchScrollState
 import com.music.ortol.shared.ui.theme.gridCellShape
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.utils.ShareUrls
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -871,7 +871,7 @@ fun LibraryScreen(
             ) {
                 DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                     DropdownMenuItem(
-                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(0, 1).shape).navigationPopupSource(),
+                        modifier = Modifier.focusOutline(groupedMenuItemShapes(0, 1).shape).navigationPopupSource(),
                         text = { Text(stringResource(Res.string.create_playlist)) },
                         shape = groupedMenuItemShapes(0, 1).shape,
                         onClick = {
@@ -1047,12 +1047,12 @@ private fun PlaylistNameDialog(
             TextButton(
                 enabled = state.text.isNotBlank(),
                 onClick = onConfirm,
-                modifier = Modifier.tvFocusHighlight(CircleShape),
+                modifier = Modifier.focusOutline(CircleShape),
                 shapes = ButtonDefaults.shapes(),
             ) { Text(confirmLabel) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.tvFocusHighlight(CircleShape), shapes = ButtonDefaults.shapes()) {
+            TextButton(onClick = onDismiss, modifier = Modifier.focusOutline(CircleShape), shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(Res.string.cancel))
             }
         },

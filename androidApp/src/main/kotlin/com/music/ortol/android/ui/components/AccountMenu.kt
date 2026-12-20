@@ -10,8 +10,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import com.music.ortol.shared.auth.AuthManager
 import com.music.ortol.shared.ui.components.AccountPopupDialog
-import com.music.ortol.shared.ui.tv.RequestTvFocus
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 
 @Composable
 fun AccountMenu(
@@ -28,7 +27,6 @@ fun AccountMenu(
     val authManager = remember(context) { AuthManager() }
     val initialFocusRequester = remember { FocusRequester() }
     var logoutAfterClose by remember { mutableStateOf(false) }
-    RequestTvFocus(initialFocusRequester)
 
     AccountPopupDialog(
         isSignedIn = authManager.isLoggedIn,
@@ -53,6 +51,6 @@ fun AccountMenu(
             onSuccess()
         },
         initialFocusRequester = initialFocusRequester,
-        focusModifier = { shape -> Modifier.tvFocusHighlight(shape) },
+        focusModifier = { shape -> Modifier.focusOutline(shape) },
     )
 }

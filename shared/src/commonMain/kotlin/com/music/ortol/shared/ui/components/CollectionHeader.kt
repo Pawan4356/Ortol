@@ -31,7 +31,6 @@ import com.music.ortol.shared.generated.resources.more_options
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
 import com.music.ortol.shared.ui.theme.uiEnhanced
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
 val CollectionHeaderHorizontalPadding = 16.dp
@@ -111,7 +110,7 @@ fun DetailBackButton(
 ) {
     IconButton(
         onClick = onBackClick,
-        modifier = modifier.padding(start = 8.dp, top = 8.dp).tvFocusHighlight(CircleShape),
+        modifier = modifier.padding(start = 8.dp, top = 8.dp).focusOutline(CircleShape),
         shapes = IconButtonDefaults.shapes(),
     ) {
         Icon(
@@ -152,7 +151,7 @@ fun CollectionHeaderNavigation(
                                 .align(
                                     Alignment.TopEnd,
                                 ).padding(end = 8.dp, top = 8.dp)
-                                .tvFocusHighlight(CircleShape)
+                                .focusOutline(CircleShape)
                                 .navigationPopupSource(),
                         shapes = IconButtonDefaults.shapes(),
                     ) {

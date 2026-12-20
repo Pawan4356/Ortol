@@ -28,7 +28,7 @@ import com.music.ortol.shared.ui.components.DropdownMenuPopup
 import com.music.ortol.shared.ui.components.localizedBuiltinPlaylist
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -57,7 +57,7 @@ fun BuiltinPlaylistMenuButton(
     val playlist = builtin.playlist(stringResource(builtin.title))
     Box {
         IconButton(
-            modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
+            modifier = Modifier.focusOutline(CircleShape).navigationPopupSource(),
             onClick = { expanded = true },
             shapes = IconButtonDefaults.shapes(),
         ) {

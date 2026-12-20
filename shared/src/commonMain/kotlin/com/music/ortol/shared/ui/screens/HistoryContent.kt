@@ -124,7 +124,7 @@ import com.music.ortol.shared.ui.navigation.NavigationBackHandler
 import com.music.ortol.shared.ui.navigation.widthBreakpoint
 import com.music.ortol.shared.ui.selection.SelectionTopBar
 import com.music.ortol.shared.ui.theme.MdSpacing
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.DragScrollableColumn
 import com.music.ortol.shared.ui.utils.desktopArrowScroll
 import com.music.ortol.shared.utils.isPullToRefreshSupported
@@ -259,7 +259,7 @@ fun HistoryContent(
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateBack,
-                        modifier = Modifier.tvFocusHighlight(CircleShape),
+                        modifier = Modifier.focusOutline(CircleShape),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(

@@ -93,7 +93,7 @@ import com.music.ortol.shared.ui.haptics.HapticEvent
 import com.music.ortol.shared.ui.haptics.rememberOrtolHaptics
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.theme.rememberReducedMotion
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -236,7 +236,7 @@ fun ExpressiveMiniPlayer(
                                 .then(
                                     if (settings.expressiveMiniPlayerArtworkPlayback) {
                                         Modifier
-                                            .tvFocusHighlight(artworkShape, scale = 1f)
+                                            .focusOutline(artworkShape)
                                             .clickable(
                                                 enabled = playbackEnabled,
                                                 role = Role.Button,
@@ -436,7 +436,7 @@ private fun ExpressiveMiniButton(
         modifier =
             Modifier
                 .size(36.dp)
-                .tvFocusHighlight(CircleShape, scale = 1f)
+                .focusOutline(CircleShape)
                 .clip(CircleShape)
                 .background(background)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick),

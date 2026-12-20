@@ -55,7 +55,6 @@ import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.menu.ExpressiveSelectionMenu
 import com.music.ortol.shared.ui.menu.trackPressPosition
 import com.music.ortol.shared.ui.theme.MdSpacing
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
 data class HistoryFilterBarText(
@@ -161,7 +160,7 @@ fun HistoryFilterBar(
                                 onClick = { sortExpanded = true },
                                 modifier =
                                     Modifier
-                                        .tvFocusHighlight(
+                                        .focusOutline(
                                             RoundedCornerShape(
                                                 topStart = 24.dp,
                                                 bottomStart = 24.dp,
@@ -195,7 +194,7 @@ fun HistoryFilterBar(
                                 },
                                 modifier =
                                     Modifier
-                                        .tvFocusHighlight(
+                                        .focusOutline(
                                             RoundedCornerShape(
                                                 topStart = 4.dp,
                                                 bottomStart = 4.dp,

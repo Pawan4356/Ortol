@@ -46,8 +46,7 @@ import com.music.ortol.shared.generated.resources.sleep_timer
 import com.music.ortol.shared.generated.resources.unlike
 import com.music.ortol.shared.ui.components.BasicAlertDialog
 import com.music.ortol.shared.ui.navigation.NavigationBackHandler
-import com.music.ortol.shared.ui.tv.RequestTvFocus
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -87,7 +86,6 @@ internal fun TvQueueMenu(
                         if (selecting) stringResource(Res.string.queue_multi_select) else track?.title ?: stringResource(Res.string.queue),
                         style = MaterialTheme.typography.titleLarge,
                     )
-                    RequestTvFocus(focusRequester)
                     if (selecting) {
                         TvQueueMenuAction(Res.string.select_all) {
                             onEvent(QueueEvent.SelectAll)
@@ -175,7 +173,7 @@ private fun TvQueueMenuAction(
             ButtonDefaults.textButtonColors(
                 contentColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             ),
-        modifier = modifier.fillMaxWidth().tvFocusHighlight(),
+        modifier = modifier.fillMaxWidth().focusOutline(),
     ) {
         Text(stringResource(label))
     }

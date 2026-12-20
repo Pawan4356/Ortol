@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.chip_content_description
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 import com.music.ortol.shared.ui.utils.carouselScroll
 import org.jetbrains.compose.resources.stringResource
 
@@ -156,7 +155,7 @@ fun ExpressiveFilterChip(
         modifier =
             modifier
                 .height(ButtonDefaults.ExtraSmallContainerHeight)
-                .tvFocusHighlight(ToggleButtonDefaults.shape)
+                .focusOutline(ToggleButtonDefaults.shape)
                 .semantics { this.selected = selected },
     ) {
         label()

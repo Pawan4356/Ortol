@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 
 private val FabScrollDistance = 48.dp
 
@@ -163,7 +162,7 @@ fun ScrollingAddButton(
                     Modifier
                         .navigationPopupSource(
                             FloatingActionButtonDefaults.shape,
-                        ).tvFocusHighlight(FloatingActionButtonDefaults.shape),
+                        ).focusOutline(FloatingActionButtonDefaults.shape),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 16.dp),

@@ -50,7 +50,6 @@ import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.menu.ExpressiveSelectionMenu
 import com.music.ortol.shared.ui.menu.trackPressPosition
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -88,7 +87,7 @@ fun PlaylistPickerOrderControls(modifier: Modifier = Modifier) {
                         modifier =
                             Modifier
                                 .focusRequester(leadingFocusRequester)
-                                .tvFocusHighlight(
+                                .focusOutline(
                                     RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 4.dp, bottomEnd = 4.dp),
                                 ).menuAnchorSemantics(menuExpanded)
                                 .semantics {
@@ -112,7 +111,7 @@ fun PlaylistPickerOrderControls(modifier: Modifier = Modifier) {
                         modifier =
                             Modifier
                                 .focusRequester(trailingFocusRequester)
-                                .tvFocusHighlight(
+                                .focusOutline(
                                     RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 24.dp, bottomEnd = 24.dp),
                                 ).clip(
                                     RoundedCornerShape(

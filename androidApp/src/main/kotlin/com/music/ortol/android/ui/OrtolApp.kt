@@ -353,7 +353,7 @@ import com.music.ortol.shared.ui.screens.pageKey
 import com.music.ortol.shared.ui.screens.toHomeSection
 import com.music.ortol.shared.ui.settings.SettingsPageId
 import com.music.ortol.shared.ui.theme.resolveThemeSeedColor
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.LocalMouseScrollFactors
 import com.music.ortol.shared.utils.BlockScreenshots
 import com.music.ortol.shared.utils.extractListenTogetherRoomCode
@@ -970,10 +970,8 @@ fun OrtolApp(
                                 } else {
                                     buttonModifier
                                 }
-                            ).tvFocusHighlight(
+                            ).focusOutline(
                                 CircleShape,
-                                scale = 1.08f,
-                                bringIntoView = false,
                             ).navigationPopupSource(),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
@@ -1500,10 +1498,8 @@ fun OrtolApp(
                                                             floating = useFloatingTopBar,
                                                             onClick = { navigator.navigate(Screen.History) },
                                                             modifier =
-                                                                Modifier.tvFocusHighlight(
+                                                                Modifier.focusOutline(
                                                                     CircleShape,
-                                                                    scale = 1.08f,
-                                                                    bringIntoView = false,
                                                                 ),
                                                         ) {
                                                             Icon(
@@ -1531,10 +1527,8 @@ fun OrtolApp(
                                                             floating = useFloatingTopBar,
                                                             onClick = { navigator.navigate(Screen.Devtools) },
                                                             modifier =
-                                                                Modifier.tvFocusHighlight(
+                                                                Modifier.focusOutline(
                                                                     CircleShape,
-                                                                    scale = 1.08f,
-                                                                    bringIntoView = false,
                                                                 ),
                                                         ) {
                                                             Icon(
@@ -1549,10 +1543,8 @@ fun OrtolApp(
                                                             floating = useFloatingTopBar,
                                                             onClick = { navigator.navigate(Screen.ListenTogether) },
                                                             modifier =
-                                                                Modifier.tvFocusHighlight(
+                                                                Modifier.focusOutline(
                                                                     CircleShape,
-                                                                    scale = 1.08f,
-                                                                    bringIntoView = false,
                                                                 ),
                                                         ) {
                                                             Icon(

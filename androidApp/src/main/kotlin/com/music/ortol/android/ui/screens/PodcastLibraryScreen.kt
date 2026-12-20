@@ -115,7 +115,7 @@ import com.music.ortol.shared.ui.menu.BuiltinPlaylistMenuButton
 import com.music.ortol.shared.ui.menu.groupedMenuItemShapes
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
 import com.music.ortol.shared.ui.theme.gridCellShape
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.utils.formatDuration
 import com.music.ortol.shared.utils.normalizeForSearch
 import kotlinx.coroutines.launch
@@ -576,7 +576,7 @@ private fun DownloadSortHeader(
                             onClick = { expanded = true },
                             modifier =
                                 Modifier
-                                    .tvFocusHighlight(
+                                    .focusOutline(
                                         RoundedCornerShape(
                                             topStart = 24.dp,
                                             bottomStart = 24.dp,
@@ -605,7 +605,7 @@ private fun DownloadSortHeader(
                             onClick = onToggleDirection,
                             modifier =
                                 Modifier
-                                    .tvFocusHighlight(
+                                    .focusOutline(
                                         RoundedCornerShape(
                                             topStart = 4.dp,
                                             bottomStart = 4.dp,
@@ -662,7 +662,7 @@ private fun DownloadSortHeader(
             if (showSearch) {
                 FilledTonalIconButton(
                     onClick = onSearchToggle,
-                    modifier = Modifier.size(40.dp).tvFocusHighlight(CircleShape),
+                    modifier = Modifier.size(40.dp).focusOutline(CircleShape),
                     colors =
                         IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor =

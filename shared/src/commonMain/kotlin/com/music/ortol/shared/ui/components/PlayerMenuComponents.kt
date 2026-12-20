@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 
 data class PlayerMenuAction(
     val icon: ImageVector,
@@ -85,7 +84,7 @@ fun PlayerMenuActionGroup(
                         .fillMaxWidth()
                         .animateContentSize()
                         .alpha(if (action.enabled) 1f else 0.6f)
-                        .tvFocusHighlight(shape)
+                        .focusOutline(shape)
                         .navigationPopupSource(shape),
                 shape = shape,
                 colors =
@@ -272,7 +271,7 @@ private fun Modifier.playerMenuActionClickable(
     shape: Shape,
 ): Modifier =
     semantics { role = Role.Button }
-        .tvFocusHighlight(shape)
+        .focusOutline(shape)
         .navigationPopupSource(shape)
         .clip(shape)
         .then(

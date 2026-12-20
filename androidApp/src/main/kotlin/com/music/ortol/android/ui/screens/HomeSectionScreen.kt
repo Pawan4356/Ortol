@@ -55,7 +55,7 @@ import com.music.ortol.shared.ui.screens.HomeShelfBuilder
 import com.music.ortol.shared.ui.screens.homeContentText
 import com.music.ortol.shared.ui.screens.pageKey
 import com.music.ortol.shared.ui.screens.toHomeSection
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -203,7 +203,7 @@ internal fun HomeSectionActions(
         ) {
             Button(
                 onClick = onPlayAll,
-                modifier = Modifier.weight(1f).tvFocusHighlight(),
+                modifier = Modifier.weight(1f).focusOutline(),
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Icon(OrtolIcons.Default.PlayArrow, contentDescription = null)
@@ -212,7 +212,7 @@ internal fun HomeSectionActions(
             }
             FilledTonalButton(
                 onClick = onShuffle,
-                modifier = Modifier.weight(1f).tvFocusHighlight(),
+                modifier = Modifier.weight(1f).focusOutline(),
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Icon(OrtolIcons.Rounded.Shuffle, contentDescription = null)

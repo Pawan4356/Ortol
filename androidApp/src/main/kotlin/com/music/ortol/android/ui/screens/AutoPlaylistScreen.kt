@@ -188,7 +188,7 @@ import com.music.ortol.shared.ui.screens.playlistContentText
 import com.music.ortol.shared.ui.screens.playlistOrderControlsText
 import com.music.ortol.shared.ui.selection.rememberSelectionState
 import com.music.ortol.shared.ui.settings.StorageConfirmationDialog
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.valentinilk.shimmer.shimmer
 import io.ktor.utils.io.jvm.javaio.toByteReadChannel
 import kotlinx.coroutines.CancellationException
@@ -803,7 +803,7 @@ fun AutoPlaylistScreen(
                     navigationIcon = {
                         IconButton(
                             onClick = onBackClick,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
+                            modifier = Modifier.focusOutline(CircleShape),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(OrtolIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
@@ -812,7 +812,7 @@ fun AutoPlaylistScreen(
                     actions = {
                         IconButton(
                             onClick = { editingCover = currentType },
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
+                            modifier = Modifier.focusOutline(CircleShape),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(OrtolIcons.Outlined.Edit, contentDescription = stringResource(Res.string.edit_playlist_cover))
@@ -845,7 +845,7 @@ fun AutoPlaylistScreen(
                         if (currentType != "liked") {
                             IconButton(
                                 onClick = { showCollectionMenu = true },
-                                modifier = Modifier.tvFocusHighlight(CircleShape),
+                                modifier = Modifier.focusOutline(CircleShape),
                                 shapes = IconButtonDefaults.shapes(),
                             ) {
                                 Icon(OrtolIcons.Default.MoreVert, stringResource(Res.string.more_actions))
@@ -853,7 +853,7 @@ fun AutoPlaylistScreen(
                         }
                         if (action != null) {
                             IconButton(
-                                modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
+                                modifier = Modifier.focusOutline(CircleShape).navigationPopupSource(),
                                 onClick = action,
                                 shapes = IconButtonDefaults.shapes(),
                             ) {

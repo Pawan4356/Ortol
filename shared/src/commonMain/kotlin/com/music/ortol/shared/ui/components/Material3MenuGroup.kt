@@ -30,7 +30,6 @@ import com.music.ortol.shared.ui.haptics.HapticEvent
 import com.music.ortol.shared.ui.haptics.rememberOrtolHaptics
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
 import com.music.ortol.shared.ui.theme.ComponentShapes
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 
 @Composable
 fun Material3MenuGroup(
@@ -87,7 +86,7 @@ private fun Material3MenuItemRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .tvFocusHighlight(shape)
+                .focusOutline(shape)
                 .navigationPopupSource(shape)
                 .clickable(
                     enabled = item.onClick != null,

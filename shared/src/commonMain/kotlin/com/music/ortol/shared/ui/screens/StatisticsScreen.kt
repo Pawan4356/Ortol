@@ -171,7 +171,7 @@ import com.music.ortol.shared.ui.statistics.canExportStatistics
 import com.music.ortol.shared.ui.statistics.statisticsAlbumSongs
 import com.music.ortol.shared.ui.statistics.statisticsDateRangeLabel
 import com.music.ortol.shared.ui.theme.ComponentShapes
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.DragScrollableColumn
 import com.music.ortol.shared.ui.utils.carouselCaption
 import com.music.ortol.shared.ui.utils.carouselScroll
@@ -409,7 +409,7 @@ fun StatisticsScreen(
                                                     Modifier
                                                         .fillMaxWidth()
                                                         .height(ButtonDefaults.MediumContainerHeight)
-                                                        .tvFocusHighlight(CircleShape),
+                                                        .focusOutline(CircleShape),
                                                 shapes = ButtonDefaults.shapes(),
                                             ) {
                                                 Icon(OrtolIcons.Rounded.Shuffle, null)
@@ -479,7 +479,7 @@ fun StatisticsScreen(
                                 modifier =
                                     Modifier
                                         .blockInput(!state.canExportStatistics())
-                                        .tvFocusHighlight(FloatingActionButtonDefaults.extendedFabShape),
+                                        .focusOutline(FloatingActionButtonDefaults.extendedFabShape),
                                 onClick = {
                                     shareSnapshot =
                                         state.copy(
@@ -513,7 +513,7 @@ fun StatisticsScreen(
 
 @Composable
 private fun BackButton(onBack: () -> Unit) {
-    IconButton(onClick = onBack, modifier = Modifier.tvFocusHighlight(CircleShape), shapes = IconButtonDefaults.shapes()) {
+    IconButton(onClick = onBack, modifier = Modifier.focusOutline(CircleShape), shapes = IconButtonDefaults.shapes()) {
         Icon(OrtolIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
     }
 }
@@ -576,7 +576,7 @@ private fun PeriodButtons(
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 StatisticsPeriodMode.entries.forEach { mode ->
                     DropdownMenuItem(
-                        modifier = Modifier.tvFocusHighlight(RoundedCornerShape(4.dp)),
+                        modifier = Modifier.focusOutline(RoundedCornerShape(4.dp)),
                         text = {
                             Text(
                                 stringResource(
@@ -596,7 +596,7 @@ private fun PeriodButtons(
                         },
                     )
                 }
-                DropdownMenuItem(modifier = Modifier.tvFocusHighlight(RoundedCornerShape(4.dp)), text = {
+                DropdownMenuItem(modifier = Modifier.focusOutline(RoundedCornerShape(4.dp)), text = {
                     Text(stringResource(Res.string.statistics_choose_dates))
                 }, onClick = {
                     expanded = false
@@ -626,7 +626,7 @@ private fun PeriodButtons(
                             onCheckedChange = { onSelected(period) },
                             interactionSource = interactions,
                             shapes = shapes,
-                            modifier = Modifier.animateWidth(interactions).tvFocusHighlight(shapes.shape),
+                            modifier = Modifier.animateWidth(interactions).focusOutline(shapes.shape),
                         ) {
                             Text(labels[index], maxLines = 1, softWrap = false)
                         }

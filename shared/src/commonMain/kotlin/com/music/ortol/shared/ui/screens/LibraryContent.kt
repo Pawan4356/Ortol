@@ -162,7 +162,7 @@ import com.music.ortol.shared.ui.navigation.blockInput
 import com.music.ortol.shared.ui.navigation.widthBreakpoint
 import com.music.ortol.shared.ui.player.staticConnectedLeadingButtonShapes
 import com.music.ortol.shared.ui.player.staticConnectedTrailingButtonShapes
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.DragScrollableGrid
 import com.music.ortol.shared.ui.utils.desktopArrowScroll
 import com.music.ortol.shared.utils.containsNormalized
@@ -889,7 +889,7 @@ private fun LibraryHeader(
                                 onClick = { sortExpanded = true },
                                 modifier =
                                     Modifier
-                                        .tvFocusHighlight(
+                                        .focusOutline(
                                             RoundedCornerShape(
                                                 topStart = 24.dp,
                                                 bottomStart = 24.dp,
@@ -919,7 +919,7 @@ private fun LibraryHeader(
                                 enabled = sortType != LibrarySortType.MANUAL,
                                 modifier =
                                     Modifier
-                                        .tvFocusHighlight(
+                                        .focusOutline(
                                             RoundedCornerShape(
                                                 topStart = 4.dp,
                                                 bottomStart = 4.dp,
@@ -975,7 +975,7 @@ private fun LibraryHeader(
                 }
                 FilledTonalIconButton(
                     onClick = onSearchToggle,
-                    modifier = Modifier.size(40.dp).tvFocusHighlight(CircleShape),
+                    modifier = Modifier.size(40.dp).focusOutline(CircleShape),
                     colors =
                         IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor =
@@ -1003,7 +1003,7 @@ private fun LibraryHeader(
                 Box(Modifier.trackPressPosition { gridSizeMenuOffset = it.round() }) {
                     FilledTonalIconButton(
                         onClick = { gridSizeExpanded = true },
-                        modifier = Modifier.size(40.dp).tvFocusHighlight(CircleShape).menuAnchorSemantics(gridSizeExpanded),
+                        modifier = Modifier.size(40.dp).focusOutline(CircleShape).menuAnchorSemantics(gridSizeExpanded),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(OrtolIcons.Outlined.Tune, contentDescription = stringResource(Res.string.display_density))
@@ -1034,7 +1034,7 @@ private fun LibraryHeader(
                                 checked = isGridView == grid,
                                 interactionSource = interactionSource,
                                 onCheckedChange = { onGridViewChange(grid) },
-                                modifier = Modifier.size(40.dp).animateWidth(interactionSource, 12.dp).tvFocusHighlight(shapes.shape),
+                                modifier = Modifier.size(40.dp).animateWidth(interactionSource, 12.dp).focusOutline(shapes.shape),
                                 shapes = shapes,
                                 contentPadding = PaddingValues(0.dp),
                             ) {

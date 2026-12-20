@@ -53,7 +53,6 @@ import com.music.ortol.shared.model.RepeatMode
 import com.music.ortol.shared.ui.haptics.HapticEvent
 import com.music.ortol.shared.ui.haptics.rememberOrtolHaptics
 import com.music.ortol.shared.ui.icons.OrtolIcons
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
 data class VintagePlayerControlsText(
@@ -152,7 +151,7 @@ fun VintagePlayerControls(
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             checkedContentColor = MaterialTheme.colorScheme.primary,
                         ),
-                    modifier = Modifier.tvFocusHighlight(CircleShape),
+                    modifier = Modifier.focusOutline(CircleShape),
                     shapes = IconButtonDefaults.toggleableShapes(),
                 ) {
                     Icon(
@@ -170,7 +169,7 @@ fun VintagePlayerControls(
                 modifier =
                     primaryButtonModifier
                         .size(buttonSize)
-                        .tvFocusHighlight(CircleShape)
+                        .focusOutline(CircleShape)
                         .episodeLongPress(enabled && onSkipPrevious != null, forward = false, action = onLongSkipPrevious),
                 shapes = IconButtonDefaults.shapes(),
             ) {
@@ -190,7 +189,7 @@ fun VintagePlayerControls(
                     primaryButtonModifier
                         .size(playButtonSize)
                         .scale(scale.value)
-                        .tvFocusHighlight(CircleShape)
+                        .focusOutline(CircleShape)
                         .then(
                             if (playPauseFocusRequester != null) Modifier.focusRequester(playPauseFocusRequester) else Modifier,
                         ),
@@ -225,7 +224,7 @@ fun VintagePlayerControls(
                 modifier =
                     primaryButtonModifier
                         .size(buttonSize)
-                        .tvFocusHighlight(CircleShape)
+                        .focusOutline(CircleShape)
                         .episodeLongPress(enabled && onSkipNext != null, forward = true, action = onLongSkipNext),
                 shapes = IconButtonDefaults.shapes(),
             ) {
@@ -250,7 +249,7 @@ fun VintagePlayerControls(
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
                         ),
-                    modifier = Modifier.tvFocusHighlight(CircleShape).semantics { stateDescription = repeatDescription },
+                    modifier = Modifier.focusOutline(CircleShape).semantics { stateDescription = repeatDescription },
                     shapes = IconButtonDefaults.shapes(),
                 ) {
                     Icon(

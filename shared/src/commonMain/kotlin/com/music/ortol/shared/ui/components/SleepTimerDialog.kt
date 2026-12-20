@@ -91,7 +91,6 @@ import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.playback.retainPlaybackKeyFocus
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 import com.music.ortol.shared.utils.formatDuration
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -237,7 +236,7 @@ fun SleepTimerDialog(
                                 scope.launch { minutes.animateScrollToOption(defaults.durationMinutes % 60) }
                             },
                             enabled = canReset,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
+                            modifier = Modifier.focusOutline(CircleShape),
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Text(stringResource(Res.string.reset), maxLines = 1, softWrap = false)
@@ -249,7 +248,7 @@ fun SleepTimerDialog(
                     ) {
                         OutlinedButton(
                             onClick = onDismiss,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
+                            modifier = Modifier.focusOutline(CircleShape),
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Text(
@@ -286,7 +285,7 @@ fun SleepTimerDialog(
                                 onDismiss()
                             },
                             enabled = displayedState.isActive || canStart,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
+                            modifier = Modifier.focusOutline(CircleShape),
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Text(
@@ -341,7 +340,7 @@ private fun DurationField(
         state = state,
         contentDescription = label,
         // ScrollField is a VerticalPager without its own height; the dialog's scrolling column would give it infinite height.
-        modifier = modifier.height(ScrollFieldDefaults.ScrollFieldHeight).tvFocusHighlight(shape).retainPlaybackKeyFocus(),
+        modifier = modifier.height(ScrollFieldDefaults.ScrollFieldHeight).focusOutline(shape).retainPlaybackKeyFocus(),
     )
 }
 
@@ -358,7 +357,7 @@ private fun QuickStopButton(
         checked = checked,
         onCheckedChange = { onClick() },
         shapes = shapes,
-        modifier = modifier.tvFocusHighlight(shapes.shape),
+        modifier = modifier.focusOutline(shapes.shape),
     ) {
         Icon(
             if (checked) OrtolIcons.Filled.Check else icon,
@@ -385,7 +384,7 @@ private fun SleepTimerOption(
         checked = checked,
         onCheckedChange = onCheckedChange,
         shapes = shapes,
-        modifier = Modifier.fillMaxWidth().tvFocusHighlight(shapes.shape),
+        modifier = Modifier.fillMaxWidth().focusOutline(shapes.shape),
         enabled = enabled,
         supportingContent = { Text(description) },
         trailingContent = { Checkbox(checked = checked, onCheckedChange = null, enabled = enabled) },

@@ -89,8 +89,7 @@ import com.music.ortol.shared.state.GlobalInnerTube
 import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.ui.components.ExpressiveSwitch
 import com.music.ortol.shared.ui.icons.OrtolIcons
-import com.music.ortol.shared.ui.tv.RequestTvFocus
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
 import com.music.ortol.shared.utils.BlockScreenshots
 import kotlinx.coroutines.CancellationException
@@ -425,7 +424,6 @@ fun TokenLoginScreen(
     }
 
     BlockScreenshots()
-    RequestTvFocus(showTokenFocus)
 
     Scaffold(
         modifier = Modifier.imePadding(),
@@ -473,7 +471,7 @@ fun TokenLoginScreen(
                                     Settings.shared.tokenLoginWarningDismissed = true
                                     showTokenFocus.requestFocus()
                                 },
-                                modifier = Modifier.align(Alignment.End).tvFocusHighlight(),
+                                modifier = Modifier.align(Alignment.End).focusOutline(),
                                 shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(50)),
                                 colors =
                                     ButtonDefaults.buttonColors(
@@ -518,7 +516,7 @@ fun TokenLoginScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .focusRequester(showTokenFocus)
-                                    .tvFocusHighlight(shape = switchShape)
+                                    .focusOutline(shape = switchShape)
                                     .toggleable(
                                         value = showToken,
                                         role = Role.Switch,
@@ -603,7 +601,7 @@ fun TokenLoginScreen(
                                 }
                             },
                             enabled = !isSaving,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).tvFocusHighlight(),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).focusOutline(),
                             shapes =
                                 ButtonDefaults.shapes(
                                     shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
@@ -658,7 +656,7 @@ private fun TokenLoginTextField(
             Modifier
                 .fillMaxWidth()
                 .semantics { contentDescription = label }
-                .tvFocusHighlight()
+                .focusOutline()
                 .onFocusChanged {
                     fieldFocused = it.isFocused
                     if (!it.hasFocus) keyboardRequested = false

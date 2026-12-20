@@ -36,8 +36,7 @@ import com.music.ortol.shared.ui.haptics.HapticEvent
 import com.music.ortol.shared.ui.haptics.rememberOrtolHaptics
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
-import com.music.ortol.shared.ui.tv.RequestTvFocus
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -79,12 +78,9 @@ fun <T> BoxScope.ExpressiveSelectionMenu(
                         val leadingIcon: (@Composable () -> Unit)? = optionIcon?.let { { it(option) } }
                         val supportingText: (@Composable () -> Unit)? = optionSupportingText?.invoke(option)?.let { { Text(it) } }
                         val focusRequester = remember { FocusRequester() }
-                        val initiallyFocused = if (selectedOption == null) index == 0 else option == selectedOption
-                        if (initiallyFocused) RequestTvFocus(focusRequester)
                         val itemModifier =
-                            Modifier.focusRequester(focusRequester).tvFocusHighlight(
+                            Modifier.focusRequester(focusRequester).focusOutline(
                                 shape = if (option == selectedOption) shapes.selectedShape else shapes.shape,
-                                scale = 1f,
                             )
                         if (selectedOption == null) {
                             DropdownMenuItem(

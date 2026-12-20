@@ -70,7 +70,7 @@ import com.music.ortol.shared.ui.components.singleLineMarquee
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.settings.LocalSettingsPageHasTopBar
 import com.music.ortol.shared.ui.settings.rememberSettingsPageScrollBehavior
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.segmentedGroupShape
 import org.jetbrains.compose.resources.stringResource
 
@@ -263,7 +263,7 @@ internal fun SettingsSubScreenItemRow(
                     .background(
                         color = backgroundColor,
                         shape = shape,
-                    ).tvFocusHighlight(shape)
+                    ).focusOutline(shape)
                     .then(
                         if (item.checked != null) {
                             Modifier.toggleable(

@@ -96,7 +96,7 @@ import com.music.ortol.shared.ui.navigation.navigationPopupSource
 import com.music.ortol.shared.ui.screens.AlbumContent
 import com.music.ortol.shared.ui.screens.albumContentText
 import com.music.ortol.shared.ui.selection.rememberSelectionState
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.utils.ShareUrls
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -296,7 +296,7 @@ fun AlbumScreen(
                     navigationIcon = {
                         IconButton(
                             onClick = onBackClick,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
+                            modifier = Modifier.focusOutline(CircleShape),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
@@ -307,7 +307,7 @@ fun AlbumScreen(
                     },
                     actions = {
                         IconButton(
-                            modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
+                            modifier = Modifier.focusOutline(CircleShape).navigationPopupSource(),
                             onClick = { showMenu = true },
                             shapes = IconButtonDefaults.shapes(),
                         ) {

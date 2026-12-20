@@ -160,7 +160,7 @@ import com.music.ortol.shared.ui.screens.PlaylistContent
 import com.music.ortol.shared.ui.screens.playlistContentText
 import com.music.ortol.shared.ui.screens.playlistOrderControlsText
 import com.music.ortol.shared.ui.selection.rememberSelectionState
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.utils.ArtworkPrefetchWindow
 import com.music.ortol.shared.utils.ShareUrls
 import kotlinx.coroutines.CancellationException
@@ -742,7 +742,7 @@ fun PlaylistScreen(
                     navigationIcon = {
                         IconButton(
                             onClick = onBackClick,
-                            modifier = Modifier.tvFocusHighlight(CircleShape),
+                            modifier = Modifier.focusOutline(CircleShape),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
@@ -753,7 +753,7 @@ fun PlaylistScreen(
                     },
                     actions = {
                         IconButton(
-                            modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
+                            modifier = Modifier.focusOutline(CircleShape).navigationPopupSource(),
                             onClick = { showMenu = true },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
@@ -1178,7 +1178,7 @@ fun PlaylistScreen(
                                 TextButton(
                                     onClick = { launchCoverPicker() },
                                     enabled = coverReadJob == null,
-                                    modifier = Modifier.tvFocusHighlight(CircleShape),
+                                    modifier = Modifier.focusOutline(CircleShape),
                                     shapes = ButtonDefaults.shapes(),
                                 ) {
                                     Text(stringResource(Res.string.choose_from_library))
@@ -1186,7 +1186,7 @@ fun PlaylistScreen(
                                 if (stagedCoverUri != null || hasStagedCustom) {
                                     TextButton(
                                         onClick = { stageCoverRemoval() },
-                                        modifier = Modifier.tvFocusHighlight(CircleShape),
+                                        modifier = Modifier.focusOutline(CircleShape),
                                         shapes = ButtonDefaults.shapes(),
                                     ) {
                                         Text(stringResource(Res.string.remove_custom_image))

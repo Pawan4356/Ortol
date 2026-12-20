@@ -165,7 +165,6 @@ import com.music.ortol.shared.ui.haptics.OrtolHaptics
 import com.music.ortol.shared.ui.haptics.rememberOrtolHaptics
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.player.shouldShowMusicVideoSurface
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 import com.music.ortol.shared.ui.utils.nativeBlurCompat
 import com.music.ortol.shared.ui.utils.supportsNativeBlur
 import kotlinx.coroutines.CancellationException
@@ -428,7 +427,7 @@ fun MiniPlayer(
                 modifier =
                     Modifier
                         .then(if (cardFocusRequester != null) Modifier.focusRequester(cardFocusRequester) else Modifier)
-                        .tvFocusHighlight(scale = 1f)
+                        .focusOutline()
                         .graphicsLayer { translationX = dragOffset.value.x },
                 onDpadExpand = {
                     hapticManager.perform(HapticEvent.PRESS)
@@ -835,7 +834,7 @@ internal fun MiniPlayerCard(
                     if (isTv) {
                         Modifier
                             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-                            .tvFocusHighlight(scale = 1f)
+                            .focusOutline()
                             .clickable(onClick = onDpadExpand)
                     } else {
                         Modifier
@@ -1246,7 +1245,7 @@ private fun VintageMiniPlayerContent(
 
         IconButton(
             onClick = onTogglePlayPause,
-            modifier = Modifier.testTag("mini_player_play").tvFocusHighlight(CircleShape, scale = 1f),
+            modifier = Modifier.testTag("mini_player_play").focusOutline(CircleShape),
             shapes = IconButtonDefaults.shapes(),
         ) {
             if (isPlaybackLoading) {
@@ -1289,7 +1288,7 @@ private fun VintageMiniPlayerContent(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 ),
-            modifier = Modifier.testTag("mini_player_skip_next").tvFocusHighlight(CircleShape, scale = 1f),
+            modifier = Modifier.testTag("mini_player_skip_next").focusOutline(CircleShape),
             shapes = IconButtonDefaults.shapes(),
         ) {
             Icon(
@@ -1369,7 +1368,7 @@ private fun PlayButtonWithProgress(
                     .size(40.dp)
                     .clip(CircleShape)
                     .testTag("mini_player_play")
-                    .tvFocusHighlight(CircleShape, scale = 1.08f, borderWidth = 4.dp)
+                    .focusOutline(CircleShape, borderWidth = 4.dp)
                     .semantics { contentDescription = actionLabel }
                     .clickable(role = Role.Button, onClick = onClick),
         ) {

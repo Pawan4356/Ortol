@@ -277,7 +277,7 @@ import com.music.ortol.shared.ui.settings.SettingsTone
 import com.music.ortol.shared.ui.settings.SettingsUiRegistryBuilder
 import com.music.ortol.shared.ui.settings.integrationStatus
 import com.music.ortol.shared.ui.settings.settingsPageSubtitle
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.DragScrollableColumn
 import com.music.ortol.shared.ui.utils.carouselScroll
 import com.music.ortol.shared.ui.utils.toPolygonShape
@@ -1136,7 +1136,7 @@ private fun ExpressiveButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = ButtonDefaults.MediumContainerHeight).tvFocusHighlight(CircleShape),
+        modifier = modifier.heightIn(min = ButtonDefaults.MediumContainerHeight).focusOutline(CircleShape),
         enabled = enabled,
         shapes = ButtonDefaults.shapes(),
         colors = colors,
@@ -1155,7 +1155,7 @@ private fun ExpressiveOutlinedButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp).tvFocusHighlight(CircleShape),
+        modifier = modifier.heightIn(min = 48.dp).focusOutline(CircleShape),
         enabled = enabled,
         shapes = ButtonDefaults.shapes(),
     ) {
@@ -1274,7 +1274,7 @@ private fun UsernameRow(
                 }
                 OutlinedButton(
                     onClick = onEdit,
-                    modifier = Modifier.heightIn(min = ButtonDefaults.MinHeight).tvFocusHighlight(CircleShape),
+                    modifier = Modifier.heightIn(min = ButtonDefaults.MinHeight).focusOutline(CircleShape),
                     shapes = ButtonDefaults.shapes(),
                     contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                 ) {
@@ -1387,7 +1387,7 @@ private fun ExpressiveTab(
             modifier
                 .heightIn(
                     min = ButtonDefaults.MediumContainerHeight,
-                ).tvFocusHighlight(CircleShape)
+                ).focusOutline(CircleShape)
                 .clip(ToggleButtonDefaults.shape),
     ) {
         Text(
@@ -1587,7 +1587,7 @@ private fun ListenTogetherRoomScreen(
                 shapes = IconButtonDefaults.shapes(),
                 modifier =
                     Modifier
-                        .tvFocusHighlight(CircleShape)
+                        .focusOutline(CircleShape)
                         .pointerInput(Unit) {
                             awaitPointerEventScope {
                                 while (true) {
@@ -1896,7 +1896,7 @@ private fun ListenTogetherScaffold(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val navigationIcon: @Composable () -> Unit = {
         if (onNavigateBack != null) {
-            IconButton(onClick = onNavigateBack, modifier = Modifier.tvFocusHighlight(CircleShape), shapes = IconButtonDefaults.shapes()) {
+            IconButton(onClick = onNavigateBack, modifier = Modifier.focusOutline(CircleShape), shapes = IconButtonDefaults.shapes()) {
                 Icon(OrtolIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
             }
         }

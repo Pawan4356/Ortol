@@ -82,7 +82,7 @@ import com.music.ortol.shared.ui.components.YTListItem
 import com.music.ortol.shared.ui.components.images.ImageLoadingPlaceholder
 import com.music.ortol.shared.ui.components.rememberItemPlayback
 import com.music.ortol.shared.ui.icons.OrtolIcons
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.DragScrollableGrid
 import com.music.ortol.shared.ui.utils.desktopArrowScroll
 import com.music.ortol.shared.utils.isDesktop
@@ -387,7 +387,7 @@ fun BrowseContent(
                                                 isPlaying = playback.isPlaying,
                                                 enabled = enabled,
                                                 clickableMetadata = !sectionPage,
-                                                modifier = if (sectionPage) Modifier.tvFocusHighlight() else Modifier,
+                                                modifier = if (sectionPage) Modifier.focusOutline() else Modifier,
                                             )
                                         }
                                         if (item is SongItem && enabled) songContainer(item, row) else row()
@@ -406,7 +406,7 @@ fun BrowseContent(
                                             clickableMetadata = !sectionPage,
                                             modifier =
                                                 Modifier.fillMaxWidth().then(
-                                                    if (sectionPage) Modifier.tvFocusHighlight() else Modifier,
+                                                    if (sectionPage) Modifier.focusOutline() else Modifier,
                                                 ),
                                             fillWidth = true,
                                             artworkAspectRatio = if (isVideo) 16f / 9f else null,

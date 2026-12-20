@@ -197,7 +197,7 @@ import com.music.ortol.shared.ui.haptics.rememberOrtolHaptics
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
 import com.music.ortol.shared.ui.theme.ComponentShapes
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
 import com.music.ortol.shared.utils.Logger
 import com.music.ortol.shared.viewmodels.PlayerViewModel
@@ -780,7 +780,7 @@ private fun LandscapePlayerModeSwitcher(
             contentPadding = PaddingValues(0.dp),
             colors = colors,
             modifier =
-                Modifier.size(width = 46.dp, height = buttonHeight).tvFocusHighlight(
+                Modifier.size(width = 46.dp, height = buttonHeight).focusOutline(
                     staticConnectedLeadingButtonShapes().shape,
                     color = if (songSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                 ),
@@ -806,7 +806,7 @@ private fun LandscapePlayerModeSwitcher(
             contentPadding = PaddingValues(0.dp),
             colors = colors,
             modifier =
-                Modifier.size(width = 46.dp, height = buttonHeight).tvFocusHighlight(
+                Modifier.size(width = 46.dp, height = buttonHeight).focusOutline(
                     staticConnectedTrailingButtonShapes().shape,
                     color = if (isVideoActive) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                 ),
@@ -857,7 +857,7 @@ private fun LandscapePlayerCollapseButton(
         modifier =
             modifier
                 .size(buttonSize)
-                .tvFocusHighlight(CircleShape)
+                .focusOutline(CircleShape)
                 .then(if (useLightClassicColors) Modifier else Modifier.playerControlBlend()),
     ) {
         Icon(
@@ -900,7 +900,7 @@ private fun LandscapePlayerCastButton(
         modifier =
             modifier
                 .size(buttonSize)
-                .tvFocusHighlight(
+                .focusOutline(
                     CircleShape,
                     color =
                         when {
@@ -1113,7 +1113,7 @@ internal fun LandscapePlayerContent(
                 modifier =
                     Modifier
                         .size(if (compactHeight) 36.dp else 40.dp)
-                        .tvFocusHighlight(CircleShape, bringIntoView = false)
+                        .focusOutline(CircleShape)
                         .navigationPopupSource()
                         .playerControlBlend(),
             ) {

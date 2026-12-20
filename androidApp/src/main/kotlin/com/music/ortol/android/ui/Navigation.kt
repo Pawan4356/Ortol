@@ -58,7 +58,7 @@ import com.music.ortol.shared.ui.navigation.Navigator
 import com.music.ortol.shared.ui.navigation.Screen
 import com.music.ortol.shared.ui.navigation.isNavigationBar
 import com.music.ortol.shared.ui.navigation.visibleSidebarScreens
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -194,10 +194,8 @@ fun OrtolNavigationScaffold(
             val index = screens.indexOf(screen)
             searchLongPressModifier(screen)
                 .focusProperties { canFocus = navigationVisible }
-                .tvFocusHighlight(
+                .focusOutline(
                     shape = RoundedCornerShape(16.dp),
-                    scale = 1.04f,
-                    bringIntoView = false,
                 ).then(
                     if (usesNavigationRail && isTv) {
                         Modifier.focusRequester(itemFocusRequesters[index]).focusProperties {

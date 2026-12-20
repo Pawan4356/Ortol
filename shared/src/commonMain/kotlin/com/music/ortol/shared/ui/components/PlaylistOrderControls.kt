@@ -43,7 +43,6 @@ import com.music.ortol.shared.model.allowsReordering
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.menu.ExpressiveSelectionMenu
 import com.music.ortol.shared.ui.menu.trackPressPosition
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 
 data class PlaylistOrderControlsText(
     val sortLabels: Map<PlaylistSongSort, String>,
@@ -92,7 +91,7 @@ fun PlaylistOrderControls(
                         modifier =
                             Modifier
                                 .focusRequester(leadingFocusRequester)
-                                .tvFocusHighlight(
+                                .focusOutline(
                                     RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 4.dp, bottomEnd = 4.dp),
                                 ).menuAnchorSemantics(sortMenuExpanded)
                                 .semantics { contentDescription = text.sortOptions },
@@ -120,7 +119,7 @@ fun PlaylistOrderControls(
                         modifier =
                             Modifier
                                 .focusRequester(trailingFocusRequester)
-                                .tvFocusHighlight(
+                                .focusOutline(
                                     RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 24.dp, bottomEnd = 24.dp),
                                 ).clip(
                                     RoundedCornerShape(
@@ -161,7 +160,7 @@ fun PlaylistOrderControls(
             FilledTonalButton(
                 onClick = { onReorderModeChange(!reorderMode) },
                 enabled = reorderMode || sort.allowsReordering(),
-                modifier = Modifier.tvFocusHighlight(CircleShape).semantics { selected = reorderMode },
+                modifier = Modifier.focusOutline(CircleShape).semantics { selected = reorderMode },
                 colors =
                     ButtonDefaults.filledTonalButtonColors(
                         containerColor =

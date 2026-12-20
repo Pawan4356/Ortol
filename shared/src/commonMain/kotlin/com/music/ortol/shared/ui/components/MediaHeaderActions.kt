@@ -80,7 +80,6 @@ import com.music.ortol.shared.generated.resources.search_songs
 import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.playback.retainPlaybackKeyFocus
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -133,7 +132,7 @@ fun InlineSearchRow(
                     if (onSearchToggle != null) {
                         FilledTonalIconButton(
                             onClick = onSearchToggle,
-                            modifier = Modifier.focusRequester(searchButtonFocus).tvFocusHighlight(CircleShape),
+                            modifier = Modifier.focusRequester(searchButtonFocus).focusOutline(CircleShape),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(OrtolIcons.Default.Search, placeholder)

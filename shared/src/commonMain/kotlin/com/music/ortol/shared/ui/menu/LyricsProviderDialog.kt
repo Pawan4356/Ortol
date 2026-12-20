@@ -76,7 +76,7 @@ import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.GroupedListItem
 import com.music.ortol.shared.ui.components.loadingShimmer
 import com.music.ortol.shared.ui.icons.OrtolIcons
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
 import com.music.ortol.shared.utils.formatDuration
 import org.jetbrains.compose.resources.stringResource
@@ -132,7 +132,7 @@ fun LyricsProviderDialog(
                                         modifier =
                                             Modifier
                                                 .fillMaxWidth()
-                                                .tvFocusHighlight()
+                                                .focusOutline()
                                                 .clickable { search.toggle(group.provider) }
                                                 .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -195,7 +195,7 @@ private fun LyricsResultCard(
             Modifier
                 .fillMaxWidth()
                 .animateContentSize()
-                .tvFocusHighlight()
+                .focusOutline()
                 .clickable(onClick = onSelect)
                 .padding(12.dp),
         ) {
@@ -251,7 +251,7 @@ private fun ExpandButton(
         onClick = onClick,
         shapes = IconButtonDefaults.shapes(),
         colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        modifier = Modifier.tvFocusHighlight().semantics { stateDescription = state },
+        modifier = Modifier.focusOutline().semantics { stateDescription = state },
     ) {
         Icon(
             if (expanded) OrtolIcons.Outlined.KeyboardArrowUp else OrtolIcons.Outlined.KeyboardArrowDown,

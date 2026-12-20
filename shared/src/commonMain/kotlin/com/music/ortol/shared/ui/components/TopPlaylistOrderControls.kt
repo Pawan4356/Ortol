@@ -47,7 +47,6 @@ import com.music.ortol.shared.model.TopPlaylistPeriod
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.menu.ExpressiveSelectionMenu
 import com.music.ortol.shared.ui.menu.trackPressPosition
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
 data class TopPlaylistOrderControlsText(
@@ -103,7 +102,7 @@ fun TopPlaylistOrderControls(
                         modifier =
                             Modifier
                                 .focusRequester(leadingFocusRequester)
-                                .tvFocusHighlight(
+                                .focusOutline(
                                     RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 4.dp, bottomEnd = 4.dp),
                                 ).menuAnchorSemantics(menuExpanded)
                                 .semantics { contentDescription = text.sortOptions },
@@ -124,7 +123,7 @@ fun TopPlaylistOrderControls(
                         modifier =
                             Modifier
                                 .focusRequester(trailingFocusRequester)
-                                .tvFocusHighlight(
+                                .focusOutline(
                                     RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 24.dp, bottomEnd = 24.dp),
                                 ).clip(
                                     RoundedCornerShape(

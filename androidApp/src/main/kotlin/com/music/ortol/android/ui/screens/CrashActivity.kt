@@ -125,8 +125,6 @@ import com.music.ortol.shared.ui.crash.CrashLogsScreen
 import com.music.ortol.shared.ui.crash.CrashScreenshotHint
 import com.music.ortol.shared.ui.crash.CrashScreenshotHintText
 import com.music.ortol.shared.ui.icons.OrtolIcons
-import com.music.ortol.shared.ui.tv.tvHorizontalScrollFocus
-import com.music.ortol.shared.ui.tv.tvVerticalScrollFocus
 import com.music.ortol.shared.ui.utils.setText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -416,8 +414,7 @@ private fun CrashScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
                     .padding(horizontal = 16.dp)
-                    .verticalScroll(verticalScrollState)
-                    .tvVerticalScrollFocus(verticalScrollState),
+                    .verticalScroll(verticalScrollState),
         ) {
             Text(
                 text = stringResource(Res.string.crash_description),
@@ -496,7 +493,7 @@ private fun CrashScreen(
                             lineHeight = 16.sp,
                         ),
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.horizontalScroll(horizontalScrollState).tvHorizontalScrollFocus(horizontalScrollState),
+                    modifier = Modifier.horizontalScroll(horizontalScrollState),
                 )
             }
 

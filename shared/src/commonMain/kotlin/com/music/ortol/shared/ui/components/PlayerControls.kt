@@ -121,7 +121,6 @@ import com.music.ortol.shared.ui.haptics.HapticEvent
 import com.music.ortol.shared.ui.haptics.rememberOrtolHaptics
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -462,7 +461,7 @@ fun PlayerPrimaryControls(
                     Modifier
                         .height(effectiveSideButtonHeight)
                         .pointerHoverIcon(PointerIcon.Hand)
-                        .tvFocusHighlight(sideShape, scale = 1f)
+                        .focusOutline(sideShape)
                         .playerControlBlend()
                         .episodeLongPress(onSkipPrevious != null, forward = false, action = onLongSkipPrevious),
             ) {
@@ -496,7 +495,7 @@ fun PlayerPrimaryControls(
                     Modifier
                         .height(buttonHeight)
                         .pointerHoverIcon(PointerIcon.Hand)
-                        .tvFocusHighlight(playShape, scale = 1f, color = centerButtonContentColor)
+                        .focusOutline(playShape, color = centerButtonContentColor)
                         .then(
                             if (playPauseFocusRequester != null) {
                                 Modifier.focusRequester(playPauseFocusRequester)
@@ -555,7 +554,7 @@ fun PlayerPrimaryControls(
                     Modifier
                         .height(effectiveSideButtonHeight)
                         .pointerHoverIcon(PointerIcon.Hand)
-                        .tvFocusHighlight(sideShape, scale = 1f)
+                        .focusOutline(sideShape)
                         .playerControlBlend()
                         .episodeLongPress(onSkipNext != null, forward = true, action = onLongSkipNext),
             ) {
@@ -883,7 +882,7 @@ fun PlayerLikeShareButtons(
                                         indication = ripple(),
                                         onClick = { handleShareClick() },
                                         onLongClick = onAltShareClick?.let { { handleAltShareClick() } },
-                                    ).tvFocusHighlight(shareShape, scale = 1f)
+                                    ).focusOutline(shareShape)
                                     .semantics {
                                         contentDescription = if (isCopied) linkCopiedDesc else shareDesc
                                         role = Role.Button
@@ -939,9 +938,8 @@ fun PlayerLikeShareButtons(
                         modifier =
                             Modifier
                                 .width(buttonWidth)
-                                .tvFocusHighlight(
+                                .focusOutline(
                                     if (isTv) RoundedCornerShape(50) else ButtonGroupDefaults.connectedTrailingButtonShape,
-                                    scale = 1f,
                                     color = if (isLiked) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.primary,
                                 ).semantics { contentDescription = likeDesc },
                     ) {

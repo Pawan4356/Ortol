@@ -181,7 +181,7 @@ import com.music.ortol.shared.ui.navigation.NavigationBackHandler
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
 import com.music.ortol.shared.ui.theme.rememberReducedMotion
 import com.music.ortol.shared.ui.tv.TvReorderScrollTarget
-import com.music.ortol.shared.ui.tv.tvFocusHighlight
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.DragScrollableColumn
 import com.music.ortol.shared.ui.utils.queueVerticalBlur
 import com.music.ortol.shared.utils.Logger
@@ -582,7 +582,7 @@ fun QueueScreen(
                                     tvMenuEntryKey = null
                                     tvMenuOpen = true
                                 },
-                                modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
+                                modifier = Modifier.focusOutline(CircleShape).navigationPopupSource(),
                                 shapes = IconButtonDefaults.shapes(),
                             ) {
                                 Icon(OrtolIcons.Rounded.MoreVert, stringResource(Res.string.more_options))
@@ -1003,7 +1003,7 @@ private fun QueueBottomToolbar(
                                 action.onClick()
                             },
                             enabled = action.enabled,
-                            modifier = Modifier.size(48.dp).tvFocusHighlight(CircleShape, scale = 1f).navigationPopupSource(),
+                            modifier = Modifier.size(48.dp).focusOutline(CircleShape).navigationPopupSource(),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(action.icon, contentDescription = action.title, tint = MaterialTheme.colorScheme.onSurface)
@@ -1015,7 +1015,7 @@ private fun QueueBottomToolbar(
                             hapticManager.perform(HapticEvent.PRESS)
                             onEvent(QueueEvent.ToggleSleepTimer)
                         },
-                        modifier = Modifier.size(48.dp).tvFocusHighlight(CircleShape, scale = 1f),
+                        modifier = Modifier.size(48.dp).focusOutline(CircleShape),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
@@ -1029,7 +1029,7 @@ private fun QueueBottomToolbar(
                             hapticManager.perform(HapticEvent.PRESS)
                             onEvent(QueueEvent.ToggleShuffle)
                         },
-                        modifier = Modifier.size(48.dp).tvFocusHighlight(CircleShape, scale = 1f),
+                        modifier = Modifier.size(48.dp).focusOutline(CircleShape),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
@@ -1043,7 +1043,7 @@ private fun QueueBottomToolbar(
                             hapticManager.perform(HapticEvent.PRESS)
                             onEvent(QueueEvent.CycleRepeat)
                         },
-                        modifier = Modifier.size(48.dp).tvFocusHighlight(CircleShape, scale = 1f),
+                        modifier = Modifier.size(48.dp).focusOutline(CircleShape),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
@@ -1068,7 +1068,7 @@ private fun QueueBottomToolbar(
             Box {
                 Surface(
                     onClick = { selectionMenuOpen = true },
-                    modifier = Modifier.size(56.dp).tvFocusHighlight(RoundedCornerShape(16.dp), scale = 1f).navigationPopupSource(),
+                    modifier = Modifier.size(56.dp).focusOutline(RoundedCornerShape(16.dp)).navigationPopupSource(),
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.tertiaryFixedDim.copy(alpha = 0.85f),
                     contentColor = MaterialTheme.colorScheme.onTertiaryFixedVariant,
@@ -1095,7 +1095,7 @@ private fun QueueBottomToolbar(
         } else {
             Surface(
                 onClick = { onEvent(QueueEvent.Dismiss) },
-                modifier = Modifier.size(56.dp).tvFocusHighlight(RoundedCornerShape(16.dp), scale = 1f),
+                modifier = Modifier.size(56.dp).focusOutline(RoundedCornerShape(16.dp)),
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.tertiaryFixedDim.copy(alpha = 0.85f),
                 contentColor = MaterialTheme.colorScheme.onTertiaryFixedVariant,
@@ -1436,7 +1436,7 @@ private fun TrackItem(
             modifier
                 .fillMaxWidth()
                 .heightIn(min = 60.dp)
-                .tvFocusHighlight(shape)
+                .focusOutline(shape)
                 .currentSongSemantics(isActive, isPlaying)
                 .cursorContextMenu(contextMenu)
                 .combinedClickable(
