@@ -200,7 +200,6 @@ import com.music.ortol.shared.constants.RemoteApiAllowNetworkKey
 import com.music.ortol.shared.constants.RemoteApiClientsKey
 import com.music.ortol.shared.constants.RemoteApiEnabledKey
 import com.music.ortol.shared.constants.RemoteApiMcpEnabledKey
-import com.music.ortol.shared.constants.RemoteApiPortKey
 import com.music.ortol.shared.constants.ReplaceSystemPreviousWithLikeKey
 import com.music.ortol.shared.constants.ResumeOnBluetoothConnectKey
 import com.music.ortol.shared.constants.ResumeOnOpenModeKey
@@ -265,7 +264,6 @@ import com.music.ortol.shared.model.PlaylistPickerSort
 import com.music.ortol.shared.model.PlaylistSongSort
 import com.music.ortol.shared.model.SortDirection
 import com.music.ortol.shared.playback.SleepTimerDefaults
-import com.music.ortol.shared.remoteapi.DEFAULT_REMOTE_API_PORT
 import com.music.ortol.shared.update.ReleaseVersion
 import com.music.ortol.shared.youtube.playback.PlaybackNetworkState
 import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
@@ -809,11 +807,6 @@ class Settings(
     var deviceConnectDefaultDeviceId by preference(DeviceConnectDefaultDeviceIdKey, "")
     var deviceConnectServerPort by preference(DeviceConnectServerPortKey, 0)
 
-    var remoteApiEnabled by preference(RemoteApiEnabledKey, false)
-    var remoteApiMcpEnabled by preference(RemoteApiMcpEnabledKey, false)
-    var remoteApiAllowNetwork by preference(RemoteApiAllowNetworkKey, false)
-    var remoteApiPort by preference(RemoteApiPortKey, DEFAULT_REMOTE_API_PORT)
-    var remoteApiClients by preference(RemoteApiClientsKey, "")
 
     var swipeThumbnail by preference(true)
     var swipeSensitivity by preference(73f)

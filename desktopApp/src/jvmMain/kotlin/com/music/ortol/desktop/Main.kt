@@ -209,7 +209,6 @@ import com.music.ortol.shared.generated.resources.youtube_session_expired_messag
 import com.music.ortol.shared.generated.resources.youtube_session_expired_title
 import com.music.ortol.shared.network.WindowsTrustStore
 import com.music.ortol.shared.playlist.PendingPlaylistAdds
-import com.music.ortol.shared.remoteapi.RemoteApiHost
 import com.music.ortol.shared.scrobble.ScrobbleSessions
 import com.music.ortol.shared.settings.AppLayout
 import com.music.ortol.shared.settings.LibraryFilterType
@@ -1396,7 +1395,6 @@ private fun runDesktopApp(args: Array<String>) {
         // Integrations live outside the main window so they also run while a --minimized launch keeps it hidden.
         val playbackController = remember(backendReady) { if (backendReady) DesktopPlaybackController(AppState.scope) else null }
         if (playbackController != null) {
-            RemoteApiHost(remember { GlobalContext.get().get<MusicDatabase>() }, playbackController)
             // Windows hosts the token WebView in its own native window, so it needs no Compose window.
             if (OsUtil.isWindows) DesktopPageBoundTokenHost(GlobalContext.get().get<DesktopPageBoundTokenRuntime>())
         }

@@ -297,7 +297,6 @@ import com.music.ortol.shared.playback.LocalPlayerSession
 import com.music.ortol.shared.playback.PlaybackSnackbarEvents
 import com.music.ortol.shared.playlistimport.PlaylistImportProgressCard
 import com.music.ortol.shared.playlistimport.PlaylistImportStatusManager
-import com.music.ortol.shared.remoteapi.RemoteApiHost
 import com.music.ortol.shared.scrobble.ScrobbleSessions
 import com.music.ortol.shared.settings.MiniPlayerType
 import com.music.ortol.shared.settings.ResumeOnOpenMode
@@ -738,7 +737,6 @@ fun OrtolApp(
         val playerViewModel: PlayerViewModel = koinInject()
         val downloadManager: SongDownloadManager = koinInject()
         val database: MusicDatabase = koinInject()
-        RemoteApiHost(database, playbackController)
         val downloadedSongIds by
             remember(database) {
                 database.dao().cachedAudioIdsByKind(KIND_DOWNLOAD).distinctUntilChanged().map { ids ->
