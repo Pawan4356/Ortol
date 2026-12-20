@@ -130,7 +130,6 @@ fun HomeScreen(
     onNavigateToArtist: (String) -> Unit = {},
     onNavigateToPlaylist: (String, String?) -> Unit = { _, _ -> },
     onNavigateToPodcast: (String) -> Unit = {},
-    onNavigateToRecognition: () -> Unit = {},
     onNavigateToWrapped: () -> Unit = {},
     onNavigateToBrowse: (String, String?, String) -> Unit = { _, _, _ -> },
     onNavigateToVideoBrowse: (String, String?, String) -> Unit = onNavigateToBrowse,
@@ -443,7 +442,6 @@ fun HomeScreen(
             HomeFloatingActions(
                 visibleState = showFloatingActions,
                 bottomInsetState = floatingActionsBottomInset,
-                onRecognizeMusic = onNavigateToRecognition,
                 onShuffle = ::shuffleHomeContent,
                 modifier = Modifier.align(Alignment.BottomEnd),
             )
@@ -473,7 +471,6 @@ fun HomeScreen(
 private fun HomeFloatingActions(
     visibleState: State<Boolean>,
     bottomInsetState: State<Dp>,
-    onRecognizeMusic: () -> Unit,
     onShuffle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -488,17 +485,6 @@ private fun HomeFloatingActions(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SmallFloatingActionButton(
-                onClick = onRecognizeMusic,
-                shape = RoundedCornerShape(8.dp),
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ) {
-                Icon(
-                    imageVector = OrtolIcons.Outlined.AudioCapture,
-                    contentDescription = stringResource(Res.string.recognize_music),
-                )
-            }
             FloatingActionButton(
                 onClick = onShuffle,
                 shape = RoundedCornerShape(12.dp),

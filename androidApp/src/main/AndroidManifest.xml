@@ -39,8 +39,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="androidx.car.app.MEDIA_TEMPLATES" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -56,7 +54,6 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Required by the user-initiated updater in direct-distribution builds. -->
     <uses-permission
         android:name="android.permission.REQUEST_INSTALL_PACKAGES"
@@ -1003,46 +1000,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/turntable_widget_info" />
         </receiver>
-
-        <receiver
-            android:name="com.music.ortol.android.widget.RecognizerWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_recognizer_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/recognizer_widget_info" />
-        </receiver>
-
-        <service
-            android:name="com.music.ortol.android.recognition.RecognitionWidgetService"
-            android:exported="false"
-            android:foregroundServiceType="microphone|mediaProjection" />
-
-        <activity
-            android:name="com.music.ortol.android.recognition.RecognitionLaunchActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:launchMode="singleTask"
-            android:noHistory="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-
-        <service
-            android:name="com.music.ortol.android.quicksettings.MusicRecognizerTileService"
-            android:exported="true"
-            android:icon="@drawable/ic_widget_mic"
-            android:label="@string/recognize_music"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.ACTIVE_TILE"
-                android:value="true" />
-        </service>
 
         <receiver
             android:name="com.music.ortol.android.widget.WidgetActionReceiver"

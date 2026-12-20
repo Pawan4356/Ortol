@@ -8,8 +8,6 @@ package com.music.ortol.shared.db.entities
 import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
-import com.music.ortol.shared.model.SongItem
-import com.music.ortol.shared.recognition.recognitionSongItem
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -43,6 +41,3 @@ data class RecognitionHistory(
     val recognizedAt: LocalDateTime = Clock.System.now().toLocalDateTime(TimeZone.UTC),
     val liked: Boolean = false,
 )
-
-fun RecognitionHistory.toSongItem(): SongItem? =
-    recognitionSongItem(youtubeVideoId, title, artist, album, coverArtUrl, coverArtHqUrl, genre)

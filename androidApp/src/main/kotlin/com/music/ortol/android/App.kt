@@ -44,8 +44,6 @@ import com.music.ortol.android.playback.PlayerConnection
 import com.music.ortol.android.playback.SongDownloadManager
 import com.music.ortol.android.playback.SoundProof
 import com.music.ortol.android.playlistimport.AndroidPlaylistImportNotifier
-import com.music.ortol.android.quicksettings.MusicRecognizerTileService
-import com.music.ortol.android.recognition.MusicRecognitionService
 import com.music.ortol.android.scrobble.LastFmSessionNotification
 import com.music.ortol.android.ui.GlobalPlaybackNetworkMonitor
 import com.music.ortol.android.update.AppUpdateManager
@@ -58,8 +56,6 @@ import com.music.ortol.android.widget.ExpressiveWidgetReceiver
 import com.music.ortol.android.widget.OrtolWidgetManager
 import com.music.ortol.android.widget.MusicWidgetReceiver
 import com.music.ortol.android.widget.PlaylistWidgetReceiver
-import com.music.ortol.android.widget.RecognizerWidgetReceiver
-import com.music.ortol.android.widget.RecognizerWidgets
 import com.music.ortol.android.widget.TurntableWidgetReceiver
 import com.music.ortol.android.widget.WidgetThemeConfig
 import com.music.ortol.shared.api.lastfm.LastFM
@@ -228,7 +224,6 @@ class App :
             ExpressiveWidgetReceiver::class.java,
             PlaylistWidgetReceiver::class.java,
             TurntableWidgetReceiver::class.java,
-            RecognizerWidgetReceiver::class.java,
         ).forEach { receiver ->
             val component = ComponentName(this, receiver)
             val ids = manager.getAppWidgetIds(component)
@@ -423,22 +418,6 @@ class App :
             SongLikeState.recoverDatabaseLikes(get<MusicDatabase>())
         }
         get<CoroutineScope>().launch(Dispatchers.IO) { SentryManager.reportPlaybackClientStats() }
-        get<CoroutineScope>().launch {
-            MusicRecognitionService.status.collect {
-                try {
-                    TileService.requestListeningState(this@App, ComponentName(this@App, MusicRecognizerTileService::class.java))
-                } catch (_: IllegalArgumentException) {
-                    // Android rejects tile refreshes from a profile that is not the current user.
-                } catch (error: SecurityException) {
-                    Timber.tag(TAG).w(error, "Quick Settings tile refresh denied for this app or profile")
-                }
-            }
-        }
-        get<CoroutineScope>().launch {
-            MusicRecognitionService.status.collectLatest {
-                RecognizerWidgets.update(this@App)
-            }
-        }
         observeWidgetThemeChanges()
         SongMetadataState.bind(get<MusicDatabase>(), get<CoroutineScope>())
         PendingPlaylistAdds.bind(get<MusicDatabase>(), get<CoroutineScope>())

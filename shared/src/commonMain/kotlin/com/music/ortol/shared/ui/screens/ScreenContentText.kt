@@ -75,7 +75,6 @@ import com.music.ortol.shared.generated.resources.recap
 import com.music.ortol.shared.generated.resources.recent_from_searches
 import com.music.ortol.shared.generated.resources.recent_searches
 import com.music.ortol.shared.generated.resources.recently_played
-import com.music.ortol.shared.generated.resources.recognize_music
 import com.music.ortol.shared.generated.resources.recommended
 import com.music.ortol.shared.generated.resources.remove_from_recent_question
 import com.music.ortol.shared.generated.resources.remove_recent_search_action
@@ -417,8 +416,5 @@ fun searchScreenText() =
         searchPlaceholder = stringResource(Res.string.search_songs_artists_podcasts),
         back = stringResource(Res.string.back),
         clear = stringResource(Res.string.clear),
-        microphoneContentDescription =
-            stringResource(
-                if (Settings.shared.voiceSearchEnabled) Res.string.voice_search else Res.string.recognize_music,
-            ),
+        microphoneContentDescription = stringResource(Res.string.voice_search),
     )

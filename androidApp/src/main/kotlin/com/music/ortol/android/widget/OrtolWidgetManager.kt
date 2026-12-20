@@ -238,7 +238,6 @@ class OrtolWidgetManager(
             }
             refreshProgressDemand()
         }
-        RecognizerWidgets.update(context)
     }
 
     suspend fun updateIdleMusicWidgets(appWidgetIds: IntArray) =

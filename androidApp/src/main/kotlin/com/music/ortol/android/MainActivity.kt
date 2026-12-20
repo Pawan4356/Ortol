@@ -123,7 +123,6 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_UPDATE_INSTALL_ATTEMPT = "update_install_attempt"
         const val ACTION_LOGIN = "com.music.ortol.action.LOGIN"
         const val ACTION_BACKUP_RESTORE = "com.music.ortol.action.BACKUP_RESTORE"
-        const val ACTION_RECOGNITION = "com.music.ortol.action.RECOGNITION"
         const val ACTION_LASTFM = "com.music.ortol.action.LASTFM"
         const val ACTION_OPEN_WIDGET_TARGET = "com.music.ortol.action.OPEN_WIDGET_TARGET"
         const val EXTRA_WIDGET_TARGET_TYPE = "widget_target_type"
