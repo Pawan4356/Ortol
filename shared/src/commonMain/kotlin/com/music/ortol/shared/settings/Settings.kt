@@ -228,9 +228,6 @@ import com.music.ortol.shared.constants.SonosphereUsernameKey
 import com.music.ortol.shared.constants.SpeedDialArtworkRefreshTimesKey
 import com.music.ortol.shared.constants.SpeedDialSurprisePinnedKey
 import com.music.ortol.shared.constants.SponsorBlockEnabledKey
-import com.music.ortol.shared.constants.SupportPromptDismissedKey
-import com.music.ortol.shared.constants.SupportPromptLaunchThresholdKey
-import com.music.ortol.shared.constants.SupportPromptLaunchesKey
 import com.music.ortol.shared.constants.SwipeToRemoveFromQueueKey
 import com.music.ortol.shared.constants.SwipeToRemoveSongKey
 import com.music.ortol.shared.constants.SwipeToSongKey
@@ -349,9 +346,6 @@ class Settings(
     val artistNameAliases: Map<String, String> by derivedStateOf { ArtistNameAliases.deserialize(artistNameAliasesJson) }
 
     var tokenLoginWarningDismissed by preference(TokenLoginWarningDismissedKey, false)
-    var supportPromptDismissed by preference(SupportPromptDismissedKey, false)
-    var supportPromptLaunches by preference(SupportPromptLaunchesKey, 0)
-    var supportPromptLaunchThreshold by preference(SupportPromptLaunchThresholdKey, 0)
     var visitorData by preference("")
     var dataSyncId by preference("")
 

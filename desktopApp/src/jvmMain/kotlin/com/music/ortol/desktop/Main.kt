@@ -248,7 +248,6 @@ import com.music.ortol.shared.ui.navigation.Navigator
 import com.music.ortol.shared.ui.navigation.Screen
 import com.music.ortol.shared.ui.navigation.rememberNavigationState
 import com.music.ortol.shared.ui.playback.LocalPlaybackController
-import com.music.ortol.shared.ui.screens.SupportPrompt
 import com.music.ortol.shared.ui.settings.SettingsPageId
 import com.music.ortol.shared.ui.utils.LocalMouseScrollFactors
 import com.music.ortol.shared.ui.utils.LocalSmoothWheelStep
@@ -377,7 +376,6 @@ private fun DesktopWindowScope.AppContent(
             DesktopImageLoader.create(context)
         }
         UpdateArtworkTheme()
-        SupportPrompt()
         val matugenEnabled = Settings.shared.matugenTheme
         LaunchedEffect(matugenEnabled) {
             if (matugenEnabled) MatugenColors.watch()

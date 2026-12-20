@@ -347,7 +347,6 @@ import com.music.ortol.shared.ui.navigation.withPointerInput
 import com.music.ortol.shared.ui.playback.LocalPlaybackController
 import com.music.ortol.shared.ui.player.LocalPlayerPlatform
 import com.music.ortol.shared.ui.player.PlayerScreen
-import com.music.ortol.shared.ui.screens.SupportPrompt
 import com.music.ortol.shared.ui.screens.pageKey
 import com.music.ortol.shared.ui.screens.toHomeSection
 import com.music.ortol.shared.ui.settings.SettingsPageId
@@ -656,8 +655,6 @@ fun OrtolApp(
                 }
             }
         }
-
-        SupportPrompt()
 
         PopupContent(updatePrompt) { release ->
             AlertDialog(

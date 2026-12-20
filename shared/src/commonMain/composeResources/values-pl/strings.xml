@@ -2557,7 +2557,6 @@
     <string name="lyrics_always_show_background_lines">Zawsze pokazuj chórki</string>
     <string name="widget_expressive_player">Odtwarzacz Expressive</string>
     <string name="lastfm_session_expired_description">Twoja sesja logowania w Last.fm wygasła. Odtworzenia są zapisywane i zostaną wysłane po ponownym zalogowaniu.</string>
-    <string name="support_prompt_message">Wesprzyj twórców aplikacji, aby pomóc w rozwoju Ortol. Stuknij wybraną osobę, aby otworzyć jej stronę wsparcia.</string>
     <string name="sonosphere_now_playing_description">Wyświetla aktualnie odtwarzany utwór na Sonosphere</string>
     <string name="teal_now_playing_description">Wyświetla aktualnie odtwarzany utwór na teal.fm</string>
     <string name="android_auto_templates_desc">Wyświetla sekcje ekranu głównego i pełny ekran odtwarzania w Android Auto. Wyłącz tę opcję, aby używać standardowej przeglądarki multimediów. Podłącz telefon ponownie, aby zastosować zmiany.</string>
