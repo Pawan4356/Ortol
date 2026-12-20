@@ -146,7 +146,6 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                 SettingsPageId.BLOCKED_ARTISTS,
                 SettingsPageId.BLOCKED_SONGS,
                 SettingsPageId.LYRICS_SOURCES,
-                SettingsPageId.LYRICS_AI_TRANSLATION,
                 SettingsPageId.LYRICS_ROMANIZATION,
                 SettingsPageId.PLAYER_ARTWORK,
                 SettingsPageId.PLAYER_STYLE,

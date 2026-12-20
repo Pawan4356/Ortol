@@ -444,9 +444,6 @@ class AndroidPlayerPlatform(
             onLyricsChanged = {
                 currentSong.let { song -> viewModel.refreshEditedLyrics(song.id) }
             },
-            onNewAiTranslation = {
-                viewModel.setManualLyricsTranslation(enabled = true, skipTranslationCache = true)
-            },
         )
     }
 

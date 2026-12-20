@@ -294,25 +294,6 @@ fun LyricsActionsMenuCard(
                 onCheckedChange = { showIntervalIndicator = it },
             )
 
-            LyricsToggleRow(
-                icon = OrtolIcons.Outlined.Translate,
-                title = stringResource(Res.string.ai_translation),
-                subtitle =
-                    if (Settings.shared.lyricsAiActivationMode ==
-                        "Manual"
-                    ) {
-                        stringResource(Res.string.manual_translate_this_track)
-                    } else {
-                        stringResource(Res.string.automatic_mode)
-                    },
-                checked = aiTranslationChecked,
-                enabled = Settings.shared.lyricsAiTranslationEnabled,
-                colorScheme = colorScheme,
-                onCheckedChange = {
-                    aiTranslationChecked = it
-                    LyricsState.setManualLyricsTranslation(it)
-                },
-            )
 
             if (LyricsState.currentLyricsEntries.any {
                     !it.translatedText.isNullOrBlank() ||

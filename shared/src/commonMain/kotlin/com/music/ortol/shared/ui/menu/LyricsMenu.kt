@@ -217,7 +217,7 @@ fun LyricsMenu(
             Material3MenuGroup(
                 items =
                     listOfNotNull(
-                        if (Settings.shared.lyricsAiTranslationEnabled || onNewAiTranslation != null) {
+                        if (Settings.shared.lyricsAiTranslationEnabled) {
                             Material3MenuItemData(
                                 title = { Text(stringResource(Res.string.ai_translation_for_track)) },
                                 icon = {

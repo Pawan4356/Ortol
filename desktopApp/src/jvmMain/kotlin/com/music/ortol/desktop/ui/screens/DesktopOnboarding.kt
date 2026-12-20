@@ -260,7 +260,7 @@ fun DesktopOnboarding(onComplete: (sendCrashReports: Boolean, openLogin: Boolean
                     SharedSettingsHost(
                         platform = SettingsPlatform.DESKTOP,
                         onClose = {},
-                        availablePages = setOf(SettingsPageId.LYRICS_AI_TRANSLATION, SettingsPageId.LYRICS_ROMANIZATION),
+                        availablePages = setOf(SettingsPageId.LYRICS_ROMANIZATION),
                         hostChoices = mapOf(SettingsHostChoice.APP_LANGUAGE to languages),
                         onHostChoiceSelected = { _, selected ->
                             Settings.shared.appLanguage = selected

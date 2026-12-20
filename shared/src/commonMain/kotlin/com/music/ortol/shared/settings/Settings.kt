@@ -597,7 +597,10 @@ class Settings(
     var canvasContentOrder by preference(CanvasContentOrderKey, "YOUTUBE_MUSIC_VIDEO,SPOTIFY_CANVAS,APPLE_MUSIC")
     var canvasEnabledSources by preference(CanvasEnabledSourcesKey, "")
     var lyricsShowTranslations by preference(false)
-    var lyricsAiTranslationEnabled by preference(false)
+    // AI lyrics translation is cut from Ortol; it stays off until a lyrics cleanup deletes its code.
+    var lyricsAiTranslationEnabled: Boolean
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) {}
     var lyricsAiProvider by preference("OpenRouter")
     var lyricsAiApiKey by preference("")
     var lyricsOpenRouterOAuthKey by preference(LyricsOpenRouterOAuthKey, "")
