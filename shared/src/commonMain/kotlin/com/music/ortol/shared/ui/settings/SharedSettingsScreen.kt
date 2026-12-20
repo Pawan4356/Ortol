@@ -104,7 +104,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import com.music.ortol.shared.generated.resources.*
-import com.music.ortol.shared.playlistimport.PlaylistImportProgressIndicator
 import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.CollapsingTopAppBar
 import com.music.ortol.shared.ui.components.ExpressiveSwitch
@@ -284,9 +283,6 @@ internal fun SharedSettingsRegistryScreen(
                                     modifier = Modifier.singleLineMarquee(),
                                 )
                             }
-                            if (host.platform == SettingsPlatform.DESKTOP) {
-                                PlaylistImportProgressIndicator()
-                            }
                             IconButton(onClick = host.onClose, shapes = IconButtonDefaults.shapes()) {
                                 Icon(OrtolIcons.Default.Close, stringResource(Res.string.close))
                             }
@@ -412,7 +408,6 @@ private fun CompactSettingsHome(
                 },
                 actions = {
                     if (host.platform == SettingsPlatform.DESKTOP) {
-                        PlaylistImportProgressIndicator()
                         IconButton(onClick = host.onClose, shapes = IconButtonDefaults.shapes()) {
                             Icon(OrtolIcons.Default.Close, stringResource(Res.string.close))
                         }
@@ -495,11 +490,6 @@ private fun CompactSettingsDetail(
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(OrtolIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
-                    }
-                },
-                actions = {
-                    if (platform == SettingsPlatform.DESKTOP) {
-                        PlaylistImportProgressIndicator()
                     }
                 },
                 colors =

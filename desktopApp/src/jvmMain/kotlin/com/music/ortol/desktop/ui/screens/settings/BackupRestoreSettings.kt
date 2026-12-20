@@ -4,36 +4,24 @@ package com.music.ortol.desktop.ui.screens.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,24 +29,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.music.ortol.desktop.backup.DesktopAutomaticBackupScheduler
 import com.music.ortol.desktop.backup.DesktopBackupRestoreManager
-import com.music.ortol.desktop.spotifyimport.DesktopAmazonMusicImportFlow
-import com.music.ortol.desktop.spotifyimport.DesktopAppleMusicImportFlow
-import com.music.ortol.desktop.spotifyimport.DesktopDeezerImportFlow
-import com.music.ortol.desktop.spotifyimport.DesktopSpotifyImportFlow
-import com.music.ortol.desktop.spotifyimport.DesktopTidalImportFlow
-import com.music.ortol.desktop.state.app.AppState
-import com.music.ortol.desktop.state.content.LibraryContentState
-import com.music.ortol.desktop.state.playback.validatedLocalMediaUrl
 import com.music.ortol.desktop.utils.pickDesktopFile
 import com.music.ortol.desktop.utils.saveDesktopFile
 import com.music.ortol.shared.backup.AutoBackupFrequency
@@ -67,7 +43,6 @@ import com.music.ortol.shared.backup.foreignImportMessage
 import com.music.ortol.shared.backup.importForeignBackup
 import com.music.ortol.shared.db.JdbcSQLiteDriver
 import com.music.ortol.shared.db.MusicDatabase
-import com.music.ortol.shared.db.entities.PlaylistEntity
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.app_data
 import com.music.ortol.shared.generated.resources.automatic_backup
@@ -95,59 +70,6 @@ import com.music.ortol.shared.generated.resources.create_backup_desc
 import com.music.ortol.shared.generated.resources.create_backup_dialog_title
 import com.music.ortol.shared.generated.resources.foreign_import_desc
 import com.music.ortol.shared.generated.resources.foreign_import_title
-import com.music.ortol.shared.generated.resources.import_action_choose_file
-import com.music.ortol.shared.generated.resources.import_action_start
-import com.music.ortol.shared.generated.resources.import_connect_amazon_music_account
-import com.music.ortol.shared.generated.resources.import_connect_apple_music_account
-import com.music.ortol.shared.generated.resources.import_connect_deezer_account
-import com.music.ortol.shared.generated.resources.import_connect_spotify_account
-import com.music.ortol.shared.generated.resources.import_connect_tidal_account
-import com.music.ortol.shared.generated.resources.import_destination_favorites
-import com.music.ortol.shared.generated.resources.import_duplicate_playlist_import_anyway
-import com.music.ortol.shared.generated.resources.import_duplicate_playlist_message
-import com.music.ortol.shared.generated.resources.import_duplicate_playlist_skip
-import com.music.ortol.shared.generated.resources.import_duplicate_playlist_title
-import com.music.ortol.shared.generated.resources.import_error_details_summary
-import com.music.ortol.shared.generated.resources.import_error_details_title
-import com.music.ortol.shared.generated.resources.import_error_empty_playlist
-import com.music.ortol.shared.generated.resources.import_error_file_read_failed
-import com.music.ortol.shared.generated.resources.import_paste_amazon_hint
-import com.music.ortol.shared.generated.resources.import_paste_amazon_prompt
-import com.music.ortol.shared.generated.resources.import_paste_apple_music_hint
-import com.music.ortol.shared.generated.resources.import_paste_apple_music_link
-import com.music.ortol.shared.generated.resources.import_paste_deezer_hint
-import com.music.ortol.shared.generated.resources.import_paste_deezer_link
-import com.music.ortol.shared.generated.resources.import_paste_spotify_hint
-import com.music.ortol.shared.generated.resources.import_paste_spotify_link
-import com.music.ortol.shared.generated.resources.import_paste_tidal_hint
-import com.music.ortol.shared.generated.resources.import_paste_tidal_prompt
-import com.music.ortol.shared.generated.resources.import_paste_youtube_hint
-import com.music.ortol.shared.generated.resources.import_paste_youtube_link
-import com.music.ortol.shared.generated.resources.import_playlists
-import com.music.ortol.shared.generated.resources.import_playlists_notice
-import com.music.ortol.shared.generated.resources.import_provider_amazon
-import com.music.ortol.shared.generated.resources.import_provider_amazon_desc
-import com.music.ortol.shared.generated.resources.import_provider_apple_music
-import com.music.ortol.shared.generated.resources.import_provider_apple_music_desc
-import com.music.ortol.shared.generated.resources.import_provider_deezer
-import com.music.ortol.shared.generated.resources.import_provider_deezer_desc
-import com.music.ortol.shared.generated.resources.import_provider_file
-import com.music.ortol.shared.generated.resources.import_provider_file_desc
-import com.music.ortol.shared.generated.resources.import_provider_spotify
-import com.music.ortol.shared.generated.resources.import_provider_spotify_desc
-import com.music.ortol.shared.generated.resources.import_provider_tidal
-import com.music.ortol.shared.generated.resources.import_provider_tidal_desc
-import com.music.ortol.shared.generated.resources.import_provider_youtube
-import com.music.ortol.shared.generated.resources.import_provider_youtube_desc
-import com.music.ortol.shared.generated.resources.import_tracks_found
-import com.music.ortol.shared.generated.resources.local_playlist
-import com.music.ortol.shared.generated.resources.menu_paste
-import com.music.ortol.shared.generated.resources.n_song
-import com.music.ortol.shared.generated.resources.or
-import com.music.ortol.shared.generated.resources.or_choose_existing_playlist
-import com.music.ortol.shared.generated.resources.playlist_imports_title
-import com.music.ortol.shared.generated.resources.playlist_name
-import com.music.ortol.shared.generated.resources.playlist_type
 import com.music.ortol.shared.generated.resources.restore
 import com.music.ortol.shared.generated.resources.restore_backup
 import com.music.ortol.shared.generated.resources.restore_backup_confirm
@@ -156,167 +78,22 @@ import com.music.ortol.shared.generated.resources.restore_failed
 import com.music.ortol.shared.generated.resources.restore_replaces_data
 import com.music.ortol.shared.generated.resources.restoring_backup
 import com.music.ortol.shared.generated.resources.sensitive_backup
-import com.music.ortol.shared.generated.resources.youtube_music
-import com.music.ortol.shared.playlistimport.ImportErrorKey
-import com.music.ortol.shared.playlistimport.ImportException
-import com.music.ortol.shared.playlistimport.ImportProgressState
-import com.music.ortol.shared.playlistimport.ImportSourceType
-import com.music.ortol.shared.playlistimport.ImportedPlaylistData
-import com.music.ortol.shared.playlistimport.PlaylistImportManager
-import com.music.ortol.shared.playlistimport.PlaylistImportStatusManager
-import com.music.ortol.shared.playlistimport.UnifiedPlaylistImporter
-import com.music.ortol.shared.playlistimport.UniversalPlaylistParser
-import com.music.ortol.shared.playlistimport.importErrorMessage
-import com.music.ortol.shared.playlistimport.readPlaylistText
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.Dialog
-import com.music.ortol.shared.ui.components.ExpressiveFilterChip
 import com.music.ortol.shared.ui.components.PopupContent
 import com.music.ortol.shared.ui.components.PopupVisibility
-import com.music.ortol.shared.ui.menu.CsvColumnMappingDialog
-import com.music.ortol.shared.ui.utils.DragScrollableColumn
 import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
 import com.music.ortol.shared.utils.XdgUtils
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import java.awt.Toolkit
-import java.awt.datatransfer.DataFlavor
-import java.awt.datatransfer.Transferable
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
-
-private enum class DesktopDestinationType {
-    LOCAL,
-    FAVORITES,
-    SYNCED,
-}
-
-@Composable
-@Suppress("FunctionName")
-private fun ProviderImportDialog(
-    title: StringResource,
-    accountTitle: StringResource,
-    description: StringResource,
-    pastePrompt: StringResource,
-    pasteHint: StringResource,
-    value: String,
-    onValueChange: (String) -> Unit,
-    colorScheme: ColorScheme,
-    onDismissRequest: () -> Unit,
-    onConnect: () -> Unit,
-    onSubmit: (String) -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        title = { Text(stringResource(title)) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp).verticalScrollWithDrag(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = colorScheme.secondaryContainer),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            text = stringResource(description),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colorScheme.onSecondaryContainer,
-                        )
-                        Button(onClick = onConnect, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
-                            Text(stringResource(accountTitle))
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    HorizontalDivider(modifier = Modifier.weight(1f))
-                    Text(
-                        text = stringResource(Res.string.or),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colorScheme.onSurfaceVariant,
-                    )
-                    HorizontalDivider(modifier = Modifier.weight(1f))
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(pastePrompt),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    OutlinedTextField(
-                        value = value,
-                        onValueChange = onValueChange,
-                        placeholder = { Text(stringResource(pasteHint)) },
-                        shape = MaterialTheme.shapes.medium,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    val clipboard = LocalClipboard.current
-                    val pasteScope = rememberCoroutineScope()
-                    TextButton(
-                        onClick = {
-                            pasteScope.launch {
-                                val text =
-                                    runCatching {
-                                        @OptIn(ExperimentalComposeUiApi::class)
-                                        val transferable =
-                                            clipboard.getClipEntry()?.nativeClipEntry as? Transferable
-                                        transferable?.getTransferData(DataFlavor.stringFlavor) as? String
-                                            ?: Toolkit.getDefaultToolkit().systemClipboard.getData(DataFlavor.stringFlavor) as? String
-                                    }.getOrNull()
-                                if (!text.isNullOrBlank()) onValueChange(text)
-                            }
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(stringResource(Res.string.menu_paste))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                enabled = value.isNotBlank(),
-                onClick = {
-                    onDismissRequest()
-                    onSubmit(value)
-                },
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(stringResource(Res.string.import_action_start))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.cancel))
-            }
-        },
-    )
-}
 
 @Composable
 @Suppress("FunctionName")
@@ -324,14 +101,6 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
     val scope = rememberCoroutineScope()
     val appSettings = Settings.shared
     val database: MusicDatabase = koinInject()
-
-    val playlistImportManager =
-        remember(database) {
-            PlaylistImportManager(database, GlobalYouTubeRepository.instance)
-        }
-
-    val playlists by database.dao().allPlaylists().collectAsState(emptyList())
-    val editablePlaylists = remember(playlists) { playlists.filter { it.isEditable } }
 
     var showBackupWarning by remember { mutableStateOf(false) }
     var warningSeconds by remember { mutableIntStateOf(5) }
@@ -341,42 +110,7 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
     var isRestoring by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
 
-    var showSpotifyAccountFlow by remember { mutableStateOf(false) }
-    var showSpotifyProviderDialog by remember { mutableStateOf(false) }
-    var spotifyInputUrl by remember { mutableStateOf("") }
-    var showAppleMusicAccountFlow by remember { mutableStateOf(false) }
-    var showAppleMusicProviderDialog by remember { mutableStateOf(false) }
-    var appleMusicInputUrl by remember { mutableStateOf("") }
-    var showDeezerAccountFlow by remember { mutableStateOf(false) }
-    var showDeezerProviderDialog by remember { mutableStateOf(false) }
-    var deezerInputUrl by remember { mutableStateOf("") }
-    var showTidalAccountFlow by remember { mutableStateOf(false) }
-    var showTidalProviderDialog by remember { mutableStateOf(false) }
-    var tidalInputUrl by remember { mutableStateOf("") }
-    var showAmazonAccountFlow by remember { mutableStateOf(false) }
-    var showAmazonProviderDialog by remember { mutableStateOf(false) }
-    var amazonInputUrl by remember { mutableStateOf("") }
-    var inputDialogTitle by remember { mutableStateOf<String?>(null) }
-    var inputDialogPrompt by remember { mutableStateOf<String?>(null) }
-    var inputDialogHint by remember { mutableStateOf<String?>(null) }
-    var inputDialogValue by remember { mutableStateOf("") }
-    var inputDialogIsMultiline by remember { mutableStateOf(false) }
-    var onInputSubmitted by remember { mutableStateOf<((String) -> Unit)?>(null) }
-
     var isBusy by remember { mutableStateOf(false) }
-    var liveProgressState by remember { mutableStateOf<ImportProgressState>(ImportProgressState.Idle) }
-
-    var pendingImportFile by remember { mutableStateOf<File?>(null) }
-    var pendingImportData by remember { mutableStateOf<ImportedPlaylistData?>(null) }
-    var showDestinationPicker by remember { mutableStateOf(false) }
-    var destinationType by remember { mutableStateOf(DesktopDestinationType.LOCAL) }
-    var selectedDestinationPlaylist by remember { mutableStateOf<PlaylistEntity?>(null) }
-    var customPlaylistTitle by remember { mutableStateOf("") }
-
-    var errorDetails by remember { mutableStateOf<Pair<String, List<PlaylistImportManager.CsvTrack>>?>(null) }
-
-    var duplicateWarning by remember { mutableStateOf<ImportProgressState.DuplicateDetected?>(null) }
-    var pendingDuplicateDestination by remember { mutableStateOf<PlaylistImportManager.Destination?>(null) }
 
     val appData = stringResource(Res.string.app_data)
     val restorePickerTitle = stringResource(Res.string.backup_picker_title)
@@ -391,157 +125,6 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
                 delay(1_000.milliseconds)
                 warningSeconds--
             }
-        }
-    }
-
-    @OptIn(DelicateCoroutinesApi::class)
-    fun startUnifiedImport(
-        data: ImportedPlaylistData,
-        destination: PlaylistImportManager.Destination,
-        ignoreDuplicate: Boolean = false,
-    ) {
-        if (isBusy) return
-        isBusy = true
-        val targetTitle = customPlaylistTitle.ifBlank { data.title }
-        val statusId = PlaylistImportStatusManager.startImport(targetTitle, data.source)
-        // Start even after cancellation so finally resets the local import state.
-        val job =
-            AppState.scope.launch(Dispatchers.Default, start = CoroutineStart.ATOMIC) {
-                try {
-                    if (PlaylistImportStatusManager.activeImport.value?.id != statusId) return@launch
-                    if (!ignoreDuplicate) {
-                        val dup = UnifiedPlaylistImporter.checkForDuplicate(database, targetTitle, destination)
-                        if (dup != null) {
-                            duplicateWarning = dup
-                            pendingDuplicateDestination = destination
-                            // The destination picker cleared it; "Import anyway" needs it again.
-                            pendingImportData = data
-                            PlaylistImportStatusManager.clear(statusId)
-                            return@launch
-                        }
-                    }
-                    pendingImportData = null
-
-                    val result =
-                        UnifiedPlaylistImporter.executeImport(
-                            manager = playlistImportManager,
-                            title = targetTitle,
-                            tracks = data.tracks,
-                            destination = destination,
-                            provider = data.provider,
-                            sourceYouTubePlaylistId = data.sourceYouTubePlaylistId,
-                            coverUrl = data.coverUrl,
-                        ) { state ->
-                            liveProgressState = state
-                            PlaylistImportStatusManager.updateProgress(statusId, state)
-                        }
-
-                    result
-                        .onSuccess { completed ->
-                            PlaylistImportStatusManager.complete(statusId, completed)
-                            if (completed.importedTracks > 0) {
-                                LibraryContentState.fetchLibraryData(force = true)
-                            }
-                            if (completed.unresolvedTracks.isNotEmpty()) {
-                                val summary =
-                                    getString(
-                                        Res.string.import_error_details_summary,
-                                        completed.unresolvedTracks.size,
-                                    )
-                                errorDetails = summary to completed.unresolvedTracks
-                            }
-                        }.onFailure { err ->
-                            val failMsg = importErrorMessage(err)
-                            PlaylistImportStatusManager.fail(statusId, ImportProgressState.Failed(failMsg, err))
-                            errorDetails = failMsg to emptyList()
-                        }
-                } catch (e: Exception) {
-                    if (e !is CancellationException) {
-                        val failMsg = importErrorMessage(e)
-                        PlaylistImportStatusManager.fail(statusId, ImportProgressState.Failed(failMsg, e))
-                        errorDetails = failMsg to emptyList()
-                    }
-                } finally {
-                    isBusy = false
-                    liveProgressState = ImportProgressState.Idle
-                }
-            }
-        PlaylistImportStatusManager.attachJob(statusId, job)
-    }
-
-    fun handleLinkOrTextSubmitted(rawInput: String) {
-        val trimmed = rawInput.trim()
-        if (trimmed.isBlank()) return
-
-        if (trimmed.contains("collection/tracks")) {
-            showSpotifyAccountFlow = true
-            return
-        }
-
-        if (isBusy) return
-        isBusy = true
-        AppState.scope.launch(Dispatchers.Default) {
-            val initialSource =
-                getString(
-                    when (UnifiedPlaylistImporter.detectSource(trimmed)) {
-                        ImportSourceType.SPOTIFY -> Res.string.import_provider_spotify
-                        ImportSourceType.APPLE_MUSIC -> Res.string.import_provider_apple_music
-                        ImportSourceType.DEEZER -> Res.string.import_provider_deezer
-                        ImportSourceType.YOUTUBE -> Res.string.import_provider_youtube
-                        ImportSourceType.TIDAL -> Res.string.import_provider_tidal
-                        ImportSourceType.AMAZON -> Res.string.import_provider_amazon
-                        ImportSourceType.FILE_OR_TEXT, ImportSourceType.UNKNOWN -> Res.string.import_provider_file
-                    },
-                )
-            val guessedTitle =
-                trimmed
-                    .substringAfterLast('/')
-                    .substringBefore('?')
-                    .take(30)
-                    .ifBlank { getString(Res.string.playlist_type) }
-            val statusId = PlaylistImportStatusManager.startImport(guessedTitle, initialSource)
-            PlaylistImportStatusManager.attachJob(statusId, coroutineContext[Job]!!)
-            liveProgressState = ImportProgressState.FetchingMetadata(initialSource)
-            try {
-                val data =
-                    playlistImportManager
-                        .prepareFromInput(trimmed) { loaded, total ->
-                            val state = ImportProgressState.LoadingTracks(initialSource, loaded, total)
-                            liveProgressState = state
-                            PlaylistImportStatusManager.updateProgress(statusId, state)
-                        }.getOrThrow()
-                customPlaylistTitle = data.title
-                pendingImportData = data
-                showDestinationPicker = true
-                PlaylistImportStatusManager.clear(statusId)
-            } catch (e: CancellationException) {
-                PlaylistImportStatusManager.finishCancellation(statusId, e)
-                throw e
-            } catch (e: Exception) {
-                val msg = importErrorMessage(e)
-                PlaylistImportStatusManager.fail(statusId, ImportProgressState.Failed(msg, e))
-                errorDetails = msg to emptyList()
-            } finally {
-                isBusy = false
-                liveProgressState = ImportProgressState.Idle
-            }
-        }
-    }
-
-    fun openLinkOrTextInput(
-        titleRes: StringResource,
-        promptRes: StringResource,
-        hintRes: StringResource,
-        isMultiline: Boolean = false,
-        onSubmit: (String) -> Unit,
-    ) {
-        scope.launch {
-            inputDialogTitle = getString(titleRes)
-            inputDialogPrompt = getString(promptRes)
-            inputDialogHint = getString(hintRes)
-            inputDialogIsMultiline = isMultiline
-            inputDialogValue = ""
-            onInputSubmitted = onSubmit
         }
     }
 
@@ -660,106 +243,6 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
                                         status = result.foreignImportMessage()
                                     } finally {
                                         isBusy = false
-                                    }
-                                }
-                            },
-                        ),
-                    ),
-            )
-
-            Material3SettingsGroup(
-                title = stringResource(Res.string.playlist_imports_title),
-                colorScheme = colorScheme,
-                searchKeywords = listOf("playlist", "import", "spotify", "apple music", "youtube", "deezer", "tidal", "amazon", "csv"),
-                items =
-                    listOf(
-                        Material3SettingsItem(
-                            title = { Text(stringResource(Res.string.import_provider_spotify)) },
-                            description = { Text(stringResource(Res.string.import_provider_spotify_desc)) },
-                            onClick = {
-                                spotifyInputUrl = ""
-                                showSpotifyProviderDialog = true
-                            },
-                        ),
-                        Material3SettingsItem(
-                            title = { Text(stringResource(Res.string.import_provider_apple_music)) },
-                            description = { Text(stringResource(Res.string.import_provider_apple_music_desc)) },
-                            onClick = {
-                                appleMusicInputUrl = ""
-                                showAppleMusicProviderDialog = true
-                            },
-                        ),
-                        Material3SettingsItem(
-                            title = { Text(stringResource(Res.string.import_provider_youtube)) },
-                            description = { Text(stringResource(Res.string.import_provider_youtube_desc)) },
-                            onClick = {
-                                openLinkOrTextInput(
-                                    titleRes = Res.string.import_provider_youtube,
-                                    promptRes = Res.string.import_paste_youtube_link,
-                                    hintRes = Res.string.import_paste_youtube_hint,
-                                ) { url -> handleLinkOrTextSubmitted(url) }
-                            },
-                        ),
-                        Material3SettingsItem(
-                            title = { Text(stringResource(Res.string.import_provider_deezer)) },
-                            description = { Text(stringResource(Res.string.import_provider_deezer_desc)) },
-                            onClick = {
-                                deezerInputUrl = ""
-                                showDeezerProviderDialog = true
-                            },
-                        ),
-                        Material3SettingsItem(
-                            title = { Text(stringResource(Res.string.import_provider_tidal)) },
-                            description = { Text(stringResource(Res.string.import_provider_tidal_desc)) },
-                            onClick = {
-                                tidalInputUrl = ""
-                                showTidalProviderDialog = true
-                            },
-                        ),
-                        Material3SettingsItem(
-                            title = { Text(stringResource(Res.string.import_provider_amazon)) },
-                            description = { Text(stringResource(Res.string.import_provider_amazon_desc)) },
-                            onClick = {
-                                amazonInputUrl = ""
-                                showAmazonProviderDialog = true
-                            },
-                        ),
-                        Material3SettingsItem(
-                            title = { Text(stringResource(Res.string.import_provider_file)) },
-                            description = { Text(stringResource(Res.string.import_provider_file_desc)) },
-                            onClick = {
-                                scope.launch {
-                                    runCatching {
-                                        pickDesktopFile(
-                                            getString(Res.string.import_action_choose_file),
-                                            listOf("csv", "tsv", "m3u", "m3u8", "json", "txt"),
-                                        )
-                                    }.onSuccess { selected ->
-                                        val file = selected ?: return@onSuccess
-                                        scope.launch(Dispatchers.Default) {
-                                            runCatching {
-                                                val content = withContext(Dispatchers.IO) { file.inputStream().use(::readPlaylistText) }
-                                                UniversalPlaylistParser.prepareFile(
-                                                    content,
-                                                    file.name,
-                                                    file.nameWithoutExtension,
-                                                    getString(Res.string.import_provider_file),
-                                                ) { reference ->
-                                                    validatedLocalMediaUrl(reference, file.parentFile?.toPath())
-                                                }
-                                            }.onSuccess { data ->
-                                                if (data.csv == null && data.tracks.isEmpty()) {
-                                                    errorDetails = getString(Res.string.import_error_empty_playlist) to emptyList()
-                                                } else {
-                                                    customPlaylistTitle = file.nameWithoutExtension
-                                                    pendingImportFile = file
-                                                    pendingImportData = data
-                                                    showDestinationPicker = true
-                                                }
-                                            }.onFailure {
-                                                errorDetails = getString(Res.string.import_error_file_read_failed) to emptyList()
-                                            }
-                                        }
                                     }
                                 }
                             },
@@ -905,437 +388,5 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
                 }
             }
         }
-    }
-
-    PopupVisibility(visible = showSpotifyProviderDialog) {
-        ProviderImportDialog(
-            title = Res.string.import_provider_spotify,
-            accountTitle = Res.string.import_connect_spotify_account,
-            description = Res.string.import_provider_spotify_desc,
-            pastePrompt = Res.string.import_paste_spotify_link,
-            pasteHint = Res.string.import_paste_spotify_hint,
-            value = spotifyInputUrl,
-            onValueChange = { spotifyInputUrl = it },
-            colorScheme = colorScheme,
-            onDismissRequest = { showSpotifyProviderDialog = false },
-            onConnect = {
-                showSpotifyProviderDialog = false
-                showSpotifyAccountFlow = true
-            },
-            onSubmit = ::handleLinkOrTextSubmitted,
-        )
-    }
-
-    if (showSpotifyAccountFlow) {
-        DesktopSpotifyImportFlow(
-            database = database,
-            onDismissRequest = { showSpotifyAccountFlow = false },
-            onStatus = { status = it },
-        )
-    }
-
-    PopupVisibility(visible = showAppleMusicProviderDialog) {
-        ProviderImportDialog(
-            title = Res.string.import_provider_apple_music,
-            accountTitle = Res.string.import_connect_apple_music_account,
-            description = Res.string.import_provider_apple_music_desc,
-            pastePrompt = Res.string.import_paste_apple_music_link,
-            pasteHint = Res.string.import_paste_apple_music_hint,
-            value = appleMusicInputUrl,
-            onValueChange = { appleMusicInputUrl = it },
-            colorScheme = colorScheme,
-            onDismissRequest = { showAppleMusicProviderDialog = false },
-            onConnect = {
-                showAppleMusicProviderDialog = false
-                showAppleMusicAccountFlow = true
-            },
-            onSubmit = ::handleLinkOrTextSubmitted,
-        )
-    }
-
-    if (showAppleMusicAccountFlow) {
-        DesktopAppleMusicImportFlow(
-            database = database,
-            onDismissRequest = { showAppleMusicAccountFlow = false },
-            onStatus = { status = it },
-        )
-    }
-
-    PopupVisibility(visible = showDeezerProviderDialog) {
-        ProviderImportDialog(
-            title = Res.string.import_provider_deezer,
-            accountTitle = Res.string.import_connect_deezer_account,
-            description = Res.string.import_provider_deezer_desc,
-            pastePrompt = Res.string.import_paste_deezer_link,
-            pasteHint = Res.string.import_paste_deezer_hint,
-            value = deezerInputUrl,
-            onValueChange = { deezerInputUrl = it },
-            colorScheme = colorScheme,
-            onDismissRequest = { showDeezerProviderDialog = false },
-            onConnect = {
-                showDeezerProviderDialog = false
-                showDeezerAccountFlow = true
-            },
-            onSubmit = ::handleLinkOrTextSubmitted,
-        )
-    }
-
-    if (showDeezerAccountFlow) {
-        DesktopDeezerImportFlow(
-            database = database,
-            onDismissRequest = { showDeezerAccountFlow = false },
-            onStatus = { status = it },
-        )
-    }
-
-    PopupVisibility(visible = showTidalProviderDialog) {
-        ProviderImportDialog(
-            title = Res.string.import_provider_tidal,
-            accountTitle = Res.string.import_connect_tidal_account,
-            description = Res.string.import_provider_tidal_desc,
-            pastePrompt = Res.string.import_paste_tidal_prompt,
-            pasteHint = Res.string.import_paste_tidal_hint,
-            value = tidalInputUrl,
-            onValueChange = { tidalInputUrl = it },
-            colorScheme = colorScheme,
-            onDismissRequest = { showTidalProviderDialog = false },
-            onConnect = {
-                showTidalProviderDialog = false
-                showTidalAccountFlow = true
-            },
-            onSubmit = ::handleLinkOrTextSubmitted,
-        )
-    }
-
-    if (showTidalAccountFlow) {
-        DesktopTidalImportFlow(
-            database = database,
-            onDismissRequest = { showTidalAccountFlow = false },
-            onStatus = { status = it },
-        )
-    }
-
-    PopupVisibility(visible = showAmazonProviderDialog) {
-        ProviderImportDialog(
-            title = Res.string.import_provider_amazon,
-            accountTitle = Res.string.import_connect_amazon_music_account,
-            description = Res.string.import_provider_amazon_desc,
-            pastePrompt = Res.string.import_paste_amazon_prompt,
-            pasteHint = Res.string.import_paste_amazon_hint,
-            value = amazonInputUrl,
-            onValueChange = { amazonInputUrl = it },
-            colorScheme = colorScheme,
-            onDismissRequest = { showAmazonProviderDialog = false },
-            onConnect = {
-                showAmazonProviderDialog = false
-                showAmazonAccountFlow = true
-            },
-            onSubmit = ::handleLinkOrTextSubmitted,
-        )
-    }
-
-    if (showAmazonAccountFlow) {
-        DesktopAmazonMusicImportFlow(
-            database = database,
-            onDismissRequest = { showAmazonAccountFlow = false },
-            onStatus = { status = it },
-        )
-    }
-
-    PopupContent(inputDialogTitle) { title ->
-        AlertDialog(
-            onDismissRequest = {
-                inputDialogTitle = null
-                onInputSubmitted = null
-            },
-            title = { Text(title) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    inputDialogPrompt?.let { prompt -> Text(prompt, style = MaterialTheme.typography.bodyMedium) }
-                    OutlinedTextField(
-                        value = inputDialogValue,
-                        onValueChange = { inputDialogValue = it },
-                        placeholder = { inputDialogHint?.let { Text(it) } },
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .then(if (inputDialogIsMultiline) Modifier.heightIn(min = 120.dp, max = 240.dp) else Modifier),
-                        singleLine = !inputDialogIsMultiline,
-                        maxLines = if (inputDialogIsMultiline) 8 else 1,
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    enabled = inputDialogValue.isNotBlank(),
-                    onClick = {
-                        val value = inputDialogValue
-                        val callback = onInputSubmitted
-                        inputDialogTitle = null
-                        onInputSubmitted = null
-                        callback?.invoke(value)
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(Res.string.import_action_start))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        inputDialogTitle = null
-                        onInputSubmitted = null
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(Res.string.cancel))
-                }
-            },
-        )
-    }
-
-    pendingImportData?.let { data ->
-        PopupContent(data.csv) { csv ->
-            CsvColumnMappingDialog(
-                csv = csv,
-                onDismiss = {
-                    pendingImportData = null
-                    pendingImportFile = null
-                    showDestinationPicker = false
-                },
-                onConfirm = { mapping ->
-                    val file = pendingImportFile
-                    scope.launch {
-                        val result =
-                            withContext(Dispatchers.Default) {
-                                runCatching {
-                                    val tracks =
-                                        csv.tracks(mapping) { reference ->
-                                            validatedLocalMediaUrl(reference, file?.parentFile?.toPath())
-                                        }
-                                    if (tracks.isEmpty()) throw ImportException(ImportErrorKey.NoTracksRecognized)
-                                    data.copy(tracks = tracks, csv = null)
-                                }
-                            }
-                        pendingImportFile = null
-                        result.onSuccess { pendingImportData = it }.onFailure { error ->
-                            pendingImportData = null
-                            showDestinationPicker = false
-                            errorDetails = importErrorMessage(error) to emptyList()
-                        }
-                    }
-                },
-            )
-        }
-    }
-
-    if (showDestinationPicker && pendingImportData != null && pendingImportData?.csv == null) {
-        val data = pendingImportData!!
-        AlertDialog(
-            onDismissRequest = {
-                showDestinationPicker = false
-                pendingImportData = null
-                selectedDestinationPlaylist = null
-            },
-            title = { Text(pluralStringResource(Res.plurals.import_playlists, data.sourcePlaylistCount)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        stringResource(Res.string.import_tracks_found, data.tracks.size),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-
-                    if (data.tracks.size >= 1000) {
-                        Text(
-                            pluralStringResource(
-                                Res.plurals.import_playlists_notice,
-                                data.sourcePlaylistCount,
-                                pluralStringResource(Res.plurals.n_song, data.tracks.size, data.tracks.size),
-                                data.sourcePlaylistCount,
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colorScheme.error,
-                        )
-                    }
-
-                    OutlinedTextField(
-                        value = customPlaylistTitle,
-                        onValueChange = { customPlaylistTitle = it },
-                        label = { Text(stringResource(Res.string.playlist_name)) },
-                        enabled = destinationType != DesktopDestinationType.FAVORITES && selectedDestinationPlaylist == null,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ExpressiveFilterChip(
-                            selected = selectedDestinationPlaylist == null && destinationType == DesktopDestinationType.LOCAL,
-                            onClick = {
-                                selectedDestinationPlaylist = null
-                                destinationType = DesktopDestinationType.LOCAL
-                            },
-                            label = { Text(stringResource(Res.string.local_playlist)) },
-                        )
-                        ExpressiveFilterChip(
-                            selected = selectedDestinationPlaylist == null && destinationType == DesktopDestinationType.FAVORITES,
-                            onClick = {
-                                selectedDestinationPlaylist = null
-                                destinationType = DesktopDestinationType.FAVORITES
-                            },
-                            label = { Text(stringResource(Res.string.import_destination_favorites)) },
-                        )
-                        if (GlobalYouTubeRepository.instance.canManagePlaylists()) {
-                            ExpressiveFilterChip(
-                                selected = selectedDestinationPlaylist == null && destinationType == DesktopDestinationType.SYNCED,
-                                onClick = {
-                                    selectedDestinationPlaylist = null
-                                    destinationType = DesktopDestinationType.SYNCED
-                                },
-                                label = { Text(stringResource(Res.string.youtube_music)) },
-                            )
-                        }
-                    }
-
-                    if (editablePlaylists.isNotEmpty()) {
-                        Text(
-                            stringResource(Res.string.or_choose_existing_playlist),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                        )
-                        DragScrollableColumn(modifier = Modifier.heightIn(max = 140.dp)) {
-                            items(editablePlaylists) { playlist ->
-                                Row(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .selectable(
-                                                selected = selectedDestinationPlaylist?.id == playlist.id,
-                                                role = Role.RadioButton,
-                                                onClick = { selectedDestinationPlaylist = playlist },
-                                            ).padding(vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    RadioButton(
-                                        selected = selectedDestinationPlaylist?.id == playlist.id,
-                                        onClick = null,
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(playlist.name, style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    enabled = !isBusy,
-                    onClick = {
-                        val destination =
-                            selectedDestinationPlaylist?.let(PlaylistImportManager.Destination::EXISTING)
-                                ?: when (destinationType) {
-                                    DesktopDestinationType.LOCAL -> PlaylistImportManager.Destination.NewLocal
-                                    DesktopDestinationType.FAVORITES -> PlaylistImportManager.Destination.Favorites
-                                    DesktopDestinationType.SYNCED -> PlaylistImportManager.Destination.NewSynced
-                                }
-                        showDestinationPicker = false
-                        pendingImportData = null
-                        selectedDestinationPlaylist = null
-                        startUnifiedImport(data, destination)
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(Res.string.import_action_start))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showDestinationPicker = false
-                        pendingImportData = null
-                        selectedDestinationPlaylist = null
-                        PlaylistImportStatusManager.activeImport.value
-                            ?.id
-                            ?.let(PlaylistImportStatusManager::dismiss)
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(Res.string.cancel))
-                }
-            },
-        )
-    }
-
-    errorDetails?.let { (summary, failedTracks) ->
-        AlertDialog(
-            onDismissRequest = { errorDetails = null },
-            title = { Text(stringResource(Res.string.import_error_details_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(summary, style = MaterialTheme.typography.bodyMedium)
-                    if (failedTracks.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        DragScrollableColumn(modifier = Modifier.heightIn(max = 200.dp)) {
-                            items(failedTracks) { track ->
-                                Text(
-                                    "• ${track.title} -\u00a0${track.artist}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { errorDetails = null }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.close))
-                }
-            },
-        )
-    }
-
-    PopupContent(duplicateWarning) { dup ->
-        AlertDialog(
-            onDismissRequest = {
-                duplicateWarning = null
-                pendingDuplicateDestination = null
-                pendingImportData = null
-            },
-            title = { Text(stringResource(Res.string.import_duplicate_playlist_title)) },
-            text = {
-                Text(
-                    stringResource(Res.string.import_duplicate_playlist_message, dup.existingPlaylistName, dup.trackCount),
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = !isBusy,
-                    onClick = {
-                        val dest = pendingDuplicateDestination ?: return@TextButton
-                        val data = pendingImportData ?: return@TextButton
-                        duplicateWarning = null
-                        pendingDuplicateDestination = null
-                        startUnifiedImport(data, dest, ignoreDuplicate = true)
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(Res.string.import_duplicate_playlist_import_anyway))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        duplicateWarning = null
-                        pendingDuplicateDestination = null
-                        pendingImportData = null
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(Res.string.import_duplicate_playlist_skip))
-                }
-            },
-        )
     }
 }

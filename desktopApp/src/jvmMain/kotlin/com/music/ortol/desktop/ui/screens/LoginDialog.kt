@@ -89,7 +89,6 @@ import com.music.ortol.shared.generated.resources.webview_cleanup_failed
 import com.music.ortol.shared.generated.resources.windows_login_helper
 import com.music.ortol.shared.generated.resources.youtube_login_webview_unwritable
 import com.music.ortol.shared.generated.resources.youtube_signin_unavailable
-import com.music.ortol.shared.playlistimport.awaitProviderCredentials
 import com.music.ortol.shared.ui.components.AccountPickerList
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
 import com.music.ortol.shared.ui.hasAuthCookie
@@ -97,6 +96,7 @@ import com.music.ortol.shared.ui.sanitizeDataSyncId
 import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
 import com.music.ortol.shared.utils.OsUtil
 import com.music.ortol.shared.utils.clearWebCookies
+import com.music.ortol.shared.utils.pollUntilNotNull
 import com.music.ortol.shared.youtube.logging.YtLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -652,7 +652,7 @@ private fun WebViewContent(
 
     suspend fun extractAuthData(): AuthData? {
         if (hasCompletedLogin) return null
-        return awaitProviderCredentials {
+        return pollUntilNotNull {
             if (isYouTubeMusicUrl(browser.finishedUrl)) {
                 readWebViewAuthData(browser)
             } else {

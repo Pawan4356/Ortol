@@ -187,7 +187,6 @@ import com.music.ortol.shared.generated.resources.shuffle
 import com.music.ortol.shared.generated.resources.stop_downloading
 import com.music.ortol.shared.model.RepeatMode
 import com.music.ortol.shared.model.previewThumbnailUrl
-import com.music.ortol.shared.playlistimport.PlaylistImportProgressIndicator
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.settings.displayNames
 import com.music.ortol.shared.ui.components.PlayerControlColors
@@ -273,9 +272,6 @@ fun DesktopWindowScope.CustomTitleBar(
                 }
             },
             end = {
-                if (!UiState.showSettings) {
-                    PlaylistImportProgressIndicator()
-                }
                 ExpressiveDownloadIndicatorPill(colorScheme)
                 AccountMenuButton(
                     showAccountMenu = showAccountPanel,
@@ -705,9 +701,6 @@ fun DesktopWindowScope.TopBarWithPlayer(
                 }
             },
             end = {
-                if (!UiState.showSettings) {
-                    PlaylistImportProgressIndicator()
-                }
                 ExpressiveDownloadIndicatorPill(colorScheme)
                 AccountMenuButton(
                     showAccountMenu = showAccountPanel,

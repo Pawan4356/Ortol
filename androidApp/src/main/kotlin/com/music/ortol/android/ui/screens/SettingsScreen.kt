@@ -46,8 +46,6 @@ import com.music.ortol.android.locale.rememberAppLanguageChoices
 import com.music.ortol.android.playback.AudioCacheManager
 import com.music.ortol.android.playback.LocalPlayerConnection
 import com.music.ortol.android.playback.PlayerConnection
-import com.music.ortol.android.spotifyimport.SpotifyLoginScreen
-import com.music.ortol.android.spotifyimport.androidSpotifyImportManager
 import com.music.ortol.android.ui.component.rememberMetroEqProfilePicker
 import com.music.ortol.android.ui.download.rememberDownloadPermissionGate
 import com.music.ortol.android.ui.player.CanvasCache
@@ -87,7 +85,6 @@ import com.music.ortol.shared.generated.resources.device_language
 import com.music.ortol.shared.generated.resources.search_history_removal_failed
 import com.music.ortol.shared.generated.resources.settings_storage_summary
 import com.music.ortol.shared.generated.resources.settings_updates_available_description
-import com.music.ortol.shared.generated.resources.spotify_import_error_sign_in_failed
 import com.music.ortol.shared.generated.resources.updates_no_updates
 import com.music.ortol.shared.settings.FontOption
 import com.music.ortol.shared.state.GlobalYouTube

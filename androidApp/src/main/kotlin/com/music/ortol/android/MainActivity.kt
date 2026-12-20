@@ -112,8 +112,6 @@ internal class NavigationRestorationViewModel(
 class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_SEARCH = "com.music.ortol.action.SEARCH"
-        const val ACTION_PLAYLIST_IMPORT = "com.music.ortol.action.PLAYLIST_IMPORT"
-        const val EXTRA_IMPORT_RESULT_MESSAGE = "import_result_message"
         const val ACTION_DOWNLOADS = "com.music.ortol.action.DOWNLOADS"
         const val ACTION_DOWNLOADS_CANCEL_ALL = "com.music.ortol.action.DOWNLOADS_CANCEL_ALL"
         const val ACTION_LISTEN_TOGETHER = "com.music.ortol.action.LISTEN_TOGETHER"

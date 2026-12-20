@@ -213,7 +213,6 @@ import com.music.ortol.android.ui.screens.settings.AndroidAboutScreen
 import com.music.ortol.android.ui.screens.settings.BackupRestoreScreen
 import com.music.ortol.android.ui.screens.settings.DevtoolsSettingsScreen
 import com.music.ortol.android.ui.screens.settings.PlaybackBenchmarkSettingsScreen
-import com.music.ortol.android.ui.screens.settings.PlaylistImportScreen
 import com.music.ortol.android.ui.screens.settings.ReleaseNotesSheet
 import com.music.ortol.android.ui.screens.settings.StatsDetailScreen
 import com.music.ortol.android.ui.screens.settings.StatsScreen
@@ -286,8 +285,6 @@ import com.music.ortol.shared.model.SearchFilter
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.playback.LocalPlayerSession
 import com.music.ortol.shared.playback.PlaybackSnackbarEvents
-import com.music.ortol.shared.playlistimport.PlaylistImportProgressCard
-import com.music.ortol.shared.playlistimport.PlaylistImportStatusManager
 import com.music.ortol.shared.scrobble.ScrobbleSessions
 import com.music.ortol.shared.settings.MiniPlayerType
 import com.music.ortol.shared.settings.ResumeOnOpenMode
@@ -1135,11 +1132,9 @@ fun OrtolApp(
 
                     val isPlayerExpanded = playerBottomSheetState.isExpanded
                     var lyricsVisible by remember { mutableStateOf(false) }
-                    val activeImport by PlaylistImportStatusManager.activeImport.collectAsState()
                     val hostView = LocalView.current
                     val keepScreenOn =
-                        (isPlayerExpanded && Settings.shared.keepScreenOnMode.keepsAwake(isPlaying, lyricsVisible)) ||
-                            (currentRoute in setOf(Screen.PlaylistImport, Screen.BackupRestore) && activeImport?.isRunning == true)
+                        isPlayerExpanded && Settings.shared.keepScreenOnMode.keepsAwake(isPlaying, lyricsVisible)
                     DisposableEffect(hostView, keepScreenOn) {
                         hostView.keepScreenOn = keepScreenOn
                         onDispose { hostView.keepScreenOn = false }
@@ -1299,13 +1294,6 @@ fun OrtolApp(
                                 navigator.navigate(Screen.ListenTogether)
                             }
 
-                            is IncomingDestination.PlaylistImport -> {
-                                navigator.navigate(Screen.PlaylistImport)
-                                destination.resultMessage?.let { message ->
-                                    coroutineScope.launch { snackbarHostState.showSnackbar(message) }
-                                }
-                            }
-
                             is IncomingDestination.PlayVideo -> {
                                 val song =
                                     incomingPlaybackSong?.await() ?: resolveIncomingPlaybackSong(
@@ -1436,15 +1424,8 @@ fun OrtolApp(
                                                 navigationBarContentInset =
                                                     calculateNavigationContentInset(maxHeight, with(density) { size.height.toDp() })
                                             }
-                                        }.then(
-                                            if (activeImport != null) {
-                                                Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                                            } else {
-                                                Modifier
-                                            },
-                                        ),
+                                        },
                                 ) {
-                                    PlaylistImportProgressCard()
                                     var lastVisibleTopBarRoute by remember { mutableStateOf(navigationState.topLevelRoute) }
                                     val displayedTopBarRoute =
                                         if (shouldShowTopBar) navigationState.topLevelRoute else lastVisibleTopBarRoute
@@ -2254,10 +2235,6 @@ sealed class IncomingDestination {
 
     object CancelAllDownloads : IncomingDestination()
 
-    data class PlaylistImport(
-        val resultMessage: String?,
-    ) : IncomingDestination()
-
     object ListenTogetherRoom : IncomingDestination()
 
     data class Updates(
@@ -2352,10 +2329,6 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
 
         MainActivity.ACTION_LIBRARY -> {
             IncomingDestination.Library
-        }
-
-        MainActivity.ACTION_PLAYLIST_IMPORT -> {
-            IncomingDestination.PlaylistImport(getStringExtra(MainActivity.EXTRA_IMPORT_RESULT_MESSAGE))
         }
 
         MainActivity.ACTION_DOWNLOADS -> {
@@ -2584,7 +2557,6 @@ fun getEntryProvider(
                 onNavigateToArtist = { artistId -> navigator.navigate(Screen.Artist(artistId)) },
                 onNavigateToPlaylist = { id, thumbnail -> navigator.navigate(Screen.Playlist(id, thumbnailHint = thumbnail)) },
                 onNavigateToPodcast = { podcastId -> navigator.navigate(Screen.Podcast(podcastId)) },
-                onNavigateToPlaylistImport = { navigator.navigate(Screen.PlaylistImport) },
                 onNavigateToAutoPlaylist = { type ->
                     // Keep podcast auto playlists on the Library stack so Back returns to the podcast library.
                     navigator.navigate(Screen.Library)
@@ -2784,10 +2756,6 @@ fun getEntryProvider(
 
         entry<Screen.BackupRestore>(metadata = navTabMetadata) {
             BackupRestoreScreen(onNavigateBack = { navigator.goBack() })
-        }
-
-        entry<Screen.PlaylistImport>(metadata = navTabMetadata) {
-            PlaylistImportScreen(onNavigateBack = { navigator.goBack() })
         }
 
 

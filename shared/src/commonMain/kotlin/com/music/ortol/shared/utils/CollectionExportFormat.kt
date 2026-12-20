@@ -1,10 +1,6 @@
 package com.music.ortol.shared.utils
 
 import com.music.ortol.shared.model.SongItem
-import com.music.ortol.shared.playlistimport.M3U_ARTIST_LENGTH_COMMENT_PREFIX
-import com.music.ortol.shared.playlistimport.M3U_ARTIST_TITLE_SEPARATOR
-import com.music.ortol.shared.playlistimport.M3U_LITERAL_TITLE_COMMENT
-import com.music.ortol.shared.playlistimport.UniversalPlaylistParser
 
 enum class CollectionExportFormat(
     val extension: String,
@@ -44,7 +40,7 @@ enum class CollectionExportFormat(
                         val separator = M3U_ARTIST_TITLE_SEPARATOR
                         val label = (if (artists.isEmpty()) song.title else "$artists$separator${song.title}").replace(m3uLineBreaks, " ")
                         val trimmedLabel = label.trim()
-                        if (artists.isEmpty() && UniversalPlaylistParser.splitM3uDisplayLabel(trimmedLabel) != ("" to trimmedLabel)) {
+                        if (artists.isEmpty() && M3uLabels.splitDisplayLabel(trimmedLabel) != ("" to trimmedLabel)) {
                             // Keep the ordinary display label for other players; our importer can skip guessing.
                             appendLine(M3U_LITERAL_TITLE_COMMENT)
                         } else if (song.title.isNotBlank()) {

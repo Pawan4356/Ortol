@@ -427,19 +427,10 @@ fun LibraryScreen(
                     DropdownMenuItem(
                         modifier = Modifier.navigationPopupSource(),
                         text = { Text(stringResource(Res.string.create_playlist)) },
-                        shape = groupedMenuItemShapes(0, 2).shape,
+                        shape = groupedMenuItemShapes(0, 1).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             showCreateDialog = true
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.import_playlist)) },
-                        shape = groupedMenuItemShapes(1, 2).shape,
-                        onClick = {
-                            showNewPlaylistMenu = false
-                            UiState.openPlaylistImportRequested = true
-                            UiState.showSettings = true
                         },
                     )
                 }

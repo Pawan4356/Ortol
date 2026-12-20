@@ -240,12 +240,6 @@
             android:process=":potoken" />
 
         <service
-            android:name="com.music.ortol.android.playlistimport.AndroidPlaylistImportService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync"
-            android:stopWithTask="false" />
-
-        <service
             android:name="com.music.ortol.android.playback.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync"

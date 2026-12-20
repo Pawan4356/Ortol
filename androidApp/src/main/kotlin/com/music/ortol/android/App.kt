@@ -43,7 +43,6 @@ import com.music.ortol.android.playback.MusicService
 import com.music.ortol.android.playback.PlayerConnection
 import com.music.ortol.android.playback.SongDownloadManager
 import com.music.ortol.android.playback.SoundProof
-import com.music.ortol.android.playlistimport.AndroidPlaylistImportNotifier
 import com.music.ortol.android.scrobble.LastFmSessionNotification
 import com.music.ortol.android.ui.GlobalPlaybackNetworkMonitor
 import com.music.ortol.android.update.AppUpdateManager
@@ -338,7 +337,6 @@ class App :
                 .setName(getString(R.string.completed_downloads))
                 .build(),
         )
-        AndroidPlaylistImportNotifier.ensureChannel(this)
         LastFmSessionNotification.register(this)
 
         Timber.tag(TAG).d("App onCreate complete elapsed=%dms", SystemClock.elapsedRealtime() - appStart)

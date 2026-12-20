@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import com.music.ortol.desktop.spotifyimport.SpotifyLoginDialog
 import com.music.ortol.desktop.state.DesktopLocaleManager
 import com.music.ortol.desktop.state.app.DesktopNavigation
 import com.music.ortol.desktop.state.app.UiState
@@ -92,7 +91,6 @@ import com.music.ortol.shared.model.ArtistSource
 import com.music.ortol.shared.network.sharedHttpEngine
 import com.music.ortol.shared.settings.FontOption
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.spotifyimport.SpotifyImportManager
 import com.music.ortol.shared.state.GlobalYouTube
 import com.music.ortol.shared.state.applyContentRegion
 import com.music.ortol.shared.state.contentCountryCodes
@@ -116,8 +114,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import meow.nyx.spotlib.SpotifyClient
-import meow.nyx.spotlib.SpotifyConfig
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Desktop
 import java.util.Locale
@@ -127,7 +123,6 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
     val formatFileSize = rememberFileSizeFormatter()
     var devtoolsUnlocked by remember { mutableStateOf(Settings.shared.devtoolsUnlocked) }
     val openDevtoolsOnLaunch = remember { UiState.openDevtoolsSettingsRequested }
-    val openPlaylistImportOnLaunch = remember { UiState.openPlaylistImportRequested }
     val isInListenTogetherRoom by ListenTogetherState.listenTogetherManager.isInRoom.collectAsState()
     val customPages =
         buildSet {
@@ -332,7 +327,6 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
 
     LaunchedEffect(Unit) {
         UiState.openDevtoolsSettingsRequested = false
-        UiState.openPlaylistImportRequested = false
         val (name, installed) = withContext(Dispatchers.IO) { DesktopFontManager.customFontName() to DesktopFontManager.installedOptions() }
         customFontName = name
         // Set last: it enables importing, so no import result can be overwritten by this read.
@@ -342,7 +336,6 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
     val dismiss = {
         UiState.showSettings = false
         UiState.openDevtoolsSettingsRequested = false
-        UiState.openPlaylistImportRequested = false
     }
     val settingsTitle = stringResource(Res.string.settings)
     val focusRequester = remember { FocusRequester() }
@@ -438,7 +431,6 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                         onClose = {
                             UiState.showSettings = false
                             UiState.openDevtoolsSettingsRequested = false
-                            UiState.openPlaylistImportRequested = false
                         },
                         onOpenArtist = { artistId ->
                             UiState.showSettings = false
@@ -447,7 +439,6 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                         availablePages = availablePages,
                         initialPage =
                             when {
-                                openPlaylistImportOnLaunch -> SettingsPageId.BACKUP_RESTORE
                                 openDevtoolsOnLaunch && devtoolsUnlocked -> SettingsPageId.DEVTOOLS
                                 else -> UiState.selectedSettingsPage
                             },
