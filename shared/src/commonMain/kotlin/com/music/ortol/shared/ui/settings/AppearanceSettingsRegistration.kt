@@ -656,7 +656,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     id = "showPlayerCastButton",
                     title = stringResource(Res.string.show_player_cast_button),
                     checked = settings.showPlayerCastButton,
-                    enabled = settings.deviceConnectEnabled,
+                    enabled = settings.castEnabled || settings.deviceConnectEnabled,
                     description = stringResource(Res.string.settings_player_control_summary),
                 ) { settings.showPlayerCastButton = it }
 

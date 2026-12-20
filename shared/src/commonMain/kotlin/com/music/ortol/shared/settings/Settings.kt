@@ -67,6 +67,7 @@ import com.music.ortol.shared.constants.CarLightsDoorsRoleKey
 import com.music.ortol.shared.constants.CarLightsEnabledKey
 import com.music.ortol.shared.constants.CarLightsRearRoleKey
 import com.music.ortol.shared.constants.CarLightsVividKey
+import com.music.ortol.shared.constants.CastEnabledKey
 import com.music.ortol.shared.constants.CastVolumeStepKey
 import com.music.ortol.shared.constants.ClassicRecommendationsKey
 import com.music.ortol.shared.constants.CollectionCoversKey
@@ -433,10 +434,7 @@ class Settings(
     var pinMiniplayerOnHyprland by preference(PinMiniplayerOnHyprlandKey, false)
     var miniPlayerBackgroundStyle by preference("DEFAULT")
     var playerThumbnailStyle by preference(PlayerThumbnailStyle.COMPACT)
-    // Casting is cut from Ortol; it stays off until its leftover code is deleted in Phase 2.
-    var castEnabled: Boolean
-        get() = false
-        set(@Suppress("UNUSED_PARAMETER") value) {}
+    var castEnabled by preference(CastEnabledKey, false)
     var castVolumeStep by preference(CastVolumeStepKey, 5)
     var showPlayerCastButton by preference(ShowPlayerCastButtonKey, true)
     var showPlayerVideoButton by preference(ShowPlayerVideoButtonKey, true)
