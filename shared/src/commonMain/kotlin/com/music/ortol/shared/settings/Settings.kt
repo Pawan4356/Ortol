@@ -374,10 +374,7 @@ class Settings(
     var hideNonMusicalVideos: Boolean
         get() = false
         set(@Suppress("UNUSED_PARAMETER") value) {}
-    // Podcasts are cut from Ortol; they stay hidden until their leftover code is deleted in Phase 2.
-    var hidePodcasts: Boolean
-        get() = true
-        set(@Suppress("UNUSED_PARAMETER") value) {}
+    var hidePodcasts by preference(false)
     var hidePlaylistRecommendations by preference(HidePlaylistRecommendationsKey, false)
     var hideShortSongs: Boolean
         get() = false

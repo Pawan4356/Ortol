@@ -15,8 +15,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import com.music.ortol.shared.generated.resources.*
+import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.settings.SongShareLink
+import com.music.ortol.shared.settings.updateDefaultOpenTab
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import org.jetbrains.compose.resources.stringResource
 
@@ -69,6 +71,19 @@ internal fun SettingsUiRegistryBuilder.registerContentSettings(host: SharedSetti
             }
         }
         group("filtering", stringResource(Res.string.content_filters_filtering)) {
+            switch(
+                id = "hidePodcasts",
+                title = stringResource(Res.string.hide_podcasts),
+                description = stringResource(Res.string.hide_podcasts_desc),
+                checked = settings.hidePodcasts,
+            ) {
+                settings.hidePodcasts = it
+                if (it && settings.defaultOpenTab == "PODCASTS") {
+                    settings.updateDefaultOpenTab("LIBRARY")
+                }
+                BlockedContent.contentFiltersChanged()
+                host.onSettingChanged(SettingsChangeEffect.CONTENT, null)
+            }
             switch(
                 id = "hidePlaylistRecommendations",
                 title = stringResource(Res.string.hide_playlist_recommendations),
