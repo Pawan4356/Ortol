@@ -18,16 +18,12 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.service.quicksettings.TileService
 import android.util.Log
 import android.webkit.WebView
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.edit
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ProcessLifecycleOwner
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import com.music.ortol.android.backup.BackupRestoreManager
@@ -36,18 +32,15 @@ import com.music.ortol.android.di.appModule
 import com.music.ortol.android.locale.AppLocale
 import com.music.ortol.android.onboarding.LegacyInstallMigration
 import com.music.ortol.android.onboarding.OnboardingManager
-import com.music.ortol.android.onboarding.shouldApplyTvContinuePlaybackDefault
 import com.music.ortol.android.playback.AudioCacheManager
 import com.music.ortol.android.playback.DownloadService
 import com.music.ortol.android.playback.MusicService
-import com.music.ortol.android.playback.PlayerConnection
 import com.music.ortol.android.playback.SongDownloadManager
 import com.music.ortol.android.ui.GlobalPlaybackNetworkMonitor
 import com.music.ortol.android.update.AppUpdateManager
 import com.music.ortol.android.utils.CrashHandler
 import com.music.ortol.android.utils.LauncherEntry
 import com.music.ortol.android.utils.createAppImageLoader
-import com.music.ortol.android.utils.isAndroidTv
 import com.music.ortol.android.widget.OrtolWidgetManager
 import com.music.ortol.android.widget.MusicWidgetReceiver
 import com.music.ortol.android.widget.WidgetThemeConfig
@@ -59,10 +52,8 @@ import com.music.ortol.shared.db.checkAndroidDatabaseVersion
 import com.music.ortol.shared.equalizer.EqualizerProfiles
 import com.music.ortol.shared.listentogether.network.isAllowedListenTogetherServerUrl
 import com.music.ortol.shared.playlist.PendingPlaylistAdds
-import com.music.ortol.shared.settings.ResumeOnOpenMode
 import com.music.ortol.shared.playback.PlaybackClientStats
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.state.GlobalYouTube
 import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.state.SongMetadataState
 import com.music.ortol.shared.state.coreModule
@@ -281,7 +272,6 @@ class App :
         legacyInstallMigration = LegacyInstallMigration(this)
         hadLegacyInstallationAtStartup = legacyInstallMigration.hasLegacyInstallation()
         onboardingManager = OnboardingManager(this, hadLegacyInstallationAtStartup)
-        applyTvContinuePlaybackDefault()
         setPlaybackServicesEnabled(onboardingManager.isComplete)
         migrateCleartextIntegrations()
         migrateLegacyEqualizerProfiles()
@@ -301,7 +291,6 @@ class App :
         get<CoroutineScope>().launch {
             LauncherEntry.ensureEnabled(this@App)
         }
-
 
         AppUpdateManager.ensureNotificationChannel(this)
         val nm = NotificationManagerCompat.from(this)
@@ -336,22 +325,6 @@ class App :
                 .lineSequence()
                 .filter(::isAllowedListenTogetherServerUrl)
                 .joinToString("\n")
-    }
-
-    private fun applyTvContinuePlaybackDefault() {
-        val preferences = getSharedPreferences("ortol_onboarding", MODE_PRIVATE)
-        val applied = preferences.getBoolean("tv_continue_playback_default_v1", false)
-        if (
-            shouldApplyTvContinuePlaybackDefault(
-                isTv = isAndroidTv(),
-                hasLegacyInstallation = hadLegacyInstallationAtStartup,
-                onboardingComplete = onboardingManager.isComplete,
-                migrationApplied = applied,
-            )
-        ) {
-            Settings.shared.resumeOnOpenMode = ResumeOnOpenMode.ASK
-            preferences.edit { putBoolean("tv_continue_playback_default_v1", true) }
-        }
     }
 
     fun completeOnboarding() {

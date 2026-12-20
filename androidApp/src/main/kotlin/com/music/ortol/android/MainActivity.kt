@@ -68,7 +68,6 @@ import com.music.ortol.android.ui.OrtolApp
 import com.music.ortol.android.ui.theme.OrtolTheme
 import com.music.ortol.android.ui.toIncomingDestination
 import com.music.ortol.android.utils.CrashHandler
-import com.music.ortol.android.utils.isAndroidTv
 import com.metrolist.innertubex.extraction.TokenProvider
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.settings.LibraryFilterType
@@ -77,7 +76,6 @@ import com.music.ortol.shared.settings.defaultOpenTabRoot
 import com.music.ortol.shared.state.GlobalYouTube
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.applyContentRegion
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.LocalDecorativeAnimationInterval
 import com.music.ortol.shared.ui.components.LocalVisualWorkActive
 import com.music.ortol.shared.ui.theme.appearanceDensity
@@ -340,24 +338,21 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     } else {
-                        val tvDevice = remember { isAndroidTv() }
-                        CompositionLocalProvider(LocalIsTv provides tvDevice) {
-                            OrtolTheme {
-                                OnboardingScreen(
-                                    migration = app.legacyInstallMigration,
-                                    hasLegacyInstallationOverride = app.hadLegacyInstallationAtStartup,
-                                    onComplete = { destination ->
-                                        app.completeOnboarding()
-                                        incomingIntentState.value =
-                                            when (destination) {
-                                                OnboardingDestination.HOME -> incomingIntentState.value
-                                                OnboardingDestination.BACKUP_RESTORE -> Intent(ACTION_BACKUP_RESTORE)
-                                            }
-                                        prepareIncomingPlayback()
-                                        onboardingComplete = true
-                                    },
-                                )
-                            }
+                        OrtolTheme {
+                            OnboardingScreen(
+                                migration = app.legacyInstallMigration,
+                                hasLegacyInstallationOverride = app.hadLegacyInstallationAtStartup,
+                                onComplete = { destination ->
+                                    app.completeOnboarding()
+                                    incomingIntentState.value =
+                                        when (destination) {
+                                            OnboardingDestination.HOME -> incomingIntentState.value
+                                            OnboardingDestination.BACKUP_RESTORE -> Intent(ACTION_BACKUP_RESTORE)
+                                        }
+                                    prepareIncomingPlayback()
+                                    onboardingComplete = true
+                                },
+                            )
                         }
                     }
                 }

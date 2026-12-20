@@ -70,7 +70,6 @@ import com.music.ortol.android.listentogether.AndroidListenTogetherManager
 import com.music.ortol.android.models.PersistPlayerState
 import com.music.ortol.android.models.PlaybackPersistenceWriter
 import com.music.ortol.android.models.decodePersistPlayerState
-import com.music.ortol.android.utils.isAndroidTv
 import com.music.ortol.android.widget.EXTRA_WIDGET_COMMAND_TOKEN
 import com.music.ortol.android.widget.OrtolWidgetManager
 import com.music.ortol.android.widget.MusicWidgetReceiver
@@ -145,7 +144,6 @@ import com.music.ortol.shared.settings.MusicVideoQuality
 import com.music.ortol.shared.settings.ResumeOnOpenMode
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.settings.displayName
-import com.music.ortol.shared.settings.displayNames
 import com.music.ortol.shared.settings.getAutomotivePinnedPlaylists
 import com.music.ortol.shared.state.GlobalYouTube
 import com.music.ortol.shared.state.GlobalYouTubeRepository
@@ -566,7 +564,7 @@ class MusicService :
             playbackRestoreJob.isCompleted && player.playbackState == Player.STATE_READY && !player.wantsPlayback &&
             player.currentSong.value != null && castManager.state.value.status == CastConnectionStatus.DISCONNECTED &&
             !AndroidDeviceConnect.manager.remote.willStartRemotePlayback &&
-            !AndroidListenTogetherManager.isGuestPlaybackLocked && !shouldPauseLocalPlaybackInBackground()
+            !AndroidListenTogetherManager.isGuestPlaybackLocked
 
     private fun BluetoothResume.isCurrent() =
         canResumeOnBluetoothConnect() && player.latestQueuePlaybackRequestId == requestId &&
@@ -879,20 +877,6 @@ class MusicService :
                 stopPlaybackService()
             }
         }
-        serviceScope.launch {
-            if (!isAndroidTv()) return@launch
-            ProcessLifecycleOwner
-                .get()
-                .lifecycle.currentStateFlow
-                .map { it.isAtLeast(Lifecycle.State.STARTED) }
-                .distinctUntilChanged()
-                .collect { foreground ->
-                    // On TV, users expect audio to stop when they leave the app; phones keep background playback.
-                    if (!foreground && shouldPauseLocalPlaybackInBackground()) {
-                        player.pause()
-                    }
-                }
-        }
     }
 
     private suspend fun stopPlaybackService(stillUnneeded: () -> Boolean = { true }) {
@@ -916,19 +900,6 @@ class MusicService :
                 .get()
                 .lifecycle.currentState
                 .isAtLeast(Lifecycle.State.STARTED)
-
-    private fun shouldPauseLocalPlaybackInBackground(): Boolean =
-        isAndroidTv() &&
-            Settings.shared.stopMusicOnTaskClear &&
-            !ProcessLifecycleOwner
-                .get()
-                .lifecycle.currentState
-                .isAtLeast(Lifecycle.State.STARTED) &&
-            !castManager.state.value.isConnected &&
-            !AndroidListenTogetherManager.playbackRequired.value &&
-            AndroidDeviceConnect.manager.state.value.peers.none {
-                it.state == DeviceConnectManager.PeerState.CONNECTED
-            }
 
     private fun observeListenTogetherForegroundDemand() {
         serviceScope.launch {
@@ -1412,9 +1383,7 @@ class MusicService :
         positionMs: Long,
         resumePlayback: Boolean,
     ) {
-        // Returning from Cast while the TV app is in the background must not undo its pause-on-background rule.
-        val resume = resumePlayback && !shouldPauseLocalPlaybackInBackground()
-        if (player.retryPendingQueuePlayback(positionMs, resume)) {
+        if (player.retryPendingQueuePlayback(positionMs, resumePlayback)) {
             // Reloading the Cast song locally continues the same play in listening history.
             listeningHistory.continueSessionOnRequest(player.latestQueuePlaybackRequestId)
             return

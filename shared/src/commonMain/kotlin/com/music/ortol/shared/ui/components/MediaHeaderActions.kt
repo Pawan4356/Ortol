@@ -77,7 +77,6 @@ import androidx.compose.ui.unit.dp
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.clear_search
 import com.music.ortol.shared.generated.resources.search_songs
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.playback.retainPlaybackKeyFocus
 import org.jetbrains.compose.resources.stringResource
@@ -99,12 +98,11 @@ fun InlineSearchRow(
     val searchButtonFocus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val inputModeManager = LocalInputModeManager.current
-    val isTv = LocalIsTv.current
     var wasSearchOpen by remember { mutableStateOf(false) }
     var restoreFocus by remember { mutableStateOf(false) }
     LaunchedEffect(isSearchOpen) {
         if (wasSearchOpen && !isSearchOpen) {
-            restoreFocus = isTv || inputModeManager.inputMode == InputMode.Keyboard
+            restoreFocus = inputModeManager.inputMode == InputMode.Keyboard
             focusManager.clearFocus()
         }
         wasSearchOpen = isSearchOpen

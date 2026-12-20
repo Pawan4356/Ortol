@@ -47,7 +47,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -61,7 +60,6 @@ import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.loading
 import com.music.ortol.shared.settings.PlayerBackgroundStyle
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.haptics.rememberOrtolHaptics
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
@@ -248,7 +246,6 @@ fun VintageClassicActionButtons(
     modifier: Modifier = Modifier,
     showExpandButton: Boolean = true,
 ) {
-    val isTv = LocalIsTv.current
     val adaptive = usesAdaptiveMonochromePlayerControls()
     val actionButtonColor = if (adaptive) adaptivePlayerControlContainerColor() else MaterialTheme.colorScheme.primary
     val actionContentColor = if (adaptive) adaptivePlayerControlContentColor() else MaterialTheme.colorScheme.onPrimary
@@ -268,7 +265,7 @@ fun VintageClassicActionButtons(
                         onButtonColor = if (adaptive) actionContentColor else onButtonColor,
                     )
                 }
-            } else if (!isTv) {
+            } else {
                 VintageCircleButton(
                     icon = OrtolIcons.Default.Share,
                     description = shareDescription,

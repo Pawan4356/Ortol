@@ -46,7 +46,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -54,7 +53,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
@@ -63,7 +61,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -75,7 +72,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.music.ortol.shared.generated.resources.*
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.utils.DragScrollableColumn
@@ -107,9 +103,6 @@ internal fun SettingsSearchField(
 
     val searchLabel = stringResource(Res.string.settings_search_placeholder)
     val focusManager = LocalFocusManager.current
-    val isTv = LocalIsTv.current
-    val keyboardController = LocalSoftwareKeyboardController.current
-    var tvKeyboardRequested by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     Surface(
@@ -141,20 +134,12 @@ internal fun SettingsSearchField(
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     interactionSource = interactionSource,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = !isTv || tvKeyboardRequested),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = true),
                     onKeyboardAction = { focusManager.clearFocus() },
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .onFocusChanged { if (!it.isFocused) tvKeyboardRequested = false }
                             .onPreviewKeyEvent { event ->
-                                if (isTv && (event.key == Key.DirectionCenter || event.key == Key.Enter)) {
-                                    if (event.type == KeyEventType.KeyUp) {
-                                        tvKeyboardRequested = true
-                                        keyboardController?.show()
-                                    }
-                                    return@onPreviewKeyEvent true
-                                }
                                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                 when (event.key) {
                                     Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)

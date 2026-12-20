@@ -20,15 +20,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -46,7 +41,6 @@ import com.music.ortol.shared.generated.resources.ready_to_migrate
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTube
 import com.music.ortol.shared.state.GlobalYouTubeRepository
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.onboarding.OnboardingPage
@@ -62,23 +56,10 @@ internal fun OnboardingContent(
     onRestore: () -> Unit,
     previousContent: OnboardingPageContent? = null,
 ) {
-    val isTv = LocalIsTv.current
-    val preferredActionFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(isTv, content.page, content.isWorking) {
-        if (isTv && !content.isWorking) {
-            withFrameNanos { }
-            preferredActionFocusRequester.requestFocus()
-        }
-    }
     SharedOnboardingContent(
         content = content,
         previousContent = previousContent,
-        preferredActionModifier =
-            if (isTv) {
-                Modifier.focusRequester(preferredActionFocusRequester)
-            } else {
-                Modifier
-            },
+        preferredActionModifier = Modifier,
         welcomeContent = { modifier ->
             Image(
                 painter = painterResource(R.drawable.ortol_logo),

@@ -100,17 +100,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
@@ -223,7 +219,6 @@ import com.music.ortol.android.update.AppUpdateManager
 import com.music.ortol.android.update.AppUpdateState
 import com.music.ortol.android.update.GitHubRelease
 import com.music.ortol.android.utils.isAndroidAutomotive
-import com.music.ortol.android.utils.isAndroidTv
 import com.music.ortol.android.viewmodels.LibraryViewModel
 import com.music.ortol.android.viewmodels.PlaybackViewModel
 import com.music.ortol.shared.api.musicvideo.MusicVideoResolver
@@ -284,7 +279,6 @@ import com.music.ortol.shared.state.GlobalYouTube
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.UploadNotificationState
 import com.music.ortol.shared.state.applyContentRegion
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.YouTubeSyncSnackbar
 import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.BottomSheet
@@ -700,12 +694,10 @@ fun OrtolApp(
         }
 
         var searchResultsVisible by rememberSaveable { mutableStateOf(false) }
-        val isAndroidTv = remember(context) { context.isAndroidTv() }
         val isAutomotive = remember(context) { context.isAndroidAutomotive() }
         val adaptiveFormFactor =
             when {
                 isAutomotive -> AdaptiveFormFactor.AUTOMOTIVE
-                isAndroidTv -> AdaptiveFormFactor.TELEVISION
                 else -> AdaptiveFormFactor.TOUCH
             }
         val hasMouseDevice = rememberHasMouseDevice()
@@ -728,7 +720,7 @@ fun OrtolApp(
         val shouldShowNavigationBar =
             (useDesktopUi || currentRoute in topLevelRoutes) &&
                 !(currentRoute == Screen.Search && searchResultsVisible)
-        val usesDirectionalNavigation = isAndroidTv || isAutomotive
+        val usesDirectionalNavigation = isAutomotive
         val navigationSuiteType = adaptiveLayout.navigationSuiteType
         val useNavigationRail = !navigationSuiteType.isNavigationBar
         // Hiding navigation must not move the retained lookahead tree between scaffolds.
@@ -869,14 +861,8 @@ fun OrtolApp(
 
         val downloadSongs = playerPlatform.rememberSongDownloader()
         val songDownloader: (SongItem) -> Unit = remember(downloadSongs) { { song -> downloadSongs(listOf(song)) } }
-        var tvAppHasFocus by remember { mutableStateOf(false) }
         NavigationContentProvider(
             miniPlayerContentInset,
-            LocalTvAppHasFocus provides { tvAppHasFocus },
-            LocalTvNavigationFocusFallback provides {
-                shouldShowNavigationBar && useNavigationRail &&
-                    runCatching { selectedRailFocusRequester.requestFocus() }.getOrDefault(false)
-            },
             LocalOverscrollFactory provides overscrollFactory,
             LocalNavigator provides navigator,
             LocalNavigationContainerState provides navigator.state.containers,
@@ -887,7 +873,6 @@ fun OrtolApp(
             LocalPlayerSession provides playerConnection,
             LocalPlayerPlatform provides playerPlatform,
             LocalListenTogetherManager provides listenTogetherManager,
-            LocalIsTv provides isAndroidTv,
             LocalUseDesktopUi provides useDesktopUi,
             LocalContextMenuAnchor provides menuAnchor,
             LocalMouseScrollFactors provides rememberMouseScrollFactors(),
@@ -932,7 +917,6 @@ fun OrtolApp(
             Column(
                 Modifier
                     .fillMaxSize()
-                    .then(if (isAndroidTv) Modifier.onFocusChanged { tvAppHasFocus = it.hasFocus }.focusGroup() else Modifier)
                     .contextMenuAnchor(menuAnchor)
                     .drawBehind {
                         val left = horizontalSystemBars.getLeft(this, layoutDirection).toFloat()
@@ -1298,7 +1282,6 @@ fun OrtolApp(
                                     } else {
                                         FocusRequester.Cancel
                                     },
-                                contentFocusRequester = contentFocusRequester,
                                 onScrollToTop = ::requestScrollToTop,
                                 modifier =
                                     Modifier
@@ -1531,15 +1514,9 @@ fun OrtolApp(
                                                     modifier =
                                                         Modifier
                                                             .fillMaxSize()
-                                                            .then(
-                                                                if (!isAndroidTv) {
-                                                                    Modifier
-                                                                        .focusProperties { canFocus = !isPlayerExpanded }
-                                                                        .focusGroup()
-                                                                } else {
-                                                                    Modifier
-                                                                },
-                                                            ).focusRequester(contentFocusRequester)
+                                                            .focusProperties { canFocus = !isPlayerExpanded }
+                                                            .focusGroup()
+                                                            .focusRequester(contentFocusRequester)
                                                             .focusRestorer()
                                                             .then(
                                                                 if (useNavigationRail && shouldShowNavigationBar) {
@@ -1719,15 +1696,7 @@ fun OrtolApp(
                                         clipRect(bottom = (size.height - bottomInset).coerceAtLeast(0f)) {
                                             this@drawWithContent.drawContent()
                                         }
-                                    }.then(
-                                        if (!isAndroidTv ||
-                                            (isLandscape && (Settings.shared.immersivePlayer || playerBottomSheetState.progress > 0f))
-                                        ) {
-                                            Modifier
-                                        } else {
-                                            Modifier.windowInsetsPadding(horizontalSystemBars.only(WindowInsetsSides.Horizontal))
-                                        },
-                                    ).zIndex(
+                                    }.zIndex(
                                         if (playerBottomSheetState.isDismissed || !shouldShowMiniPlayer || immersiveContent.value) {
                                             -1f
                                         } else {
@@ -1792,13 +1761,6 @@ fun OrtolApp(
                                                                 true
                                                             },
                                                         )
-                                                }.onPreviewKeyEvent { event ->
-                                                    if (isAndroidTv && event.key == Key.DirectionUp) {
-                                                        event.type == KeyEventType.KeyUp ||
-                                                            contentFocusRequester.requestFocus(FocusDirection.Up)
-                                                    } else {
-                                                        false
-                                                    }
                                                 }.layout { measurable, constraints ->
                                                     val start = miniPlayerRailPadding().roundToPx()
                                                     val child = measurable.measure(constraints.offset(horizontal = -start))
@@ -2613,7 +2575,6 @@ fun getEntryProvider(
             BackupRestoreScreen(onNavigateBack = { navigator.goBack() })
         }
 
-
         entry<Screen.Settings>(metadata = navTabMetadata) {
             SettingsScreen(
                 onNavigateBack = {
@@ -2656,7 +2617,6 @@ fun getEntryProvider(
                 },
             )
         }
-
 
         entry<Screen.StatisticsDetail>(metadata = navTabMetadata) { detail ->
             StatsDetailScreen(
@@ -2702,12 +2662,7 @@ fun getEntryProvider(
                 contentKey = entry.contentKey,
                 metadata = entry.metadata + (NAVIGATION_ROUTE_METADATA_KEY to route),
             ) {
-                TvNavigationFocus(
-                    requestInitialFocus = !route.isVisibleNavigationScreen(),
-                    hasFocusableContent = route != Screen.EasterEgg,
-                ) {
-                    NavigationDestination(route as Screen, LocalNavAnimatedContentScope.current) { entry.Content() }
-                }
+                NavigationDestination(route as Screen, LocalNavAnimatedContentScope.current) { entry.Content() }
             }
         }
     }

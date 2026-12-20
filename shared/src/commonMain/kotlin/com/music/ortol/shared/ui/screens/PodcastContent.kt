@@ -5,7 +5,6 @@ package com.music.ortol.shared.ui.screens
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -61,9 +60,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
@@ -106,7 +102,6 @@ import com.music.ortol.shared.generated.resources.unable_to_load_podcast
 import com.music.ortol.shared.model.EpisodeItem
 import com.music.ortol.shared.model.PodcastPage
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
 import com.music.ortol.shared.ui.components.DropdownMenuPopup
@@ -210,9 +205,6 @@ fun PodcastContent(
             },
         )
     }
-    val isTv = LocalIsTv.current
-    val contentFocusRequester = remember { FocusRequester() }
-    val contentFocus = if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -230,8 +222,6 @@ fun PodcastContent(
                         IconButton(
                             onClick = onBackClick,
                             // The list starts behind this bar, so D-pad focus search never treats it as below.
-                            // The loading placeholder has nothing to focus, so Down keeps the default search until the page arrives.
-                            modifier = Modifier.focusProperties { if (isTv && !(isLoading && page == null)) down = contentFocusRequester },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(OrtolIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
@@ -248,7 +238,7 @@ fun PodcastContent(
     ) { scaffoldPadding ->
         when {
             isLoading && page == null -> {
-                PodcastLoadingPlaceholder(Modifier.padding(scaffoldPadding).then(contentFocus))
+                PodcastLoadingPlaceholder(Modifier.padding(scaffoldPadding))
             }
 
             page == null -> {
@@ -256,8 +246,7 @@ fun PodcastContent(
                     Modifier
                         .fillMaxSize()
                         .padding(scaffoldPadding)
-                        .padding(24.dp)
-                        .then(contentFocus),
+                        .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -270,7 +259,7 @@ fun PodcastContent(
             else -> {
                 DragScrollableColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize().desktopArrowScroll(listState).then(contentFocus),
+                    modifier = Modifier.fillMaxSize().desktopArrowScroll(listState),
                     contentPadding =
                         PaddingValues(
                             start = 16.dp,

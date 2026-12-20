@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -48,8 +47,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -78,7 +75,6 @@ import com.music.ortol.shared.generated.resources.no_playable_items
 import com.music.ortol.shared.generated.resources.pin_to_speed_dial
 import com.music.ortol.shared.generated.resources.player_not_ready
 import com.music.ortol.shared.generated.resources.refresh
-import com.music.ortol.shared.generated.resources.refreshing
 import com.music.ortol.shared.generated.resources.shuffle
 import com.music.ortol.shared.generated.resources.try_again
 import com.music.ortol.shared.generated.resources.unpin_from_speed_dial
@@ -88,7 +84,6 @@ import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.YTItem
 import com.music.ortol.shared.model.isAvailableOffline
 import com.music.ortol.shared.settings.LibraryFilterType
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.ChipShelf
 import com.music.ortol.shared.ui.components.HomeLoadingPlaceholder
 import com.music.ortol.shared.ui.components.PlayerMenuAction
@@ -102,7 +97,6 @@ import com.music.ortol.shared.ui.navigation.LocalRootContentActive
 import com.music.ortol.shared.ui.screens.HomeContent
 import com.music.ortol.shared.ui.screens.HomeShelf
 import com.music.ortol.shared.ui.screens.homeContentText
-import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -185,7 +179,6 @@ fun HomeScreen(
     var showSpeedDialSurpriseMenu by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
     val showTopRefreshIndicator = isRefreshing || uiState.isRefreshing
-    val isTv = LocalIsTv.current
     val showFloatingActions = remember { mutableStateOf(true) }
     val fabNestedScrollConnection =
         remember {
@@ -208,10 +201,7 @@ fun HomeScreen(
     val selectedChip = uiState.selectedChip
 
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
-    val enablePullToRefresh = !isTv
     val topPadding = tabContentTopPadding()
-
-    val initialTvFocusRequester = remember { FocusRequester() }
 
     fun shuffleHomeContent() {
         if (playerConnection == null) {
@@ -330,25 +320,6 @@ fun HomeScreen(
                     .focusGroup()
                     .focusRestorer(),
             header = { horizontalShelves ->
-                if (isTv) {
-                    item(key = "tv_refresh") {
-                        Button(
-                            onClick = {
-                                isRefreshing = true
-                                viewModel.shared.refresh { isRefreshing = false }
-                            },
-                            enabled = rootActive && !showTopRefreshIndicator,
-                            modifier =
-                                Modifier
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                                    .focusRequester(initialTvFocusRequester)
-                                    .focusOutline(),
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(if (showTopRefreshIndicator) Res.string.refreshing else Res.string.refresh))
-                        }
-                    }
-                }
                 when {
                     uiState.showLoadingPlaceholder -> {
                         item(key = "home_loading") {
@@ -398,41 +369,35 @@ fun HomeScreen(
     Box(
         modifier = Modifier.fillMaxSize().nestedScroll(fabNestedScrollConnection),
     ) {
-        if (enablePullToRefresh) {
-            val pullToRefreshState = rememberPullToRefreshState()
-            PullToRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = {
-                    isRefreshing = true
-                    viewModel.shared.refresh { isRefreshing = false }
-                },
-                state = pullToRefreshState,
-                indicator = {
-                    RefreshIndicator(
-                        state = pullToRefreshState,
-                        isRefreshing = isRefreshing,
-                        modifier =
-                            Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(top = topPadding),
-                    )
-                },
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                homeContent()
-            }
-        } else {
+        val pullToRefreshState = rememberPullToRefreshState()
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                isRefreshing = true
+                viewModel.shared.refresh { isRefreshing = false }
+            },
+            state = pullToRefreshState,
+            indicator = {
+                RefreshIndicator(
+                    state = pullToRefreshState,
+                    isRefreshing = isRefreshing,
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = topPadding),
+                )
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) {
             homeContent()
         }
 
-        if (!isTv) {
-            HomeFloatingActions(
-                visibleState = showFloatingActions,
-                bottomInsetState = floatingActionsBottomInset,
-                onShuffle = ::shuffleHomeContent,
-                modifier = Modifier.align(Alignment.BottomEnd),
-            )
-        }
+        HomeFloatingActions(
+            visibleState = showFloatingActions,
+            bottomInsetState = floatingActionsBottomInset,
+            onShuffle = ::shuffleHomeContent,
+            modifier = Modifier.align(Alignment.BottomEnd),
+        )
     }
 
     HomeItemMenu(

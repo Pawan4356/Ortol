@@ -28,7 +28,6 @@ import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.more_options
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.YTItem
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.utils.carouselScroll
 import com.music.ortol.shared.ui.utils.rememberGalleryFlingBehavior
 import org.jetbrains.compose.resources.stringResource
@@ -94,7 +93,7 @@ fun VideoShelf(
                 isPlaying = playback.isPlaying,
                 enabled = enabled,
                 largeText = isWide,
-                clickableMetadata = isWide && !LocalIsTv.current,
+                clickableMetadata = isWide,
             )
         }
     }

@@ -20,7 +20,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -79,9 +78,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -97,14 +93,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import com.music.ortol.shared.generated.resources.*
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.CollapsingTopAppBar
 import com.music.ortol.shared.ui.components.ExpressiveSwitch
 import com.music.ortol.shared.ui.components.RefreshIndicator
@@ -128,8 +122,6 @@ import com.music.ortol.shared.ui.utils.segmentedGroupShape
 import com.music.ortol.shared.utils.isPullToRefreshSupported
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.absoluteValue
-import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -383,8 +375,6 @@ private fun CompactSettingsHome(
     onPageSelected: (SettingsPageId) -> Unit,
     onSearchResultSelected: (SettingsPageId, String?) -> Unit,
 ) {
-    val isTv = LocalIsTv.current
-    val contentFocusRequester = remember { FocusRequester() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -396,10 +386,6 @@ private fun CompactSettingsHome(
                     if (host.platform != SettingsPlatform.DESKTOP) {
                         IconButton(
                             onClick = host.onClose,
-                            modifier =
-                                Modifier.focusProperties {
-                                    if (isTv) down = contentFocusRequester
-                                },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(OrtolIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
@@ -422,7 +408,7 @@ private fun CompactSettingsHome(
             )
         },
     ) { padding ->
-        Box(if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier) {
+        Box {
             SettingsHomeList(
                 registry = registry,
                 listState = listState,
@@ -471,8 +457,6 @@ private fun CompactSettingsDetail(
     onRefresh: (() -> Unit)? = null,
     platform: SettingsPlatform? = null,
 ) {
-    val isTv = LocalIsTv.current
-    val contentFocusRequester = remember { FocusRequester() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -483,10 +467,6 @@ private fun CompactSettingsDetail(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        modifier =
-                            Modifier.focusProperties {
-                                if (isTv) down = contentFocusRequester
-                            },
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(OrtolIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
@@ -501,7 +481,7 @@ private fun CompactSettingsDetail(
             )
         },
     ) { padding ->
-        Box(if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier) {
+        Box {
             if (page.custom) {
                 Box(
                     modifier =
@@ -715,8 +695,8 @@ private fun SettingsPageList(
         if (highlightedGroupIndex >= 0) listState.scrollToItem(highlightedGroupIndex)
     }
     val hasPreview = page.id == SettingsPageId.LYRICS
-    val fixedPreview = hasPreview && !LocalIsTv.current
-    val effectiveOnRefresh = onRefresh.takeIf { isPullToRefreshSupported && !LocalIsTv.current }
+    val fixedPreview = hasPreview
+    val effectiveOnRefresh = onRefresh.takeIf { isPullToRefreshSupported }
     BoxWithConstraints(Modifier.fillMaxSize().padding(top = if (fixedPreview) contentPadding.calculateTopPadding() else 0.dp)) {
         val previewHeight = minOf(300.dp, maxHeight * 0.4f)
         val listContent: LazyListScope.() -> Unit = {

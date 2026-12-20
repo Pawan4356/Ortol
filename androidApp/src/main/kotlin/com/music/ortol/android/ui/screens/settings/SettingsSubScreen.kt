@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -32,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -45,10 +43,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,7 +60,6 @@ import com.music.ortol.android.LocalMiniPlayerBottomInset
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.back
 import com.music.ortol.shared.generated.resources.beta_tag
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.CollapsingTopAppBar
 import com.music.ortol.shared.ui.components.singleLineMarquee
 import com.music.ortol.shared.ui.icons.OrtolIcons
@@ -238,7 +233,6 @@ internal fun SettingsSubScreenItemRow(
     isFirst: Boolean = false,
     isLast: Boolean = false,
 ) {
-    val isTv = LocalIsTv.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val shape = segmentedGroupShape(isFirst, isLast, isPressed)
@@ -340,14 +334,12 @@ internal fun SettingsSubScreenItemRow(
 
             item.trailingContent?.let { trailing ->
                 Spacer(modifier = Modifier.width(8.dp))
-                CompositionLocalProvider(LocalSettingsRowIsTv provides isTv) { trailing() }
+                trailing()
             }
         }
         item.menuContent?.invoke(this)
     }
 }
-
-internal val LocalSettingsRowIsTv = staticCompositionLocalOf { false }
 
 data class SettingsSubScreenItem(
     val title: String,

@@ -96,7 +96,6 @@ import com.music.ortol.shared.model.toSongItem
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.SongLikeState
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.CollectionPreviews
 import com.music.ortol.shared.ui.components.PopupContent
 import com.music.ortol.shared.ui.components.isLikedAsState
@@ -195,7 +194,6 @@ fun SearchScreen(
     }
 
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
-    val isTv = LocalIsTv.current
     val density = LocalDensity.current
     val fullWindowWidth =
         with(density) {
@@ -341,8 +339,8 @@ fun SearchScreen(
         if (initialQuery != null) onInitialQueryConsumed()
     }
 
-    LaunchedEffect(isQuerySubmitted, initialQuery, isTv, isPlayerExpanded) {
-        if (isTv || isPlayerExpanded) {
+    LaunchedEffect(isQuerySubmitted, initialQuery, isPlayerExpanded) {
+        if (isPlayerExpanded) {
             keyboardController?.hide()
         } else if (!isQuerySubmitted && initialQuery.isNullOrBlank()) {
             if (!searchViewModel.hasRequestedInitialFocus && query.isEmpty()) {

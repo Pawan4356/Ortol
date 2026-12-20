@@ -16,7 +16,6 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +40,6 @@ import com.music.ortol.shared.generated.resources.subtitles
 import com.music.ortol.shared.generated.resources.video_viewer
 import com.music.ortol.shared.model.RepeatMode
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
 import org.jetbrains.compose.resources.stringResource
@@ -127,7 +125,7 @@ fun PlayerConnectedButtonGroup(
                     checked = repeatMode != RepeatMode.OFF,
                 )
             },
-            onCastClick?.takeIf { !LocalIsTv.current && Settings.shared.isPlayerCastButtonVisible }?.let {
+            onCastClick?.takeIf { Settings.shared.isPlayerCastButtonVisible }?.let {
                 PlayerControlAction(
                     icon = OrtolIcons.Outlined.Cast,
                     contentDescription = stringResource(Res.string.cast),

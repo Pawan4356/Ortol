@@ -22,7 +22,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.music.ortol.android.LocalMiniPlayerBottomInset
 import com.music.ortol.android.playback.LocalPlayerConnection
@@ -52,7 +51,6 @@ import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.SongLikeState
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.CollectionPreviews
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
 import com.music.ortol.shared.ui.components.PopupContent
@@ -267,7 +265,7 @@ fun ArtistScreenHost(
                 }
             }
         },
-        onRefreshClick = if (LocalIsTv.current) ::refresh else null,
+        onRefreshClick = null,
         isSubscribed = viewModel.shared.subscription.isSubscribed,
         subscribeSuccessCount = viewModel.shared.subscription.subscribeSuccessCount,
         showSubscribe = true,

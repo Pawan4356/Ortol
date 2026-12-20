@@ -19,7 +19,6 @@ import com.music.ortol.shared.generated.resources.tempo_and_pitch
 import com.music.ortol.shared.generated.resources.view_album
 import com.music.ortol.shared.generated.resources.view_podcast
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.PlayerMenuAction
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import org.jetbrains.compose.resources.stringResource
@@ -41,7 +40,7 @@ fun songPrimaryActions(
         onAddToPlaylist?.let {
             PlayerMenuAction(OrtolIcons.AutoMirrored.Outlined.PlaylistAdd, stringResource(Res.string.add_to_playlist), onClick = it)
         },
-        onShare?.takeUnless { LocalIsTv.current }?.let {
+        onShare?.let {
             action(OrtolIcons.Outlined.Share, stringResource(Res.string.share), onDismiss, it, onLongClick = onAltShare)
         },
     )

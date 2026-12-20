@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,9 +78,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -156,7 +153,6 @@ import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.settings.displayNames
 import com.music.ortol.shared.settings.displayTitle
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.BlurredArtworkBackground
 import com.music.ortol.shared.ui.components.CollectionPreviews
 import com.music.ortol.shared.ui.components.ExplicitBadge
@@ -444,9 +440,6 @@ private fun ArtistScreenContent(
     val topTracksSection = remember(page) { page.topTracksSection }
     val videoSections = remember(page) { page.videoSections }
     val librarySection = remember(page) { page.librarySection }
-    val isTv = LocalIsTv.current
-    val contentFocusRequester = remember { FocusRequester() }
-    val contentFocus = if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier
     val containerTop = remember { mutableFloatStateOf(0f) }
     BoxWithConstraints(
         modifier =
@@ -570,7 +563,6 @@ private fun ArtistScreenContent(
                             size = Size(size.width, (size.height - top).coerceAtLeast(0f)),
                         )
                     }.desktopArrowScroll(listState)
-                    .then(contentFocus)
                     .then(
                         if (isPlaceholder) {
                             Modifier.semantics {
@@ -673,11 +665,9 @@ private fun ArtistScreenContent(
             val progress by animateFloatAsState(if (showAppBar) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec())
             val surface = MaterialTheme.colorScheme.surface
             val iconColor = lerp(Color.White, MaterialTheme.colorScheme.onSurface, progress)
-            // The list starts behind this bar, so D-pad focus search never treats it as below.
             val buttonModifier =
                 Modifier
                     .drawBehind { drawCircle(Color.Black, alpha = 0.4f * (1f - progress)) }
-                    .focusProperties { if (isTv) down = contentFocusRequester }
             TopAppBar(
                 title = {
                     Text(

@@ -35,9 +35,7 @@ import androidx.compose.ui.res.colorResource
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.WindowCompat
 import com.music.ortol.android.extensions.findActivity
-import com.music.ortol.android.utils.isAndroidTv
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.FocusOutlineProvider
 import com.music.ortol.shared.ui.haptics.OrtolHapticsProvider
 import com.music.ortol.shared.ui.theme.DefaultThemeColor
@@ -74,7 +72,6 @@ fun OrtolTheme(
             }
         }
     }
-    val isTv = remember(context) { context.isAndroidTv() }
     val paletteStyle = Settings.shared.themePaletteStyle
 
     val useSystemDynamicColor = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -174,10 +171,8 @@ fun OrtolTheme(
             shapes = OrtolShapes,
             motionScheme = motionScheme,
         ) {
-            CompositionLocalProvider(LocalIsTv provides isTv) {
-                OrtolHapticsProvider {
-                    FocusOutlineProvider(enabled = isTv, content = content)
-                }
+            OrtolHapticsProvider {
+                FocusOutlineProvider(enabled = false, content = content)
             }
         }
     }

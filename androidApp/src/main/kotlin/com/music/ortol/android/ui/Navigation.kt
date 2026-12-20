@@ -5,7 +5,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
@@ -27,12 +26,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.filter_library
@@ -40,12 +34,10 @@ import com.music.ortol.shared.generated.resources.home
 import com.music.ortol.shared.generated.resources.listen_together
 import com.music.ortol.shared.generated.resources.menu_history
 import com.music.ortol.shared.generated.resources.mysterious_fourth_tab
-import com.music.ortol.shared.generated.resources.recognize_nearby_music
 import com.music.ortol.shared.generated.resources.search
 import com.music.ortol.shared.generated.resources.settings
 import com.music.ortol.shared.generated.resources.statistics
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.haptics.HapticEvent
 import com.music.ortol.shared.ui.haptics.rememberOrtolHaptics
 import com.music.ortol.shared.ui.icons.OrtolIcons
@@ -59,11 +51,8 @@ import com.music.ortol.shared.ui.navigation.Screen
 import com.music.ortol.shared.ui.navigation.isNavigationBar
 import com.music.ortol.shared.ui.navigation.visibleSidebarScreens
 import com.music.ortol.shared.ui.components.focusOutline
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Duration.Companion.milliseconds
 
 val Screen.labelRes: StringResource?
     get() =
@@ -120,13 +109,11 @@ fun OrtolNavigationScaffold(
     onFloatingNavigationOccupiedHeightChanged: (Dp) -> Unit = {},
     selectedItemFocusRequester: FocusRequester = FocusRequester.Default,
     bottomExitFocusRequester: FocusRequester = FocusRequester.Default,
-    contentFocusRequester: FocusRequester = FocusRequester.Default,
     onScrollToTop: (Screen) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val useDesktopUi = LocalUseDesktopUi.current
-    val isTv = LocalIsTv.current
-    val useFloatingNavigation = floatingNavigation && !useDesktopUi && !isTv
+    val useFloatingNavigation = floatingNavigation && !useDesktopUi
     val screens =
         if (useDesktopUi) {
             (visibleSidebarScreens(Settings.shared.sidebarNavItems) + Screen.Search + Screen.Settings).distinct()
@@ -135,7 +122,6 @@ fun OrtolNavigationScaffold(
         } else {
             visibleNavigationItems()
         }
-    val layoutDirection = LocalLayoutDirection.current
     val selectedScreen =
         (navigationState.currentRoute.takeIf { it in screens } ?: navigationState.topLevelRoute)
             .takeIf { it in screens } ?: screens.first()
@@ -154,7 +140,6 @@ fun OrtolNavigationScaffold(
     val scope = rememberCoroutineScope()
     var suppressSearchClick by remember { mutableStateOf(false) }
     val usesNavigationRail = !navigationSuiteType.isNavigationBar
-    val itemFocusRequesters = remember(screens) { screens.map { FocusRequester() } }
 
     @Suppress("UNUSED_PARAMETER")
     fun searchLongPressModifier(screen: Screen): Modifier = Modifier
@@ -197,14 +182,7 @@ fun OrtolNavigationScaffold(
                 .focusOutline(
                     shape = RoundedCornerShape(16.dp),
                 ).then(
-                    if (usesNavigationRail && isTv) {
-                        Modifier.focusRequester(itemFocusRequesters[index]).focusProperties {
-                            up = itemFocusRequesters.getOrNull(index - 1) ?: FocusRequester.Cancel
-                            down = itemFocusRequesters.getOrNull(index + 1) ?: bottomExitFocusRequester
-                            left = if (layoutDirection == LayoutDirection.Ltr) FocusRequester.Cancel else contentFocusRequester
-                            right = if (layoutDirection == LayoutDirection.Ltr) contentFocusRequester else FocusRequester.Cancel
-                        }
-                    } else if (usesNavigationRail && index == screens.lastIndex) {
+                    if (usesNavigationRail && index == screens.lastIndex) {
                         Modifier.focusProperties { down = bottomExitFocusRequester }
                     } else {
                         Modifier

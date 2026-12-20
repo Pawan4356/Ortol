@@ -8,7 +8,6 @@
 package com.music.ortol.shared.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -38,9 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -63,7 +58,6 @@ import com.music.ortol.shared.settings.LibraryContentSort
 import com.music.ortol.shared.settings.LibraryFilterType
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.SongMetadataState
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.theme.ComponentShapes
 import com.music.ortol.shared.ui.utils.DragScrollableColumn
@@ -191,19 +185,7 @@ fun PlaylistChooserContent(
             val term = query.trim().normalizeForSearch()
             if (term.isEmpty()) orderedPlaylists else orderedPlaylists.filter { it.title.containsNormalized(term) }
         }
-    val isTv = LocalIsTv.current
-    val chooserModifier =
-        if (isTv) {
-            val focusRequester = remember { FocusRequester() }
-            // Keep the D-pad on the chooser controls instead of the sheet's scrim and drag handle.
-            modifier
-                .focusRequester(focusRequester)
-                .focusProperties { onExit = { cancelFocusChange() } }
-                .focusGroup()
-        } else {
-            modifier
-        }
-    Column(chooserModifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth()) {
         SheetHeader(
             title = stringResource(Res.string.add_to_playlist),
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = if (sheet) 4.dp else 8.dp, bottom = if (sheet) 8.dp else 12.dp),
@@ -344,7 +326,6 @@ fun PlaylistChooserContent(
                                     onCheckedChange = { onChoosePlaylist(playlist.id) },
                                     modifier =
                                         Modifier
-                                            .focusProperties { if (isTv) canFocus = false }
                                             .semantics { contentDescription = playlist.title },
                                 )
                             },
@@ -361,8 +342,7 @@ fun PlaylistChooserContent(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .then(if (isTv) Modifier.focusOutline(CircleShape) else Modifier),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             shapes = ButtonDefaults.shapes(),
         ) {
             Text(stringResource(if (removing) Res.string.save else Res.string.add))

@@ -39,18 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onInterceptKeyBeforeSoftKeyboard
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -69,7 +60,6 @@ import com.music.ortol.shared.generated.resources.lyrics_offset_increase
 import com.music.ortol.shared.generated.resources.lyrics_offset_later
 import com.music.ortol.shared.generated.resources.milliseconds_unit
 import com.music.ortol.shared.generated.resources.settings_reset_to_default
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.playback.retainPlaybackKeyFocus
 import com.music.ortol.shared.ui.components.focusOutline
@@ -92,9 +82,6 @@ fun LyricsOffsetEditor(
     var input by remember(offsetMs) { mutableStateOf(offsetMs.toString()) }
     val textFieldState = remember { TextFieldState(offsetMs.toString(), TextRange.Zero) }
     val focusManager = LocalFocusManager.current
-    val isTv = LocalIsTv.current
-    val keyboardController = LocalSoftwareKeyboardController.current
-    var tvKeyboardRequested by remember { mutableStateOf(false) }
     val latestOffsetChange by rememberUpdatedState(onOffsetChange)
 
     fun syncInput() {
@@ -190,57 +177,16 @@ fun LyricsOffsetEditor(
                             KeyboardOptions(
                                 keyboardType = KeyboardType.Number,
                                 imeAction = ImeAction.Done,
-                                showKeyboardOnFocus = !isTv || tvKeyboardRequested,
                             ),
                         onKeyboardAction = {
                             syncInput()
-                            if (isTv) {
-                                keyboardController?.hide()
-                                tvKeyboardRequested = false
-                            } else {
-                                focusManager.clearFocus()
-                            }
+                            focusManager.clearFocus()
                         },
                         modifier =
                             Modifier
                                 .weight(1f, fill = false)
                                 .semantics { contentDescription = title }
-                                .focusOutline()
-                                .onFocusChanged { if (!it.isFocused) tvKeyboardRequested = false }
-                                .onInterceptKeyBeforeSoftKeyboard { event ->
-                                    if (isTv && tvKeyboardRequested && event.key == Key.Back) {
-                                        if (event.type == KeyEventType.KeyUp) {
-                                            keyboardController?.hide()
-                                            tvKeyboardRequested = false
-                                        }
-                                        true
-                                    } else {
-                                        false
-                                    }
-                                }.onPreviewKeyEvent { event ->
-                                    if (isTv && (event.key == Key.DirectionCenter || event.key == Key.Enter)) {
-                                        if (event.type == KeyEventType.KeyUp) {
-                                            tvKeyboardRequested = true
-                                            keyboardController?.show()
-                                        }
-                                        true
-                                    } else if (isTv && (event.key == Key.DirectionUp || event.key == Key.DirectionDown)) {
-                                        if (event.type == KeyEventType.KeyDown) {
-                                            focusManager.moveFocus(
-                                                if (event.key ==
-                                                    Key.DirectionUp
-                                                ) {
-                                                    FocusDirection.Up
-                                                } else {
-                                                    FocusDirection.Down
-                                                },
-                                            )
-                                        }
-                                        true
-                                    } else {
-                                        false
-                                    }
-                                },
+                                .focusOutline(),
                     )
                     Text(
                         text = stringResource(Res.string.milliseconds_unit),

@@ -31,7 +31,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -72,7 +71,6 @@ import com.music.ortol.shared.generated.resources.blocked_artists_count
 import com.music.ortol.shared.generated.resources.could_not_queue_download
 import com.music.ortol.shared.generated.resources.disliked_song
 import com.music.ortol.shared.generated.resources.download_not_found
-import com.music.ortol.shared.generated.resources.equalizer
 import com.music.ortol.shared.generated.resources.listen_together
 import com.music.ortol.shared.generated.resources.music_video_quality_auto
 import com.music.ortol.shared.generated.resources.music_video_quality_resolution
@@ -102,7 +100,6 @@ import com.music.ortol.shared.settings.displayName
 import com.music.ortol.shared.settings.displayNames
 import com.music.ortol.shared.settings.targetHeight
 import com.music.ortol.shared.state.SongLikeState
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.LocalPlayerAppColorScheme
 import com.music.ortol.shared.ui.components.PlayerMenuAction
 import com.music.ortol.shared.ui.components.PlayerMenuActionGroup
@@ -130,8 +127,6 @@ import com.music.ortol.shared.ui.navigation.NavigationBackHandler
 import com.music.ortol.shared.ui.navigation.acceptsInput
 import com.music.ortol.shared.ui.navigation.blockInput
 import com.music.ortol.shared.ui.navigation.rememberNavigationMotion
-import com.music.ortol.shared.ui.theme.ComponentShapes
-import com.music.ortol.shared.utils.formatPlaybackSpeed
 import com.music.ortol.shared.viewmodels.PlayerViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -196,7 +191,6 @@ fun PlayerMenu(
     val currentPlaybackResource by playerConnection?.currentPlaybackResource?.collectAsState() ?: remember { mutableStateOf(null) }
 
     val addToPlaylist = LocalPlaylistAdder.current
-    val isTv = LocalIsTv.current
     val menuSheetState = rememberModalSheetState()
     var showPlaybackSpeed by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
@@ -220,7 +214,7 @@ fun PlayerMenu(
     }
     if (showEqualizer) {
         EqualizerDialog(
-            onDismiss = { if (isTv) showEqualizer = false else onDismiss() },
+            onDismiss = onDismiss,
             rememberProfilePicker = { onPicked -> rememberMetroEqProfilePicker(onPicked) },
             onOpenSystemEqualizer = {
                 if (!launchSystemEqualizer(context, playerConnection?.audioSessionId ?: 0) {
@@ -231,30 +225,26 @@ fun PlayerMenu(
                 }
             },
             metroEqContent =
-                if (isTv) {
-                    null
-                } else {
-                    { close, searchAutoEq ->
-                        MetroEqSheet(
-                            onDismiss = close,
+                { close, searchAutoEq ->
+                    MetroEqSheet(
+                        onDismiss = close,
+                        varispeed = Settings.shared.varispeed,
+                        rememberProfilePicker = { onPicked -> rememberMetroEqProfilePicker(onPicked) },
+                        initialAutoEqSearch = searchAutoEq,
+                    ) { onBack ->
+                        TempoPitchControls(
+                            speed = playbackSpeed,
+                            pitch = playbackPitch,
+                            onSpeedChange = onPlaybackSpeedChange,
+                            onPitchChange = onPlaybackPitchChange,
+                            speedEnabled = !isInListenTogetherRoom,
                             varispeed = Settings.shared.varispeed,
-                            rememberProfilePicker = { onPicked -> rememberMetroEqProfilePicker(onPicked) },
-                            initialAutoEqSearch = searchAutoEq,
-                        ) { onBack ->
-                            TempoPitchControls(
-                                speed = playbackSpeed,
-                                pitch = playbackPitch,
-                                onSpeedChange = onPlaybackSpeedChange,
-                                onPitchChange = onPlaybackPitchChange,
-                                speedEnabled = !isInListenTogetherRoom,
-                                varispeed = Settings.shared.varispeed,
-                                onDone = onBack,
-                            )
-                        }
+                            onDone = onBack,
+                        )
                     }
                 },
         )
-        if (!isTv) return
+        return
     }
     var showVideoResolution by remember { mutableStateOf(false) }
     var downloadRefreshKey by remember { mutableIntStateOf(0) }
@@ -291,7 +281,7 @@ fun PlayerMenu(
             )
         } else {
             val motion = rememberNavigationMotion()
-            NavigationBackHandler(enabled = showPlaybackSpeed && !isTv) { showPlaybackSpeed = false }
+            NavigationBackHandler(enabled = showPlaybackSpeed) { showPlaybackSpeed = false }
             AnimatedContent(
                 targetState = showPlaybackSpeed,
                 transitionSpec = { motion.transition(isPop = !targetState) },
@@ -589,12 +579,8 @@ fun PlayerMenu(
                                     actions =
                                         listOfNotNull(
                                             equalizerMenuAction(onOpen = {
-                                                if (isTv) {
-                                                    showEqualizer = true
-                                                } else {
-                                                    coroutineScope.launch {
-                                                        if (menuSheetState.hide()) showEqualizer = true
-                                                    }
+                                                coroutineScope.launch {
+                                                    if (menuSheetState.hide()) showEqualizer = true
                                                 }
                                             }),
                                             tempoPitchMenuAction(Settings.shared.varispeed) { showPlaybackSpeed = true },

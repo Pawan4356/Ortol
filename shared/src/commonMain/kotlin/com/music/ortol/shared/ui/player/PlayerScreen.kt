@@ -111,7 +111,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -122,7 +121,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
@@ -207,14 +205,12 @@ import com.music.ortol.shared.settings.PlayerBackgroundStyle
 import com.music.ortol.shared.settings.PlayerThumbnailStyle
 import com.music.ortol.shared.settings.PlayerType
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.LocalPlayerImmersiveMode
 import com.music.ortol.shared.ui.components.BlurredArtworkBackground
 import com.music.ortol.shared.ui.components.BottomSheet
 import com.music.ortol.shared.ui.components.BottomSheetState
 import com.music.ortol.shared.ui.components.COLLAPSED_ANCHOR
 import com.music.ortol.shared.ui.components.CrossfadeArtwork
-import com.music.ortol.shared.ui.components.EXPANDED_ANCHOR
 import com.music.ortol.shared.ui.components.LiquidBackground
 import com.music.ortol.shared.ui.components.LoadingScreen
 import com.music.ortol.shared.ui.components.LocalPlayerAdaptiveBackdrop
@@ -1083,8 +1079,6 @@ fun PlayerScreen(
         }
     }
 
-    val isTv = LocalIsTv.current
-
     LaunchedEffect(bottomSheetState.isCollapsed, bottomSheetState.isDismissed) {
         if ((bottomSheetState.isCollapsed || bottomSheetState.isDismissed) && uiState.isFullscreen) {
             viewModel.setFullscreen(false)
@@ -1097,7 +1091,6 @@ fun PlayerScreen(
     val artworkSwipeEnabled =
         shouldEnableArtworkSwipe(
             enabled = Settings.shared.swipeThumbnail,
-            isTv = isTv,
             touchExplorationEnabled = platform.isTouchExplorationEnabled(),
         ) && !isListenTogetherGuest
     val shouldHideSystemBars =
@@ -1141,7 +1134,7 @@ fun PlayerScreen(
     val isArtworkCover = currentCanvasLayer?.source == CanvasContentSource.APPLE_MUSIC
     val renderAnimatedCover = artworkAllowedOnNetwork && canvasLayers.shouldRender(currentCanvasLayer, playerContentState)
     val artworkOverlayContent by rememberUpdatedState<@Composable (Modifier) -> Unit> { artworkModifier ->
-        if (renderAnimatedCover && isArtworkCover && (!isTv || !uiState.isLyricsVisible)) {
+        if (renderAnimatedCover && isArtworkCover) {
             canvasLayers.Render(
                 current = currentCanvasLayer,
                 playing = isPlaying && !uiState.isLyricsVisible,
@@ -1206,14 +1199,6 @@ fun PlayerScreen(
     val playPauseFocusRequester = remember { FocusRequester() }
     val showControlsInFullscreen = !Settings.shared.lyricsHideStatusBarInFullscreen
     val controlsVisible = !uiState.isLyricsExpanded || showControlsInFullscreen
-    var wasLyricsOffsetEditorOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(showLyricsOffsetEditor) {
-        if (wasLyricsOffsetEditorOpen && !showLyricsOffsetEditor && isTv && bottomSheetState.isExpanded && controlsVisible) {
-            withFrameNanos { }
-            playPauseFocusRequester.requestFocus()
-        }
-        wasLyricsOffsetEditorOpen = showLyricsOffsetEditor
-    }
 
     LaunchedEffect(bottomSheetState.isExpanded, requestPlayPauseFocus, currentSong?.id, controlsVisible) {
         if (bottomSheetState.isExpanded && requestPlayPauseFocus && controlsVisible) {
@@ -1294,7 +1279,7 @@ fun PlayerScreen(
         }
 
     val albumArtShape = PlayerArtworkShape
-    val smallAlbumArtShape = if (isTv) albumArtShape else ComponentShapes.SmallThumbnailShape
+    val smallAlbumArtShape = ComponentShapes.SmallThumbnailShape
     val albumArtBoundsTransform =
         remember(allowArtworkExpansion) {
             BoundsTransform { _, _ ->
@@ -1346,17 +1331,13 @@ fun PlayerScreen(
             val screenWidth = this.maxWidth
             val maxHeight = this.maxHeight
             val useLandscapeLayout =
-                if (isTv) {
-                    (isLandscape || screenWidth > maxHeight) && screenWidth >= 600.dp && maxHeight >= 320.dp
-                } else {
-                    playerLayoutMode(
-                        screenWidth,
-                        maxHeight,
-                        useTwoPanesOnLargePortrait =
-                            useTwoPanesOnLargePortrait && !usesCanvasThumbnail &&
-                                !uiState.isLyricsVisible && !showActiveLyrics,
-                    ) == PlayerLayoutMode.LANDSCAPE
-                }
+                playerLayoutMode(
+                    screenWidth,
+                    maxHeight,
+                    useTwoPanesOnLargePortrait =
+                        useTwoPanesOnLargePortrait && !usesCanvasThumbnail &&
+                            !uiState.isLyricsVisible && !showActiveLyrics,
+                ) == PlayerLayoutMode.LANDSCAPE
             val textBackgroundColor by animateColorAsState(
                 targetValue =
                     if (
@@ -1390,14 +1371,13 @@ fun PlayerScreen(
             platform.PlayerWindowEffects(
                 hideSystemBars = shouldHideSystemBars,
                 lockLandscape =
-                    !isTv && isFullscreen && !bottomSheetState.isCollapsed && !bottomSheetState.isDismissed,
+                    isFullscreen && !bottomSheetState.isCollapsed && !bottomSheetState.isDismissed,
                 lightStatusBars = (textBackgroundColor.luminance() < 0.5f).takeIf { playerContentState.isVisible },
             )
 
-            val useTabletLayout = isTv && useLandscapeLayout && minOf(screenWidth, maxHeight) >= 600.dp
             val compactPortraitHeight = !useLandscapeLayout && maxHeight < 560.dp
             // Short split-screen windows shrink the centred artwork to a sliver; show it beside the title as lyrics do.
-            val artworkBesideTitle = !useLandscapeLayout && !isTv && !usesFullscreenThumbnail && maxHeight < ArtworkBesideTitleMaxHeight
+            val artworkBesideTitle = !useLandscapeLayout && !usesFullscreenThumbnail && maxHeight < ArtworkBesideTitleMaxHeight
             val primaryControlSize =
                 if (compactLyrics) {
                     48.dp
@@ -1416,8 +1396,7 @@ fun PlayerScreen(
                     if (displayCutoutTopPadding > 0.dp) displayCutoutTopPadding + 4.dp else 0.dp,
                     if (isImmersive) 16.dp else 0.dp,
                 )
-            // Without the TV drag handle, the bottom controls with the moved actions fit the plain peek height.
-            val usesCompactQueuePeek = playerActionsAtBottom && !isTv
+            val usesCompactQueuePeek = playerActionsAtBottom
             val queueCollapsedBound =
                 when {
                     useLandscapeLayout -> 0.dp
@@ -1446,16 +1425,16 @@ fun PlayerScreen(
             }
 
             val landscapeQueueVisible = useLandscapeLayout && !queueSheetState.isCollapsed && !queueSheetState.isDismissed
-            val controlsBesideArtwork = useLandscapeLayout && !useTabletLayout && !landscapeQueueVisible
+            val controlsBesideArtwork = useLandscapeLayout && !landscapeQueueVisible
             val fullscreenSwipeState = remember { FullscreenArtworkSwipeState() }
             val swipesFullscreenBackground =
                 (showFullscreenThumbnailBackground || usesCanvasThumbnail) &&
                     !showVideoSurface &&
                     !uiState.isLyricsVisible &&
-                    !(useLandscapeLayout && (useTabletLayout || landscapeQueueVisible))
+                    !(useLandscapeLayout && landscapeQueueVisible)
             val activeFullscreenSwipeState = fullscreenSwipeState.takeIf { swipesFullscreenBackground }
             val canExpandLandscapeLyrics = supportsLandscapeLyricsExpansion && !landscapeQueueVisible
-            val landscapeOverlayControls = supportsLandscapeOverlayControls && !isTv && playerType == PlayerType.MODERN
+            val landscapeOverlayControls = supportsLandscapeOverlayControls && playerType == PlayerType.MODERN
             val landscapeLyricsExpanded =
                 controlsBesideArtwork && canExpandLandscapeLyrics && uiState.isLyricsVisible && uiState.isLyricsExpanded
             val hasSleepTimerButton =
@@ -1471,21 +1450,6 @@ fun PlayerScreen(
             }
 
             val queueSession = rememberQueueSession(viewModel)
-            val queueFocusRequester = remember { FocusRequester() }
-            val queueFocusModifier = if (isTv) Modifier.focusRequester(queueFocusRequester).focusGroup() else Modifier
-            var restorePlayerFocusAfterQueue by remember { mutableStateOf(false) }
-            LaunchedEffect(isTv, queueSheetState.isSettledExpanded, queueSheetState.isCollapsed) {
-                if (!isTv) return@LaunchedEffect
-                if (queueSheetState.isSettledExpanded) {
-                    withFrameNanos { }
-                    queueFocusRequester.requestFocus()
-                    restorePlayerFocusAfterQueue = true
-                } else if (queueSheetState.isCollapsed && restorePlayerFocusAfterQueue) {
-                    withFrameNanos { }
-                    if (bottomSheetState.isExpanded && controlsVisible) playPauseFocusRequester.requestFocus()
-                    restorePlayerFocusAfterQueue = false
-                }
-            }
             val queueOpen by remember(queueSheetState, useLandscapeLayout) {
                 derivedStateOf { !useLandscapeLayout && queueSheetState.progress > 0f }
             }
@@ -1494,7 +1458,7 @@ fun PlayerScreen(
             }
             // Phone landscape has no room above the controls, so cast and the audio/video switch move into the player menu.
             val landscapeMenuActions =
-                if (useLandscapeLayout && !isTv && !landscapeQueueVisible) {
+                if (useLandscapeLayout && !landscapeQueueVisible) {
                     buildList {
                         if (showVideoButton) {
                             add(
@@ -1929,7 +1893,7 @@ fun PlayerScreen(
                                 isBuffering = castState.isBuffering,
                             )
                         } else if (useLandscapeLayout) {
-                            if (useTabletLayout || landscapeQueueVisible) {
+                            if (landscapeQueueVisible) {
                                 TabletPlayerContent(
                                     viewModel = viewModel,
                                     artworkOverlay = artworkOverlay,
@@ -2412,7 +2376,7 @@ fun PlayerScreen(
                                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                         verticalAlignment = Alignment.CenterVertically,
                                                     ) {
-                                                        if (!isTv && !isListenTogetherGuest && platform.supportsCasting &&
+                                                        if (!isListenTogetherGuest && platform.supportsCasting &&
                                                             Settings.shared.isPlayerCastButtonVisible
                                                         ) {
                                                             FilledIconButton(
@@ -3274,7 +3238,6 @@ fun PlayerScreen(
                                                 isListenTogetherGuest = isListenTogetherGuest,
                                                 onCastClick =
                                                     if (playerActionsAtBottom &&
-                                                        !isTv &&
                                                         !isListenTogetherGuest &&
                                                         platform.supportsCasting &&
                                                         Settings.shared.isPlayerCastButtonVisible
@@ -3348,7 +3311,7 @@ fun PlayerScreen(
                                                                 queueSheetState.collapseSoft()
                                                                 onNavigateToListenTogether()
                                                             },
-                                                            modifier = Modifier.fillMaxWidth().weight(1f).then(queueFocusModifier),
+                                                            modifier = Modifier.fillMaxWidth().weight(1f),
                                                             nestedScrollConnection =
                                                                 queueSheetState.preUpPostDownNestedScrollConnection,
                                                             backHandlerEnabled = isPlayerBackHandlerEnabled && queueHandlesBack,
@@ -3441,7 +3404,7 @@ fun PlayerScreen(
                                                         queueSheetState.collapseSoft()
                                                         onNavigateToListenTogether()
                                                     },
-                                                    modifier = Modifier.fillMaxWidth().weight(1f).then(queueFocusModifier),
+                                                    modifier = Modifier.fillMaxWidth().weight(1f),
                                                     nestedScrollConnection = queueSheetState.preUpPostDownNestedScrollConnection,
                                                     backHandlerEnabled = isPlayerBackHandlerEnabled,
                                                     handleDismissalBack = false,

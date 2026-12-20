@@ -39,7 +39,6 @@ import com.music.ortol.shared.model.resetSongMetadata
 import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.state.SongMetadataState
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.PlayerMenuAction
 import com.music.ortol.shared.ui.components.isDislikedAsState
 import com.music.ortol.shared.ui.components.rememberModalSheetState
@@ -107,7 +106,6 @@ fun SongMenu(
     var showDetails by remember(song.id) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val menuSheetState = rememberModalSheetState(confirmValueChange = { it != SheetValue.Hidden || !downloadAction.isConfirming() })
-    val isTv = LocalIsTv.current
     val isMouseInput = LocalContextMenuAnchor.current.isMouseInput
     val showSongDetails: () -> Unit = {
         if (onShowInfo != null) {
@@ -115,7 +113,7 @@ fun SongMenu(
             onDismiss()
         } else {
             scope.launch {
-                if (isTv || isMouseInput || menuSheetState.hide()) showDetails = true
+                if (isMouseInput || menuSheetState.hide()) showDetails = true
             }
         }
     }

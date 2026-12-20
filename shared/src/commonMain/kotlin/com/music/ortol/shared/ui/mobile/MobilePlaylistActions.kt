@@ -52,7 +52,6 @@ import com.music.ortol.shared.playlist.storedPlaylistMembership
 import com.music.ortol.shared.settings.HiddenLibraryItems
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTubeRepository
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.ModalBottomSheet
 import com.music.ortol.shared.ui.components.PlaylistChooser
@@ -137,8 +136,6 @@ internal fun MobilePlaylistActions(
     PopupContent(workflow.song.takeIf { userPlaylists != null }) { _ ->
         ModalBottomSheet(
             onDismissRequest = { workflow.dismissSong() },
-            // D-pad focus scrolling can drag the sheet down and push Add off screen.
-            gesturesEnabled = !LocalIsTv.current,
             sheetState =
                 rememberModalSheetState(
                     enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),

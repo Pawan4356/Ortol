@@ -103,7 +103,6 @@ import com.music.ortol.shared.model.isVideoShelf
 import com.music.ortol.shared.settings.LibraryFilterType
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.settings.displayName
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
 import com.music.ortol.shared.ui.components.DesktopHorizontalScrollControls
 import com.music.ortol.shared.ui.components.GenreCard
@@ -866,7 +865,7 @@ private fun CarouselItem(
             carouselItemDrawInfo = carouselItemDrawInfo,
             contentPadding = 0.dp,
             largeText = isWide,
-            clickableMetadata = isWide && !LocalIsTv.current,
+            clickableMetadata = isWide,
         )
     }
 }
@@ -999,7 +998,7 @@ private fun GridShelfItem(
             isCurrent = playback.isCurrent,
             isPlaying = playback.isPlaying,
             enabled = enabled,
-            clickableMetadata = isWide && !LocalIsTv.current,
+            clickableMetadata = isWide,
         )
     }
 }
@@ -1229,7 +1228,7 @@ private fun HomeListItem(
         isCurrent = playback.isCurrent,
         isPlaying = playback.isPlaying,
         enabled = enabled,
-        clickableMetadata = isWide && !LocalIsTv.current,
+        clickableMetadata = isWide,
     )
 }
 

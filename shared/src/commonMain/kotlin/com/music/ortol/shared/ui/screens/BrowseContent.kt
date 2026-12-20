@@ -2,7 +2,6 @@
 
 package com.music.ortol.shared.ui.screens
 
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,9 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -73,7 +69,6 @@ import com.music.ortol.shared.model.YTItem
 import com.music.ortol.shared.model.canonicalHomeItemId
 import com.music.ortol.shared.model.homeSectionLayout
 import com.music.ortol.shared.model.toSongItem
-import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
 import com.music.ortol.shared.ui.components.GenreCard
 import com.music.ortol.shared.ui.components.SectionTitle
@@ -119,17 +114,8 @@ fun BrowseContent(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val layoutDirection = LocalLayoutDirection.current
-    val isTv = LocalIsTv.current
-    val contentFocusRequester = remember { FocusRequester() }
-    val contentFocus = if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier
-    // Phones keep two category cards per row; desktop and TV fit as many as the width allows.
-    val fitCategories = isDesktop || isTv
-    // Loading and empty states have nothing to focus, so Down keeps the default search (for example to the mini player).
-    // Retry buttons for the first page and for a failed next page count as content.
-    val hasFocusableContent =
-        page.sections.any { it.items.isNotEmpty() } ||
-            (error != null && page.sections.isEmpty()) ||
-            (hasMore && !isLoadingMore && loadMoreError != null)
+    // Phones keep two category cards per row; desktop fits as many as the width allows.
+    val fitCategories = isDesktop
     val categoriesOnly =
         page.sections.any { it.items.isNotEmpty() } && page.sections.all { section -> section.items.all { it is BrowseItem } }
     Scaffold(
@@ -163,7 +149,6 @@ fun BrowseContent(
                         IconButton(
                             onClick = onBackClick,
                             // The grid starts behind this bar, so D-pad focus search never treats it as below.
-                            modifier = Modifier.focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(OrtolIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
@@ -184,7 +169,7 @@ fun BrowseContent(
         when {
             error != null && page.sections.isEmpty() -> {
                 Column(
-                    Modifier.fillMaxSize().padding(padding).then(contentFocus),
+                    Modifier.fillMaxSize().padding(padding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -198,7 +183,7 @@ fun BrowseContent(
                 val isSongList = browseId?.startsWith("VLOL") == true
                 DragScrollableGrid(
                     columns = if (sectionPage) SectionGridCells else currentGridCells(),
-                    modifier = Modifier.fillMaxSize().semantics { contentDescription = loadingLabel }.then(contentFocus),
+                    modifier = Modifier.fillMaxSize().semantics { contentDescription = loadingLabel },
                     contentPadding =
                         PaddingValues(
                             start = padding.calculateLeftPadding(layoutDirection) + 16.dp,
@@ -253,7 +238,7 @@ fun BrowseContent(
             }
 
             page.sections.all { it.items.isEmpty() } && !hasMore && !isLoadingMore -> {
-                Box(Modifier.fillMaxSize().padding(padding).then(contentFocus), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                     Text(stringResource(Res.string.nothing_to_show), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -280,8 +265,7 @@ fun BrowseContent(
                             Modifier
                                 .fillMaxSize()
                                 .padding(horizontal = if (categoriesOnly) 16.dp else 0.dp)
-                                .desktopArrowScroll(gridState)
-                                .then(contentFocus),
+                                .desktopArrowScroll(gridState),
                         contentPadding =
                             PaddingValues(
                                 start = padding.calculateLeftPadding(layoutDirection) + if (categoriesOnly) 0.dp else 16.dp,
