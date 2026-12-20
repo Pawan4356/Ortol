@@ -76,8 +76,6 @@ object AuthState {
         profilePicUrl = identity.thumbnailUrl
         SongLikeState.refreshLikesFromRemoteAsync()
 
-        UiState.showSignIn = false
-        UiState.showSwitchChannel = false
         fetchAccountInfo()
         PlayerState.refreshHistory()
         if (refreshData) {

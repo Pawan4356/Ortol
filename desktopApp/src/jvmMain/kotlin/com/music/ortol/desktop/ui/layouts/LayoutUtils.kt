@@ -150,8 +150,6 @@ object LayoutUtils {
 
     fun syncContentState(route: Screen) {
         PlayerState.exitExpanded()
-        UiState.showSignIn = false
-        UiState.showSwitchChannel = false
         UiState.showSettings = false
 
         when (route) {

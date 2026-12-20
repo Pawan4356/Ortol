@@ -72,8 +72,6 @@ import com.music.ortol.shared.constants.ClassicRecommendationsKey
 import com.music.ortol.shared.constants.CollectionCoversKey
 import com.music.ortol.shared.constants.DatabaseLikesRecoveryVersionKey
 import com.music.ortol.shared.constants.DefaultOpenTabKey
-import com.music.ortol.shared.constants.DelegatedSessionDataSyncIdKey
-import com.music.ortol.shared.constants.DelegatedSessionIdKey
 import com.music.ortol.shared.constants.DeletedPlaylistIdsJsonKey
 import com.music.ortol.shared.constants.DensityScaleKey
 import com.music.ortol.shared.constants.DesktopLyricsPaneWidthKey
@@ -325,16 +323,32 @@ class Settings(
 
     var tokenLoginWarningDismissed by preference(TokenLoginWarningDismissedKey, false)
     var visitorData by preference("")
-    var dataSyncId by preference("")
-
-    // Brand-account page id, valid only while delegatedSessionDataSyncId equals dataSyncId; blank for a personal account.
-    var delegatedSessionId by preference(DelegatedSessionIdKey, "")
-    var delegatedSessionDataSyncId by preference(DelegatedSessionDataSyncIdKey, "")
-    var innerTubeAuthUser by preference("0")
-    var accountName by preference("")
-    var accountEmail by preference("")
-    var accountChannelHandle by preference("")
-    var accountThumbnail by preference("")
+    // YouTube sign-in is cut from Ortol: the app always runs signed out. These stay blank until the signed-in
+    // code paths are deleted in Phase 2.
+    var dataSyncId: String
+        get() = ""
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+    var delegatedSessionId: String
+        get() = ""
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+    var delegatedSessionDataSyncId: String
+        get() = ""
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+    var innerTubeAuthUser: String
+        get() = "0"
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+    var accountName: String
+        get() = ""
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+    var accountEmail: String
+        get() = ""
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+    var accountChannelHandle: String
+        get() = ""
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+    var accountThumbnail: String
+        get() = ""
+        set(@Suppress("UNUSED_PARAMETER") value) {}
     var spotifySession by preference("")
 
     private var storedAppLanguage by preference(AppLanguageKey, "SYSTEM")
@@ -785,7 +799,10 @@ class Settings(
 
     var disableLoadMoreWhenRepeatAll by preference(false)
     var preventDuplicateTracksInQueue by preference(false)
-    var innerTubeCookie by preference("")
+    // Always blank: Ortol never signs in to YouTube (see dataSyncId above).
+    var innerTubeCookie: String
+        get() = ""
+        set(@Suppress("UNUSED_PARAMETER") value) {}
     var isQueueLocked by preference(true)
     var playerConfigRemoteJson by preference("")
     var playerConfigRemoteFetchedAt by preference(0L)

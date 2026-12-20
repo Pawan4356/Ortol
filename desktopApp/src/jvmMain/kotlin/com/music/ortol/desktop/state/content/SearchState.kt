@@ -61,8 +61,6 @@ object SearchState {
         val link = resolveDesktopSearchLink(normalized)
         if (link != null) {
             UiState.showSettings = false
-            UiState.showSignIn = false
-            UiState.showSwitchChannel = false
             PlaylistAlbumState.selectedLocalPlaylist = null
             controller.resetSearch()
             when (link) {
@@ -87,8 +85,6 @@ object SearchState {
         PlaylistAlbumState.selectedPlaylistId = null
         PlaylistAlbumState.selectedAlbumId = null
         UiState.showSettings = false
-        UiState.showSignIn = false
-        UiState.showSwitchChannel = false
         PlaylistAlbumState.selectedLocalPlaylist = null
         controller.searchQuery(normalized)
         return false

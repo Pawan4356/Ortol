@@ -398,23 +398,6 @@ fun registerWindowsPortableArchive(
             if (!directory.isDirectory || !directory.resolve("Ortol.exe").isFile) {
                 throw GradleException("Windows application directory is incomplete at ${directory.absolutePath}")
             }
-            val requiredLoginHelperResources =
-                setOf(
-                    "metro-wv2-helper.exe",
-                    "metro-wv2-helper.exe.sha256",
-                )
-            val packagedFiles =
-                directory
-                    .walkTopDown()
-                    .filter(File::isFile)
-                    .map { it.relativeTo(directory).invariantSeparatorsPath }
-                    .toSet()
-            requiredLoginHelperResources.forEach { requiredPath ->
-                val resourceSuffixes = setOf("resources/$requiredPath", "resources/windows/$requiredPath")
-                if (packagedFiles.none { packagedFile -> resourceSuffixes.any(packagedFile::endsWith) }) {
-                    throw GradleException("Windows application directory is missing resources/$requiredPath")
-                }
-            }
         }
     }
 }

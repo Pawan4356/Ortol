@@ -7,7 +7,6 @@
 
 package com.music.ortol.desktop.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,10 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.music.ortol.desktop.state.app.UiState
 import com.music.ortol.desktop.state.auth.AuthState
 import com.music.ortol.desktop.state.content.LibraryContentState
 import com.music.ortol.desktop.state.playback.PlayerState
@@ -45,8 +40,6 @@ import com.music.ortol.shared.generated.resources.create_playlist_dialog_title
 import com.music.ortol.shared.generated.resources.error_unknown
 import com.music.ortol.shared.generated.resources.no_editable_playlists
 import com.music.ortol.shared.generated.resources.playlist_create_action
-import com.music.ortol.shared.generated.resources.sign_in
-import com.music.ortol.shared.generated.resources.sign_in_to_add_playlists
 import com.music.ortol.shared.model.PlaylistItem
 import com.music.ortol.shared.model.PlaylistPickerSort
 import com.music.ortol.shared.model.exactSongCount
@@ -65,8 +58,6 @@ import com.music.ortol.shared.ui.components.PlaylistChooserContent
 import com.music.ortol.shared.ui.components.PlaylistDuplicatePrompt
 import com.music.ortol.shared.ui.components.PopupVisibility
 import com.music.ortol.shared.ui.components.libraryArtwork
-import com.music.ortol.shared.ui.icons.OrtolIcons
-import com.music.ortol.shared.ui.theme.MdSpacing
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -255,35 +246,6 @@ fun AddToPlaylistDialog() {
                             )
                         }
                         when {
-                            !AuthState.isSignedIn && !PlayerState.isUserPlaylistsLoading && playlists.isEmpty() -> {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = MdSpacing.sm),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(MdSpacing.sm),
-                                ) {
-                                    Icon(
-                                        OrtolIcons.Outlined.AccountCircle,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(40.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                    )
-                                    Text(
-                                        stringResource(Res.string.sign_in_to_add_playlists),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Button(
-                                        onClick = {
-                                            dismiss()
-                                            UiState.showSignIn = true
-                                            UiState.showSwitchChannel = false
-                                        },
-                                        shapes = ButtonDefaults.shapes(),
-                                    ) {
-                                        Text(stringResource(Res.string.sign_in))
-                                    }
-                                }
-                            }
-
                             PlayerState.isUserPlaylistsLoading -> {
                                 Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) {
                                     ContainedLoadingIndicator()

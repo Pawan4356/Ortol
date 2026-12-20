@@ -126,8 +126,6 @@ object DesktopUrlHandler {
         if (podcastId == null && parsed == null) return
 
         UiState.showSettings = false
-        UiState.showSignIn = false
-        UiState.showSwitchChannel = false
         PlaylistAlbumState.selectedLocalPlaylist = null
         SearchState.reset()
 

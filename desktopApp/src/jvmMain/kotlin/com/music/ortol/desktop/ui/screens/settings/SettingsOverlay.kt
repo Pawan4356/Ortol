@@ -21,7 +21,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,7 +41,6 @@ import com.music.ortol.desktop.state.DesktopLocaleManager
 import com.music.ortol.desktop.state.app.DesktopNavigation
 import com.music.ortol.desktop.state.app.UiState
 import com.music.ortol.desktop.state.appLanguageChoices
-import com.music.ortol.desktop.state.auth.AuthState
 import com.music.ortol.desktop.state.content.ArtistState
 import com.music.ortol.desktop.state.content.HomeState
 import com.music.ortol.desktop.state.content.LibraryState
@@ -87,7 +85,6 @@ import com.music.ortol.shared.generated.resources.settings_storage_summary
 import com.music.ortol.shared.generated.resources.settings_system_font_summary
 import com.music.ortol.shared.generated.resources.settings_view_application_logs
 import com.music.ortol.shared.model.ArtistSource
-import com.music.ortol.shared.network.sharedHttpEngine
 import com.music.ortol.shared.settings.FontOption
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTube
@@ -109,7 +106,6 @@ import com.music.ortol.shared.ui.settings.settingsPageSubtitle
 import com.music.ortol.shared.ui.utils.rememberFileSizeFormatter
 import com.music.ortol.shared.utils.OsUtil
 import com.music.ortol.shared.utils.openUrl
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -389,7 +385,6 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                     SharedSettingsHost(
                         platform = SettingsPlatform.DESKTOP,
                         supportsHyprlandMiniplayerPin = canPinMiniplayer,
-                        onSwitchYouTubeChannel = if (AuthState.isSignedIn) ({ UiState.showSwitchChannel = true }) else null,
                         lyricsPreview = { modifier ->
                             val song = PlayerState.currentTrack
                             val castState by PlayerState.castManager.state.collectAsState()

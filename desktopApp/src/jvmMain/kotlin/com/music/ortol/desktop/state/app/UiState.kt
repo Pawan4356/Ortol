@@ -46,8 +46,6 @@ object UiState {
     var showSettings by mutableStateOf(false)
     var selectedSettingsPage by mutableStateOf<SettingsPageId?>(null)
     var openDevtoolsSettingsRequested by mutableStateOf(false)
-    var showSignIn by mutableStateOf(false)
-    var showSwitchChannel by mutableStateOf(false)
     var isCheckingForUpdates by mutableStateOf(false)
     var updateCheckFailed by mutableStateOf(false)
     var hasCheckedForUpdates by mutableStateOf(false)
@@ -111,7 +109,6 @@ object UiState {
     var showIntegrationsSettings by mutableStateOf(false)
     var integrationsInitialPage by mutableStateOf<SettingsPageId?>(null)
 
-    var showTokenLogin by mutableStateOf(false)
     var showFloatingSearch by mutableStateOf(false)
     var isInlineSearchAvailable by mutableStateOf(false)
     var focusInlineSearchTrigger by mutableStateOf(0)

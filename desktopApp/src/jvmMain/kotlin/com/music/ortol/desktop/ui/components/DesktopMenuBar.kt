@@ -26,10 +26,8 @@ import com.music.ortol.desktop.state.app.AppState
 import com.music.ortol.desktop.state.app.UiState
 import com.music.ortol.desktop.state.auth.AuthState
 import com.music.ortol.desktop.state.content.ArtistState
-import com.music.ortol.desktop.state.content.BrowseState
 import com.music.ortol.desktop.state.content.LibraryState
 import com.music.ortol.desktop.state.content.PlaylistAlbumState
-import com.music.ortol.desktop.state.content.PodcastState
 import com.music.ortol.desktop.state.playback.ListenTogetherState
 import com.music.ortol.desktop.state.playback.LyricsState
 import com.music.ortol.desktop.state.playback.PlayerState
@@ -41,7 +39,6 @@ import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.close
 import com.music.ortol.shared.generated.resources.home
 import com.music.ortol.shared.generated.resources.menu_about_ortol
-import com.music.ortol.shared.generated.resources.menu_account
 import com.music.ortol.shared.generated.resources.menu_add_to_playlist
 import com.music.ortol.shared.generated.resources.menu_add_to_queue
 import com.music.ortol.shared.generated.resources.menu_application_logs
@@ -98,11 +95,8 @@ import com.music.ortol.shared.generated.resources.menu_show_playing_next
 import com.music.ortol.shared.generated.resources.menu_shuffle
 import com.music.ortol.shared.generated.resources.menu_shuffle_off
 import com.music.ortol.shared.generated.resources.menu_shuffle_on
-import com.music.ortol.shared.generated.resources.menu_sign_in
-import com.music.ortol.shared.generated.resources.menu_sign_out
 import com.music.ortol.shared.generated.resources.menu_song
 import com.music.ortol.shared.generated.resources.menu_stop
-import com.music.ortol.shared.generated.resources.menu_switch_account
 import com.music.ortol.shared.generated.resources.menu_undo
 import com.music.ortol.shared.generated.resources.menu_unlove_song
 import com.music.ortol.shared.generated.resources.menu_unmute
@@ -113,7 +107,6 @@ import com.music.ortol.shared.generated.resources.search
 import com.music.ortol.shared.generated.resources.settings
 import com.music.ortol.shared.generated.resources.statistics
 import com.music.ortol.shared.generated.resources.tray_quit_ortol
-import com.music.ortol.shared.generated.resources.user
 import com.music.ortol.shared.model.RepeatMode
 import com.music.ortol.shared.settings.NavigationId
 import com.music.ortol.shared.settings.Settings
@@ -121,11 +114,9 @@ import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.ui.components.isLikedAsState
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.navigation.Navigator
-import com.music.ortol.shared.ui.navigation.Screen
 import com.music.ortol.shared.ui.navigation.screenForNavigationId
 import com.music.ortol.shared.utils.OsUtil
 import com.music.ortol.shared.utils.ShareUrls
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Desktop
 import java.net.URI
@@ -629,61 +620,6 @@ fun FrameWindowScope.DesktopMenuBar(
                 shortcut = KeyShortcut(Key.RightBracket, meta = true),
                 enabled = navigator.canGoForward,
             )
-        }
-
-        Menu(stringResource(Res.string.menu_account)) {
-            if (AuthState.isSignedIn) {
-                val accountDisplayName =
-                    Settings.shared.accountName.ifBlank {
-                        Settings.shared.accountEmail.ifBlank { stringResource(Res.string.user) }
-                    }
-                val accountSubtitle =
-                    Settings.shared.accountChannelHandle.ifBlank {
-                        Settings.shared.accountEmail
-                    }
-
-                Item(
-                    text = accountDisplayName,
-                    icon = menuIcon(personPainter),
-                    onClick = {
-                        navigateToMainTab(NavigationId.LIBRARY, navigator)
-                    },
-                )
-                if (accountSubtitle.isNotBlank() && accountSubtitle != accountDisplayName) {
-                    Item(
-                        text = accountSubtitle,
-                        onClick = {},
-                        enabled = false,
-                    )
-                }
-                Separator()
-                Item(
-                    text = stringResource(Res.string.menu_switch_account),
-                    onClick = { UiState.showSwitchChannel = true },
-                )
-                Item(
-                    text = stringResource(Res.string.settings),
-                    icon = menuIcon(settingsPainter),
-                    onClick = {
-                        UiState.showSettings = true
-                    },
-                )
-                Separator()
-                Item(
-                    text = stringResource(Res.string.menu_sign_out),
-                    onClick = {
-                        AppState.scope.launch {
-                            AuthState.signOut()
-                        }
-                    },
-                )
-            } else {
-                Item(
-                    text = stringResource(Res.string.menu_sign_in),
-                    icon = menuIcon(personPainter),
-                    onClick = { UiState.showSignIn = true },
-                )
-            }
         }
 
         Menu(stringResource(Res.string.menu_window)) {

@@ -60,15 +60,6 @@ sealed class Screen : NavKey {
     data object RecognitionHistory : Screen()
 
     @Serializable
-    data object Login : Screen()
-
-    @Serializable
-    data object TokenLogin : Screen()
-
-    @Serializable
-    data object SwitchChannel : Screen()
-
-    @Serializable
     data class Album(
         val id: String,
         // Retained for restoring older saved routes; new navigation leaves the gallery empty.

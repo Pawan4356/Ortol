@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,9 +57,7 @@ import com.music.ortol.shared.generated.resources.app_name
 import com.music.ortol.shared.generated.resources.back
 import com.music.ortol.shared.generated.resources.continue_action
 import com.music.ortol.shared.generated.resources.finish
-import com.music.ortol.shared.generated.resources.log_in
 import com.music.ortol.shared.generated.resources.logo
-import com.music.ortol.shared.generated.resources.no
 import com.music.ortol.shared.generated.resources.onboarding_backup_picker_error
 import com.music.ortol.shared.generated.resources.onboarding_backup_picker_title
 import com.music.ortol.shared.generated.resources.onboarding_backup_restore_failed
@@ -77,10 +74,8 @@ import com.music.ortol.shared.generated.resources.restore_from_backup
 import com.music.ortol.shared.generated.resources.settings_localization
 import com.music.ortol.shared.generated.resources.settings_playback
 import com.music.ortol.shared.generated.resources.side_menu_welcome
-import com.music.ortol.shared.generated.resources.yes
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
-import com.music.ortol.shared.ui.components.GroupedListItem
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.onboarding.OnboardingPage
 import com.music.ortol.shared.ui.onboarding.OnboardingPageContent
@@ -100,7 +95,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun DesktopOnboarding(onComplete: (openLogin: Boolean) -> Unit) {
+fun DesktopOnboarding(onComplete: () -> Unit) {
     val pages =
         remember {
             buildList {
@@ -123,7 +118,7 @@ fun DesktopOnboarding(onComplete: (openLogin: Boolean) -> Unit) {
         if (pageIndex < pages.lastIndex) {
             pageIndex++
         } else {
-            onComplete(false)
+            onComplete()
         }
     }
 
@@ -241,7 +236,6 @@ fun DesktopOnboarding(onComplete: (openLogin: Boolean) -> Unit) {
         }
         if (targetPage == OnboardingPage.FINISH) {
             FinishActions(
-                onLogin = { onComplete(true) },
                 onRestore = ::restoreBackup,
                 enabled = !isWorking,
             )
@@ -392,7 +386,6 @@ private fun StepIndicator(
 
 @Composable
 private fun FinishActions(
-    onLogin: () -> Unit,
     onRestore: () -> Unit,
     enabled: Boolean,
 ) {
@@ -400,15 +393,6 @@ private fun FinishActions(
         modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        FilledTonalButton(
-            onClick = onLogin,
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            shapes = ButtonDefaults.shapes(),
-        ) {
-            Icon(OrtolIcons.AutoMirrored.Filled.Login, contentDescription = null)
-            Text(stringResource(Res.string.log_in), modifier = Modifier.padding(start = 10.dp))
-        }
         OutlinedButton(
             onClick = onRestore,
             enabled = enabled,

@@ -1804,25 +1804,9 @@ class MusicService :
 
     private fun publishTerminalPlaybackError(error: Throwable?) {
         val code = automotivePlaybackErrorCode(error)
-        val needsLogin = code == PlaybackException.ERROR_CODE_AUTHENTICATION_EXPIRED
         player.pause()
-        val extras =
-            Bundle().apply {
-                if (needsLogin) {
-                    putString(MediaConstants.EXTRAS_KEY_ERROR_RESOLUTION_ACTION_LABEL_COMPAT, getString(R.string.sign_in))
-                    putParcelable(
-                        MediaConstants.EXTRAS_KEY_ERROR_RESOLUTION_ACTION_INTENT_COMPAT,
-                        PendingIntent.getActivity(
-                            this@MusicService,
-                            0,
-                            Intent(this@MusicService, MainActivity::class.java).setAction(Intent.ACTION_APPLICATION_PREFERENCES),
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                        ),
-                    )
-                }
-            }
-        val message = getString(if (needsLogin) R.string.sign_in_to_youtube_music else R.string.playback_unable_to_play_queued_track)
-        (media3Player as? MediaSessionPlayer)?.setTerminalError(PlaybackException(message, error, code, extras))
+        val message = getString(R.string.playback_unable_to_play_queued_track)
+        (media3Player as? MediaSessionPlayer)?.setTerminalError(PlaybackException(message, error, code, Bundle()))
     }
 
     private suspend fun skipFailedTrackOrStop(error: Throwable?) {

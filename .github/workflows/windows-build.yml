@@ -40,21 +40,6 @@ jobs:
       - name: Generate installer icons
         uses: ./.github/actions/generate-icons
 
-      # The packaged app still bundles the WebView2 login helper; it goes away when sign-in is removed.
-      - name: Set up .NET SDK
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
-        with:
-          global-json-file: metro-wv2-helper/global.json
-
-      - name: Build Windows login helper
-        shell: pwsh
-        working-directory: metro-wv2-helper
-        run: |
-          $output = "../desktopApp/src/desktopMain/resources/windows"
-          dotnet publish "metro-wv2-helper.csproj" --configuration Release --runtime win-x64 --self-contained true --output $output -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -p:PublishReadyToRun=true
-          if ($LASTEXITCODE -ne 0) { throw "Windows login helper build failed with exit code $LASTEXITCODE" }
-          if (-not (Test-Path (Join-Path $output "metro-wv2-helper.exe") -PathType Leaf)) { throw "Windows login helper was not produced" }
-
       - name: Build Windows portable package
         shell: bash
         run: |

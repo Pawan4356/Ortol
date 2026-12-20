@@ -345,7 +345,6 @@ internal fun OnboardingScreen(
                 } else {
                     emptyList()
                 },
-            onLogin = { onComplete(OnboardingDestination.LOGIN) },
             onRestore = { onComplete(OnboardingDestination.BACKUP_RESTORE) },
         )
     }

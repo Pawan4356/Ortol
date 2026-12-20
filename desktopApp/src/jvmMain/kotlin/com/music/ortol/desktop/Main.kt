@@ -45,7 +45,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -121,7 +120,6 @@ import com.music.ortol.desktop.ui.components.FullscreenPlayerView
 import com.music.ortol.desktop.ui.components.LocalCaptionBarInsets
 import com.music.ortol.desktop.ui.components.MiniplayerWindow
 import com.music.ortol.desktop.ui.components.ShortcutsOverlay
-import com.music.ortol.desktop.ui.components.TokenLoginDialog
 import com.music.ortol.desktop.ui.components.UpdateArtworkTheme
 import com.music.ortol.desktop.ui.components.VideoFullscreenOverlay
 import com.music.ortol.desktop.ui.layouts.ExpressLayout
@@ -130,7 +128,6 @@ import com.music.ortol.desktop.ui.layouts.LayoutUtils
 import com.music.ortol.desktop.ui.screens.DesktopOnboarding
 import com.music.ortol.desktop.ui.screens.LastFmArtistBrowser
 import com.music.ortol.desktop.ui.screens.LastFmArtistBrowserHost
-import com.music.ortol.desktop.ui.screens.LoginDialog
 import com.music.ortol.desktop.ui.screens.settings.ApplicationLogsDialog
 import com.music.ortol.desktop.ui.screens.settings.IntegrationsOverlay
 import com.music.ortol.desktop.ui.screens.settings.SettingsOverlay
@@ -181,11 +178,9 @@ import com.music.ortol.desktop.youtube.DesktopPageBoundTokenHost
 import com.music.ortol.desktop.youtube.DesktopPageBoundTokenRuntime
 import com.music.ortol.shared.BuildConfig
 import com.music.ortol.shared.api.lastfm.LastFM
-import com.music.ortol.shared.auth.YouTubeSessionState
 import com.music.ortol.shared.db.DatabaseDowngradeException
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.generated.resources.Res
-import com.music.ortol.shared.generated.resources.action_login
 import com.music.ortol.shared.generated.resources.action_not_now
 import com.music.ortol.shared.generated.resources.app_name
 import com.music.ortol.shared.generated.resources.close
@@ -202,8 +197,6 @@ import com.music.ortol.shared.generated.resources.play
 import com.music.ortol.shared.generated.resources.playback_error
 import com.music.ortol.shared.generated.resources.technical_information
 import com.music.ortol.shared.generated.resources.window_title_now_playing
-import com.music.ortol.shared.generated.resources.youtube_session_expired_message
-import com.music.ortol.shared.generated.resources.youtube_session_expired_title
 import com.music.ortol.shared.network.WindowsTrustStore
 import com.music.ortol.shared.playlist.PendingPlaylistAdds
 import com.music.ortol.shared.settings.AppLayout
@@ -222,7 +215,6 @@ import com.music.ortol.shared.settings.recoverDesktopCredentials
 import com.music.ortol.shared.settings.refreshRecoveredDesktopCredentials
 import com.music.ortol.shared.state.GlobalInnerTube
 import com.music.ortol.shared.state.GlobalYouTube
-import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.state.SongMetadataState
 import com.music.ortol.shared.state.applyContentRegion
@@ -245,7 +237,6 @@ import com.music.ortol.shared.ui.navigation.Navigator
 import com.music.ortol.shared.ui.navigation.Screen
 import com.music.ortol.shared.ui.navigation.rememberNavigationState
 import com.music.ortol.shared.ui.playback.LocalPlaybackController
-import com.music.ortol.shared.ui.settings.SettingsPageId
 import com.music.ortol.shared.ui.utils.LocalMouseScrollFactors
 import com.music.ortol.shared.ui.utils.LocalSmoothWheelStep
 import com.music.ortol.shared.ui.utils.desktopMouseScrollFactors
@@ -354,12 +345,8 @@ private fun DesktopWindowScope.AppContent(
         )
         var onboardingComplete by remember { mutableStateOf(Settings.shared.desktopOnboardingComplete) }
         if (!onboardingComplete) {
-            DesktopOnboarding { openLogin ->
+            DesktopOnboarding {
                 Settings.shared.desktopOnboardingComplete = true
-                if (openLogin) {
-                    UiState.showSignIn = true
-                    UiState.showSwitchChannel = false
-                }
                 onboardingComplete = true
             }
             return@OrtolTheme
@@ -460,70 +447,6 @@ private fun DesktopWindowScope.AppContent(
                         )
                     }
                 }
-            }
-            PopupVisibility(visible = UiState.showTokenLogin) {
-                TokenLoginDialog(
-                    onDismiss = { UiState.showTokenLogin = false },
-                    onSaved = {
-                        UiState.showTokenLogin = false
-                        UiState.appRefreshKey++
-                    },
-                )
-            }
-            if (UiState.showSignIn || UiState.showSwitchChannel) {
-                val isSwitchingChannel = UiState.showSwitchChannel
-                LoginDialog(
-                    onDismissRequest = {
-                        UiState.showSignIn = false
-                        UiState.showSwitchChannel = false
-                    },
-                    onAuthDataExtracted = { cookie, visitorData, dataSyncId, authUser ->
-                        AuthState.updateAuth(
-                            cookie,
-                            visitorData,
-                            dataSyncId,
-                            authUser,
-                            accountInfo = GlobalYouTubeRepository.instance.lastAccountInfo,
-                        )
-                        UiState.showSignIn = false
-                        UiState.showSwitchChannel = false
-                        UiState.appRefreshKey++
-                    },
-                    onUseTokenLogin = {
-                        UiState.showSignIn = false
-                        UiState.showSwitchChannel = false
-                        UiState.showTokenLogin = true
-                    },
-                    isSwitchingChannel = isSwitchingChannel,
-                )
-            }
-            PopupVisibility(visible = YouTubeSessionState.showExpiredSessionNotice.collectAsState().value) {
-                AlertDialog(
-                    onDismissRequest = YouTubeSessionState::dismissExpiredSessionNotice,
-                    title = { Text(stringResource(Res.string.youtube_session_expired_title)) },
-                    text = {
-                        Text(
-                            stringResource(Res.string.youtube_session_expired_message),
-                        )
-                    },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                YouTubeSessionState.dismissExpiredSessionNotice()
-                                UiState.showSignIn = true
-                                UiState.showSwitchChannel = false
-                            },
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(Res.string.action_login))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = YouTubeSessionState::dismissExpiredSessionNotice, shapes = ButtonDefaults.shapes()) {
-                            Text(stringResource(Res.string.action_not_now))
-                        }
-                    },
-                )
             }
             PopupVisibility(visible = PlayerState.showPlayerError) {
                 AlertDialog(

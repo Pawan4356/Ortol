@@ -204,7 +204,6 @@ import com.music.ortol.android.ui.screens.HomeScreen
 import com.music.ortol.android.ui.screens.HomeSectionScreen
 import com.music.ortol.android.ui.screens.IntegrationsScreen
 import com.music.ortol.android.ui.screens.LibraryScreen
-import com.music.ortol.android.ui.screens.LoginScreen
 import com.music.ortol.android.ui.screens.PlaylistScreen
 import com.music.ortol.android.ui.screens.PodcastScreen
 import com.music.ortol.android.ui.screens.SearchScreen
@@ -227,12 +226,10 @@ import com.music.ortol.android.update.AppUpdateState
 import com.music.ortol.android.update.GitHubRelease
 import com.music.ortol.android.utils.isAndroidAutomotive
 import com.music.ortol.android.utils.isAndroidTv
-import com.music.ortol.android.utils.startActivitySafely
 import com.music.ortol.android.viewmodels.LibraryViewModel
 import com.music.ortol.android.viewmodels.PlaybackViewModel
 import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.music.ortol.shared.auth.AuthManager
-import com.music.ortol.shared.auth.YouTubeSessionState
 import com.music.ortol.shared.constants.MiniPlayerHeight
 import com.music.ortol.shared.constants.ModernMiniPlayerBottomSpacing
 import com.music.ortol.shared.constants.WideNavigationRailCollapsedWidth
@@ -242,7 +239,6 @@ import com.music.ortol.shared.db.entities.KIND_DOWNLOAD
 import com.music.ortol.shared.db.isHistoryPlaylistId
 import com.music.ortol.shared.deviceconnect.DeviceConnectPairingHost
 import com.music.ortol.shared.generated.resources.Res
-import com.music.ortol.shared.generated.resources.action_login
 import com.music.ortol.shared.generated.resources.action_not_now
 import com.music.ortol.shared.generated.resources.back
 import com.music.ortol.shared.generated.resources.cancel
@@ -273,10 +269,7 @@ import com.music.ortol.shared.generated.resources.updates_available_title
 import com.music.ortol.shared.generated.resources.updates_changelog_preview
 import com.music.ortol.shared.generated.resources.updates_pending_parenthetical
 import com.music.ortol.shared.generated.resources.youtube_music
-import com.music.ortol.shared.generated.resources.youtube_session_expired_message
-import com.music.ortol.shared.generated.resources.youtube_session_expired_title
 import com.music.ortol.shared.listentogether.parseListenTogetherInvitation
-import com.music.ortol.shared.model.ArtistTiny
 import com.music.ortol.shared.model.BuiltinPlaylist
 import com.music.ortol.shared.model.SearchFilter
 import com.music.ortol.shared.model.SongItem
@@ -292,7 +285,6 @@ import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.UploadNotificationState
 import com.music.ortol.shared.state.applyContentRegion
 import com.music.ortol.shared.ui.LocalIsTv
-import com.music.ortol.shared.ui.TokenLoginScreen
 import com.music.ortol.shared.ui.YouTubeSyncSnackbar
 import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.BottomSheet
@@ -506,29 +498,6 @@ fun OrtolApp(
                 Screen.Library -> libraryScrollToTopEvents.tryEmit(scrollToTopSequence)
                 else -> Unit
             }
-        }
-        PopupVisibility(visible = YouTubeSessionState.showExpiredSessionNotice.collectAsState().value) {
-            AlertDialog(
-                onDismissRequest = YouTubeSessionState::dismissExpiredSessionNotice,
-                title = { Text(stringResource(Res.string.youtube_session_expired_title)) },
-                text = { Text(stringResource(Res.string.youtube_session_expired_message)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            YouTubeSessionState.dismissExpiredSessionNotice()
-                            navigator.navigate(Screen.Login)
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(stringResource(Res.string.action_login))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = YouTubeSessionState::dismissExpiredSessionNotice, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(Res.string.action_not_now))
-                    }
-                },
-            )
         }
         var pendingSearchQuery by remember { mutableStateOf<String?>(null) }
         var pendingRoomCode by rememberSaveable { mutableStateOf<String?>(null) }
@@ -950,27 +919,9 @@ fun OrtolApp(
                     if (showAccountMenu) {
                         AccountMenu(
                             onClose = { showAccountMenu = false },
-                            onNavigateToLogin = { navigator.navigate(Screen.Login) },
-                            onNavigateToTokenLogin = { navigator.navigate(Screen.TokenLogin) },
-                            onNavigateToSwitchChannel = {
-                                navigator.navigate(Screen.SwitchChannel)
-                            },
                             onNavigateToStatistics = { navigator.navigate(Screen.Statistics) },
                             onNavigateToIntegrations = { navigator.navigate(Screen.Integrations) },
                             onNavigateToSettings = { navigator.navigate(Screen.Settings) },
-                            onLogout = {
-                                coroutineScope.launch {
-                                    authManager.clearAllCredentials()
-                                    context.packageManager
-                                        .getLaunchIntentForPackage(context.packageName)
-                                        ?.apply {
-                                            addFlags(
-                                                Intent.FLAG_ACTIVITY_NEW_TASK or
-                                                    Intent.FLAG_ACTIVITY_CLEAR_TASK,
-                                            )
-                                        }?.let(context::startActivitySafely)
-                                }
-                            },
                         )
                     }
                 }
@@ -1186,10 +1137,6 @@ fun OrtolApp(
 
                             IncomingDestination.Settings -> {
                                 navigator.navigate(Screen.Settings)
-                            }
-
-                            IncomingDestination.Login -> {
-                                navigator.navigate(Screen.Login)
                             }
 
                             IncomingDestination.BackupRestore -> {
@@ -2198,8 +2145,6 @@ sealed class IncomingDestination {
 
     object Settings : IncomingDestination()
 
-    object Login : IncomingDestination()
-
     object BackupRestore : IncomingDestination()
 
     object Player : IncomingDestination()
@@ -2300,10 +2245,6 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
                 installError = getStringExtra(MainActivity.EXTRA_UPDATE_INSTALL_ERROR),
                 attemptToken = getStringExtra(MainActivity.EXTRA_UPDATE_INSTALL_ATTEMPT),
             )
-        }
-
-        MainActivity.ACTION_LOGIN -> {
-            IncomingDestination.Login
         }
 
         Intent.ACTION_APPLICATION_PREFERENCES -> {
@@ -2514,29 +2455,6 @@ fun getEntryProvider(
 
         entry<Screen.History>(metadata = navTabMetadata) {
             HistoryScreen(onNavigateBack = { navigator.goBack() })
-        }
-
-        entry<Screen.Login>(metadata = navTabMetadata) {
-            LoginScreen(
-                onNavigateBack = { navigator.goBack() },
-                onNavigateToTokenLogin = { navigator.navigate(Screen.TokenLogin) },
-            )
-        }
-
-        entry<Screen.SwitchChannel>(metadata = navTabMetadata) {
-            LoginScreen(
-                onNavigateBack = { navigator.goBack() },
-                onNavigateToTokenLogin = { navigator.navigate(Screen.TokenLogin) },
-                isSwitchingChannel = true,
-            )
-        }
-
-        entry<Screen.TokenLogin>(metadata = navTabMetadata) {
-            val miniPlayerInset = LocalMiniPlayerBottomInset.current
-            TokenLoginScreen(
-                onNavigateBack = { navigator.goBack() },
-                bottomContentPadding = miniPlayerInset,
-            )
         }
 
         entry<Screen.Album>(metadata = navTabMetadata + detailViewModelMetadata) { album ->
