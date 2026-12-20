@@ -54,8 +54,6 @@ import com.music.ortol.shared.generated.resources.updates_error
 import com.music.ortol.shared.generated.resources.updates_install
 import com.music.ortol.shared.generated.resources.updates_installing_title
 import com.music.ortol.shared.generated.resources.updates_last_check
-import com.music.ortol.shared.generated.resources.updates_nightly_builds
-import com.music.ortol.shared.generated.resources.updates_nightly_builds_desc
 import com.music.ortol.shared.generated.resources.updates_no_updates
 import com.music.ortol.shared.generated.resources.updates_notifications
 import com.music.ortol.shared.generated.resources.updates_release_notes_title
@@ -70,7 +68,6 @@ import com.music.ortol.shared.ui.update.GitHubMarkdown
 import com.music.ortol.shared.ui.update.UpdateInfo
 import com.music.ortol.shared.ui.utils.rememberFileSizeFormatter
 import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
-import com.music.ortol.shared.update.followsNightlyUpdates
 import org.jetbrains.compose.resources.stringResource
 import java.text.DateFormat
 import java.util.Date
@@ -83,7 +80,6 @@ fun UpdatesSettingsScreen(colorScheme: ColorScheme) {
     val progress by DesktopUpdateManager.downloadProgress.collectAsState()
     val pending = UiState.availableUpdate
     val busy = UiState.isCheckingForUpdates || UiState.isDownloadingUpdate || UiState.updateManagerStarted
-    val nightlyBuilds = followsNightlyUpdates(Settings.shared.updateChannel, BuildConfig.APP_VERSION)
 
     LaunchedEffect(Unit) {
         if (!UiState.hasCheckedForUpdates) AppState.checkForUpdates()
@@ -198,13 +194,6 @@ fun UpdatesSettingsScreen(colorScheme: ColorScheme) {
                         checked = Settings.shared.updateNotifications,
                         onClick = { Settings.shared.updateNotifications = !Settings.shared.updateNotifications },
                         trailingContent = { SettingsSwitch(checked = Settings.shared.updateNotifications) },
-                    ),
-                    Material3SettingsItem(
-                        title = { Text(stringResource(Res.string.updates_nightly_builds)) },
-                        description = { Text(stringResource(Res.string.updates_nightly_builds_desc)) },
-                        checked = nightlyBuilds,
-                        onClick = { AppState.setFollowNightlyUpdates(!nightlyBuilds) },
-                        trailingContent = { SettingsSwitch(checked = nightlyBuilds) },
                     ),
                 ),
         )

@@ -128,8 +128,6 @@ import com.music.ortol.shared.generated.resources.updates_installing_description
 import com.music.ortol.shared.generated.resources.updates_installing_prompt_description
 import com.music.ortol.shared.generated.resources.updates_installing_title
 import com.music.ortol.shared.generated.resources.updates_last_check
-import com.music.ortol.shared.generated.resources.updates_nightly_builds
-import com.music.ortol.shared.generated.resources.updates_nightly_builds_desc
 import com.music.ortol.shared.generated.resources.updates_no_updates
 import com.music.ortol.shared.generated.resources.updates_notification_settings
 import com.music.ortol.shared.generated.resources.updates_notifications
@@ -151,9 +149,6 @@ import com.music.ortol.shared.ui.settings.settingsPageSubtitle
 import com.music.ortol.shared.ui.update.GitHubMarkdown
 import com.music.ortol.shared.ui.update.UpdateInfo
 import com.music.ortol.shared.ui.utils.rememberFileSizeFormatter
-import com.music.ortol.shared.update.UPDATE_CHANNEL_NIGHTLY
-import com.music.ortol.shared.update.UPDATE_CHANNEL_STABLE
-import com.music.ortol.shared.update.followsNightlyUpdates
 import com.music.ortol.shared.utils.FileSizeUnits
 import com.music.ortol.shared.utils.formatFileSize
 import kotlinx.coroutines.CancellationException
@@ -201,10 +196,6 @@ fun UpdatesScreen(
             notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
         }
 
-    var nightlyBuilds by remember {
-        mutableStateOf(followsNightlyUpdates(AppSettings.shared.updateChannel, AppUpdateManager.currentVersion))
-    }
-
     LaunchedEffect(Unit) {
         AppUpdateManager.loadReleaseHistory()
         if (state is AppUpdateState.Idle) AppUpdateManager.check(context)
@@ -225,17 +216,6 @@ fun UpdatesScreen(
                         wrapTitle = true,
                         checked = AppSettings.shared.checkForUpdates,
                         onCheckedChange = { AppSettings.shared.checkForUpdates = it },
-                    ),
-                    switchSettingsItem(
-                        title = stringResource(Res.string.updates_nightly_builds),
-                        description = stringResource(Res.string.updates_nightly_builds_desc),
-                        wrapTitle = true,
-                        checked = nightlyBuilds,
-                        onCheckedChange = { enabled ->
-                            AppSettings.shared.updateChannel = if (enabled) UPDATE_CHANNEL_NIGHTLY else UPDATE_CHANNEL_STABLE
-                            nightlyBuilds = enabled
-                            scope.launch { AppUpdateManager.check(context) }
-                        },
                     ),
                     listChooserSettingsItem(
                         title = stringResource(Res.string.updates_install_method),

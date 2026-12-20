@@ -28,8 +28,6 @@ import com.music.ortol.shared.generated.resources.updates_title
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTube
 import com.music.ortol.shared.ui.settings.SettingsPageId
-import com.music.ortol.shared.update.UPDATE_CHANNEL_NIGHTLY
-import com.music.ortol.shared.update.UPDATE_CHANNEL_STABLE
 import com.music.ortol.shared.utils.OsUtil
 import com.music.ortol.shared.utils.tryOpenUrl
 import dev.nucleusframework.share.ShareException
@@ -81,17 +79,6 @@ object AppState {
         if (UiState.availableUpdate?.updateKey != update?.updateKey) UiState.updateDownloadError = null
         UiState.availableUpdate = update
         UiState.canInstallUpdate = UiState.availableUpdate?.let { DesktopUpdateManager.canInstall(it) } == true
-    }
-
-    fun setFollowNightlyUpdates(enabled: Boolean) {
-        Settings.shared.updateChannel = if (enabled) UPDATE_CHANNEL_NIGHTLY else UPDATE_CHANNEL_STABLE
-        if (!enabled && UiState.availableUpdate?.isNightly == true) {
-            // The next check may fail or already be running; the old offer is no longer eligible.
-            UiState.availableUpdate = null
-            UiState.canInstallUpdate = false
-            UiState.updateDownloadError = null
-        }
-        checkForUpdates()
     }
 
     fun checkForUpdates(notify: Boolean = false) {
