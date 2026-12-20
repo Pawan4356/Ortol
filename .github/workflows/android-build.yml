@@ -50,12 +50,12 @@ jobs:
           KEYSTORE_PATH: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.KEYSTORE_PASSWORD }}
 
       - name: Require signing for releases
         if: startsWith(github.ref, 'refs/tags/') && steps.signing.outputs.signing_available != 'true'
         run: |
-          echo "::error::Release tags need the KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD secrets."
+          echo "::error::Release tags need the KEYSTORE_BASE64, KEYSTORE_PASSWORD and KEY_ALIAS secrets (KEY_PASSWORD defaults to KEYSTORE_PASSWORD)."
           exit 1
 
       - name: Build APK
@@ -66,7 +66,7 @@ jobs:
           KEYSTORE_FILE: ${{ steps.signing.outputs.keystore_path }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           if [[ "$SIGNED" == "true" ]]; then
