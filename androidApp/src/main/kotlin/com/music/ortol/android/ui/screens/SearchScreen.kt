@@ -13,11 +13,6 @@ import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,11 +28,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -67,6 +58,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.music.ortol.android.LocalMiniPlayerBottomInset
 import com.music.ortol.android.LocalPlayerExpanded
 import com.music.ortol.android.LocalPlaylistAdder
@@ -82,22 +74,19 @@ import com.music.ortol.android.ui.utils.playSong
 import com.music.ortol.android.utils.copyToClipboard
 import com.music.ortol.android.utils.startActivitySafely
 import com.music.ortol.android.viewmodels.SearchViewModel
-import com.metrolist.innertubex.utils.YouTubeUrlParser
+import com.music.ortol.shared.download.PastedLinkRequests
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.album_link
 import com.music.ortol.shared.generated.resources.artist_link
 import com.music.ortol.shared.generated.resources.playlist_link
-import com.music.ortol.shared.generated.resources.recognize_music
 import com.music.ortol.shared.generated.resources.search_history_removal_failed
 import com.music.ortol.shared.generated.resources.share_podcast
 import com.music.ortol.shared.generated.resources.share_song
 import com.music.ortol.shared.generated.resources.unable_to_load_podcast
 import com.music.ortol.shared.generated.resources.voice_search_prompt
 import com.music.ortol.shared.generated.resources.voice_search_unavailable
-import com.music.ortol.shared.generated.resources.youtube_music
 import com.music.ortol.shared.model.AlbumItem
 import com.music.ortol.shared.model.ArtistItem
-import com.music.ortol.shared.model.ArtistTiny
 import com.music.ortol.shared.model.EpisodeItem
 import com.music.ortol.shared.model.PlaylistItem
 import com.music.ortol.shared.model.PodcastItem
@@ -111,7 +100,6 @@ import com.music.ortol.shared.ui.LocalIsTv
 import com.music.ortol.shared.ui.components.CollectionPreviews
 import com.music.ortol.shared.ui.components.PopupContent
 import com.music.ortol.shared.ui.components.isLikedAsState
-import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.menu.loadMediaItemSongs
 import com.music.ortol.shared.ui.menu.rememberSongWithAlbum
 import com.music.ortol.shared.ui.navigation.ContentMaxWidth
@@ -121,7 +109,6 @@ import com.music.ortol.shared.ui.navigation.Screen
 import com.music.ortol.shared.ui.screens.SearchScreen
 import com.music.ortol.shared.ui.screens.searchScreenText
 import com.music.ortol.shared.utils.ShareUrls
-import com.music.ortol.shared.utils.parseYouTubeStartPositionMs
 import com.music.ortol.shared.utils.parseYouTubeUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -282,22 +269,8 @@ fun SearchScreen(
             }
 
             is YouTubeUrlParser.ParsedUrl.Video -> {
-                scope.launch {
-                    val info =
-                        runCatching {
-                            GlobalYouTubeRepository.instance.getSongPlayerInformation(parsed.id)
-                        }.getOrNull()
-                    val song =
-                        SongItem(
-                            id = parsed.id,
-                            title = info?.title ?: parsed.id,
-                            thumbnail = info?.thumbnail,
-                            artists = listOf(ArtistTiny(id = null, name = info?.artist ?: getString(Res.string.youtube_music))),
-                            album = null,
-                            duration = info?.durationSeconds,
-                        )
-                    playerConnection?.playSong(song, "", startPositionMs = parseYouTubeStartPositionMs(text))
-                }
+                // Ortol: a pasted song link offers Play or Download.
+                PastedLinkRequests.openVideo(parsed.id)
                 searchViewModel.shared.resetSearch()
                 true
             }

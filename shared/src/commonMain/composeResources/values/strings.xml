@@ -16,6 +16,11 @@
     <string name="home">Home</string>
     <!-- Translators: Label for offline mode in the app-wide dialogs. -->
     <string name="offline_mode">Offline mode</string>
+    <string name="paste_link_title">Download from link</string>
+    <string name="paste_link_matched">Studio version of the music video you pasted</string>
+    <string name="paste_link_failed">Couldn't load this link. Check your connection and try again.</string>
+    <string name="paste_link">Paste link</string>
+    <string name="paste_link_none">No YouTube link on the clipboard</string>
     <string name="offline_mode_desc">Play only downloaded music and hide online content. Turns on by itself when there is no internet.</string>
     <!-- Translators: Label for songs in the multiple app screens. -->
     <string name="songs">Songs</string>

@@ -79,6 +79,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.music.ortol.android.LocalMiniPlayerBottomInset
 import com.music.ortol.android.extensions.isInternetConnected
 import com.music.ortol.android.listentogether.AndroidListenTogetherManager
@@ -94,6 +95,7 @@ import com.music.ortol.android.ui.menu.PlaylistMenu
 import com.music.ortol.android.ui.menu.PodcastMenu
 import com.music.ortol.android.ui.menu.SongMenu
 import com.music.ortol.android.ui.utils.playSong
+import com.music.ortol.android.utils.readClipboardText
 import com.music.ortol.android.utils.startActivitySafely
 import com.music.ortol.android.viewmodels.LibraryViewModel
 import com.music.ortol.android.viewmodels.loadOrderedCachedSongs
@@ -102,6 +104,8 @@ import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.entities.toSongItem
 import com.music.ortol.shared.db.isHistoryPlaylistId
 import com.music.ortol.shared.db.refreshUploadedSongs
+import com.music.ortol.shared.download.PastedLinkRequests
+import com.music.ortol.shared.download.findYouTubeLink
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.action_cannot_be_undone
 import com.music.ortol.shared.generated.resources.android_auto_youtube_playlist
@@ -115,6 +119,8 @@ import com.music.ortol.shared.generated.resources.import_playlist
 import com.music.ortol.shared.generated.resources.local_playlist
 import com.music.ortol.shared.generated.resources.more_options
 import com.music.ortol.shared.generated.resources.new_playlist
+import com.music.ortol.shared.generated.resources.paste_link
+import com.music.ortol.shared.generated.resources.paste_link_none
 import com.music.ortol.shared.generated.resources.playlist_name
 import com.music.ortol.shared.generated.resources.remove_from_library
 import com.music.ortol.shared.generated.resources.rename
@@ -151,6 +157,7 @@ import com.music.ortol.shared.ui.components.PlaylistDeleteConfirmation
 import com.music.ortol.shared.ui.components.PopupVisibility
 import com.music.ortol.shared.ui.components.RefreshIndicator
 import com.music.ortol.shared.ui.components.ScrollingAddButton
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.components.isLikedAsState
 import com.music.ortol.shared.ui.components.rememberScrollingFabState
 import com.music.ortol.shared.ui.icons.OrtolIcons
@@ -168,7 +175,6 @@ import com.music.ortol.shared.ui.screens.libraryAutoPlaylists
 import com.music.ortol.shared.ui.screens.libraryContentText
 import com.music.ortol.shared.ui.screens.rememberLibrarySearchScrollState
 import com.music.ortol.shared.ui.theme.gridCellShape
-import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.utils.ShareUrls
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -210,6 +216,7 @@ fun LibraryScreen(
     val currentRootActive by rememberUpdatedState(rootActive)
     val navigationScope = key(rootActive) { rememberCoroutineScope() }
     val context = LocalContext.current
+    val pasteLinkNoneText = stringResource(Res.string.paste_link_none)
     val database: MusicDatabase = koinInject()
     val scope = rememberCoroutineScope()
     var searchQuery by remember { mutableStateOf("") }
@@ -871,9 +878,24 @@ fun LibraryScreen(
             ) {
                 DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                     DropdownMenuItem(
-                        modifier = Modifier.focusOutline(groupedMenuItemShapes(0, 1).shape).navigationPopupSource(),
+                        modifier = Modifier.focusOutline(groupedMenuItemShapes(0, 2).shape).navigationPopupSource(),
+                        text = { Text(stringResource(Res.string.paste_link)) },
+                        shape = groupedMenuItemShapes(0, 2).shape,
+                        onClick = {
+                            showNewPlaylistMenu = false
+                            when (val link = context.readClipboardText()?.let(::findYouTubeLink)) {
+                                is YouTubeUrlParser.ParsedUrl.Video -> PastedLinkRequests.openVideo(link.id)
+                                is YouTubeUrlParser.ParsedUrl.Album -> onNavigateToAlbum(link.id)
+                                is YouTubeUrlParser.ParsedUrl.Playlist -> onNavigateToPlaylist(link.id, null)
+                                is YouTubeUrlParser.ParsedUrl.Artist -> onNavigateToArtist(link.id)
+                                null -> Toast.makeText(context, pasteLinkNoneText, Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                    )
+                    DropdownMenuItem(
+                        modifier = Modifier.focusOutline(groupedMenuItemShapes(1, 2).shape).navigationPopupSource(),
                         text = { Text(stringResource(Res.string.create_playlist)) },
-                        shape = groupedMenuItemShapes(0, 1).shape,
+                        shape = groupedMenuItemShapes(1, 2).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             remoteCreationAvailable = GlobalYouTubeRepository.instance.canManagePlaylists()

@@ -26,3 +26,10 @@ internal fun Context.copyToClipboard(
     clipboard.setPrimaryClip(clip)
     copiedMessage?.let { Toast.makeText(this, it, Toast.LENGTH_SHORT).show() }
 }
+
+internal fun Context.readClipboardText(): String? {
+    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val clip = clipboard.primaryClip ?: return null
+    if (clip.itemCount == 0) return null
+    return clip.getItemAt(0).coerceToText(this)?.toString()?.takeIf(String::isNotBlank)
+}

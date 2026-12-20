@@ -159,6 +159,7 @@ import androidx.navigationevent.compose.NavigationEventDispatcherOwnerHostDefaul
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.music.ortol.android.App
 import com.music.ortol.android.BuildConfig
 import com.music.ortol.android.LocalListenTogetherManager
@@ -228,7 +229,7 @@ import com.music.ortol.android.utils.isAndroidAutomotive
 import com.music.ortol.android.utils.isAndroidTv
 import com.music.ortol.android.viewmodels.LibraryViewModel
 import com.music.ortol.android.viewmodels.PlaybackViewModel
-import com.metrolist.innertubex.utils.YouTubeUrlParser
+import com.music.ortol.shared.api.musicvideo.MusicVideoResolver
 import com.music.ortol.shared.auth.AuthManager
 import com.music.ortol.shared.constants.MiniPlayerHeight
 import com.music.ortol.shared.constants.ModernMiniPlayerBottomSpacing
@@ -238,6 +239,8 @@ import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.entities.KIND_DOWNLOAD
 import com.music.ortol.shared.db.isHistoryPlaylistId
 import com.music.ortol.shared.deviceconnect.DeviceConnectPairingHost
+import com.music.ortol.shared.download.PastedLinkRequests
+import com.music.ortol.shared.download.findYouTubeLink
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.action_not_now
 import com.music.ortol.shared.generated.resources.back
@@ -293,11 +296,13 @@ import com.music.ortol.shared.ui.components.DynamicNotificationPill
 import com.music.ortol.shared.ui.components.EXPANDED_ANCHOR
 import com.music.ortol.shared.ui.components.LocalDownloadedSongIds
 import com.music.ortol.shared.ui.components.LocalSongDownloader
+import com.music.ortol.shared.ui.components.PastedLinkHost
 import com.music.ortol.shared.ui.components.PlaylistSaveFeedback
 import com.music.ortol.shared.ui.components.PlaylistSnackbarHost
 import com.music.ortol.shared.ui.components.PopupContent
 import com.music.ortol.shared.ui.components.PopupVisibility
 import com.music.ortol.shared.ui.components.UnavailableSongSnackbar
+import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.music.ortol.shared.ui.components.rememberBottomSheetState
 import com.music.ortol.shared.ui.design.expressive.components.ExpressiveMiniPlayerHeight
@@ -341,7 +346,6 @@ import com.music.ortol.shared.ui.screens.pageKey
 import com.music.ortol.shared.ui.screens.toHomeSection
 import com.music.ortol.shared.ui.settings.SettingsPageId
 import com.music.ortol.shared.ui.theme.resolveThemeSeedColor
-import com.music.ortol.shared.ui.components.focusOutline
 import com.music.ortol.shared.ui.utils.LocalMouseScrollFactors
 import com.music.ortol.shared.utils.BlockScreenshots
 import com.music.ortol.shared.utils.extractListenTogetherRoomCode
@@ -1205,6 +1209,10 @@ fun OrtolApp(
                                 navigator.navigate(Screen.ListenTogether)
                             }
 
+                            is IncomingDestination.PasteVideo -> {
+                                PastedLinkRequests.openVideo(destination.videoId)
+                            }
+
                             is IncomingDestination.PlayVideo -> {
                                 val song =
                                     incomingPlaybackSong?.await() ?: resolveIncomingPlaybackSong(
@@ -1883,6 +1891,11 @@ fun OrtolApp(
                         DynamicNotificationPill(snackbarData)
                     }
 
+                    PastedLinkHost(
+                        musicVideoResolver = koinInject<MusicVideoResolver>(),
+                        onPlay = { song -> playerConnection.playSong(song, "") },
+                    )
+
                     PopupVisibility(visible = showContinuePlaybackPrompt) {
                         AlertDialog(
                             onDismissRequest = {
@@ -2192,6 +2205,11 @@ sealed class IncomingDestination {
         val playlistId: String?,
         val startPositionMs: Long = 0L,
     ) : IncomingDestination()
+
+    // Ortol: a song link shared to the app opens "Download from link".
+    data class PasteVideo(
+        val videoId: String,
+    ) : IncomingDestination()
 }
 
 fun Intent.toIncomingDestination(): IncomingDestination? {
@@ -2221,6 +2239,13 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
                 emptyList()
             }
         }
+    if (action == Intent.ACTION_SEND) {
+        getCharSequenceExtra(Intent.EXTRA_TEXT)
+            ?.toString()
+            ?.let(::findYouTubeLink)
+            ?.let { it as? YouTubeUrlParser.ParsedUrl.Video }
+            ?.let { return IncomingDestination.PasteVideo(it.id) }
+    }
     urls.firstNotNullOfOrNull(::incomingUrlDestination)?.let { return it }
 
     return when (action) {
