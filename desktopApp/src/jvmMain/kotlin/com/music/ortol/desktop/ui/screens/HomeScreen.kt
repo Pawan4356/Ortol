@@ -44,6 +44,7 @@ import com.music.ortol.desktop.ui.components.RetryableError
 import com.music.ortol.desktop.ui.components.SongContextMenu
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.home_load_failed
+import com.music.ortol.shared.generated.resources.home_local_empty
 import com.music.ortol.shared.generated.resources.pin_to_speed_dial
 import com.music.ortol.shared.generated.resources.refetch
 import com.music.ortol.shared.generated.resources.refetch_desc
@@ -97,6 +98,13 @@ fun HomeScreen() {
     val homeError = uiState.error?.localizedYouTubeRequestError(Res.string.home_load_failed)
     if (homeError != null && uiState.hasNoHomeContent()) {
         RetryableError(homeError, HomeState::refresh)
+        return
+    }
+
+    if (uiState.hasNoHomeContent()) {
+        Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(Res.string.home_local_empty))
+        }
         return
     }
 

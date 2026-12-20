@@ -29,8 +29,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -75,11 +73,10 @@ import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.error_occurred
 import com.music.ortol.shared.generated.resources.home_load_failed
-import com.music.ortol.shared.generated.resources.home_offline_empty
+import com.music.ortol.shared.generated.resources.home_local_empty
 import com.music.ortol.shared.generated.resources.no_playable_items
 import com.music.ortol.shared.generated.resources.pin_to_speed_dial
 import com.music.ortol.shared.generated.resources.player_not_ready
-import com.music.ortol.shared.generated.resources.recognize_music
 import com.music.ortol.shared.generated.resources.refresh
 import com.music.ortol.shared.generated.resources.refreshing
 import com.music.ortol.shared.generated.resources.shuffle
@@ -359,9 +356,9 @@ fun HomeScreen(
                         }
                     }
 
-                    isOffline && uiState.hasNoHomeContent() -> {
-                        item(key = "home_offline") {
-                            Text(stringResource(Res.string.home_offline_empty), modifier = Modifier.padding(24.dp))
+                    uiState.hasNoHomeContent() -> {
+                        item(key = "home_empty") {
+                            Text(stringResource(Res.string.home_local_empty), modifier = Modifier.padding(24.dp))
                         }
                     }
 

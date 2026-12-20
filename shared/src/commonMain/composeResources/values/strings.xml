@@ -40,6 +40,8 @@
     <string name="history">Listening history</string>
 
     <string name="recently_played">Recently played</string>
+    <string name="recently_added">Recently added</string>
+    <string name="home_local_empty">Songs you play, like or download will show up here. Use Search to find something to listen to.</string>
     <!-- Translators: Label for mood and genres in the Home and browse screens. -->
     <string name="mood_and_genres">Moods and genres</string>
     <!-- Translators: Label for footer greeting in the Home. -->

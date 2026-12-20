@@ -123,6 +123,10 @@ interface SongDao {
     fun songsByCreateDateAsc(): Flow<List<Song>>
 
     @Transaction
+    @Query("SELECT * FROM song WHERE inLibrary IS NOT NULL AND isEpisode = 0 ORDER BY inLibrary DESC LIMIT :limit")
+    fun recentlyAddedSongs(limit: Int): Flow<List<Song>>
+
+    @Transaction
     @Query(
         """
         SELECT song.* FROM song
