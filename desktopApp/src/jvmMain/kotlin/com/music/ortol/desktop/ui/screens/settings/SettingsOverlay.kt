@@ -56,7 +56,6 @@ import com.music.ortol.desktop.ui.components.LocalCaptionBarInsets
 import com.music.ortol.desktop.ui.components.rememberMetroEqProfilePicker
 import com.music.ortol.desktop.utils.AppLogger
 import com.music.ortol.desktop.utils.DesktopFontManager
-import com.music.ortol.desktop.utils.SentryManager
 import com.music.ortol.desktop.utils.pickDesktopFile
 import com.music.ortol.desktop.window.supportsHyprlandMiniplayerPin
 import com.music.ortol.shared.generated.resources.Res
@@ -445,9 +444,6 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                         onPageChanged = { UiState.selectedSettingsPage = it },
                         onSettingChanged = { effect, value ->
                             when (effect) {
-                                SettingsChangeEffect.SENTRY -> {
-                                    value?.let(SentryManager::setEnabled)
-                                }
 
                                 SettingsChangeEffect.RESTART -> {
                                     UiState.restartRequested = true

@@ -109,18 +109,6 @@ internal object DesktopNativeCrashRecovery {
         }.onFailure { AppLogger.warning("NativeCrash", "Could not record desktop session", it) }
     }
 
-    fun reportPending() {
-        val previous = pending ?: return
-        // A missing shutdown alone also follows logoff, updates and forced exits, so only crash files are reported.
-        if (!SentryManager.isEnabled || previous.crashes.isEmpty()) return
-        runCatching {
-            if (SentryManager.reportPreviousExit(previous)) {
-                store?.acknowledge(previous)
-                pending = null
-            }
-        }.onFailure { AppLogger.warning("NativeCrash", "Could not report previous desktop exit", it) }
-    }
-
     fun cleanExit() {
         runCatching { store?.cleanExit() }
             .onFailure { AppLogger.warning("NativeCrash", "Could not clear desktop session marker", it) }

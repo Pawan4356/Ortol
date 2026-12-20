@@ -32,8 +32,6 @@ import com.music.ortol.shared.generated.resources.finish
 import com.music.ortol.shared.generated.resources.no
 import com.music.ortol.shared.generated.resources.onboarding_begin_setup
 import com.music.ortol.shared.generated.resources.onboarding_continue_without_migration
-import com.music.ortol.shared.generated.resources.onboarding_crash_reports_description
-import com.music.ortol.shared.generated.resources.onboarding_crash_reports_title
 import com.music.ortol.shared.generated.resources.onboarding_finish_description
 import com.music.ortol.shared.generated.resources.onboarding_finish_title
 import com.music.ortol.shared.generated.resources.onboarding_language_lyrics_description
@@ -65,14 +63,13 @@ import com.music.ortol.shared.ui.settings.SettingsHostChoice
 import com.music.ortol.shared.ui.settings.SettingsPageId
 import com.music.ortol.shared.ui.settings.SettingsPlatform
 import com.music.ortol.shared.ui.settings.SharedSettingsHost
-import com.music.ortol.shared.utils.isCrashReportingAvailable
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun OnboardingScreen(
     migration: LegacyInstallMigration,
-    onComplete: (sendCrashReports: Boolean, destination: OnboardingDestination) -> Unit,
+    onComplete: (destination: OnboardingDestination) -> Unit,
     hasLegacyInstallationOverride: Boolean? = null,
 ) {
     val languages = rememberAppLanguageChoices()
@@ -88,7 +85,6 @@ internal fun OnboardingScreen(
                 add(OnboardingPage.WELCOME)
                 if (hasLegacyInstallation && !libraryStartedFresh) add(OnboardingPage.MIGRATION)
                 if (hasLegacyInstallation && !libraryStartedFresh) add(OnboardingPage.MIGRATION_COMPLETE)
-                if (isCrashReportingAvailable()) add(OnboardingPage.CRASH_REPORTS)
                 add(OnboardingPage.NOTIFICATIONS)
                 add(OnboardingPage.LANGUAGE_LYRICS)
                 add(OnboardingPage.PLAYBACK)
@@ -96,7 +92,6 @@ internal fun OnboardingScreen(
             }
         }
     var currentPageName by rememberSaveable { mutableStateOf(OnboardingPage.WELCOME.name) }
-    var sendCrashReports by rememberSaveable { mutableStateOf(false) }
     var startingFresh by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -110,7 +105,7 @@ internal fun OnboardingScreen(
         if (currentIndex < pages.lastIndex) {
             currentPageName = pages[currentIndex + 1].name
         } else {
-            onComplete(sendCrashReports, OnboardingDestination.HOME)
+            onComplete(OnboardingDestination.HOME)
         }
     }
 
@@ -140,8 +135,7 @@ internal fun OnboardingScreen(
                 if (startingFresh) {
                     libraryStartedFresh = true
                     error = null
-                    currentPageName =
-                        if (isCrashReportingAvailable()) OnboardingPage.CRASH_REPORTS.name else OnboardingPage.NOTIFICATIONS.name
+                    currentPageName = OnboardingPage.NOTIFICATIONS.name
                 } else {
                     nextPage()
                 }
@@ -175,7 +169,6 @@ internal fun OnboardingScreen(
                     OnboardingPage.WELCOME -> OrtolIcons.Outlined.MusicNote
                     OnboardingPage.MIGRATION -> OrtolIcons.Outlined.LibraryMusic
                     OnboardingPage.MIGRATION_COMPLETE -> OrtolIcons.Filled.Check
-                    OnboardingPage.CRASH_REPORTS -> OrtolIcons.Outlined.Security
                     OnboardingPage.NOTIFICATIONS -> OrtolIcons.Outlined.NotificationsNone
                     OnboardingPage.LANGUAGE_LYRICS -> OrtolIcons.Outlined.Language
                     OnboardingPage.PLAYBACK -> OrtolIcons.Outlined.PlayArrow
@@ -195,10 +188,6 @@ internal fun OnboardingScreen(
 
                     OnboardingPage.MIGRATION_COMPLETE -> {
                         stringResource(Res.string.continue_action)
-                    }
-
-                    OnboardingPage.CRASH_REPORTS -> {
-                        stringResource(Res.string.yes)
                     }
 
                     OnboardingPage.NOTIFICATIONS -> {
@@ -225,10 +214,6 @@ internal fun OnboardingScreen(
 
                     OnboardingPage.MIGRATION_COMPLETE -> {
                         null
-                    }
-
-                    OnboardingPage.CRASH_REPORTS -> {
-                        stringResource(Res.string.no)
                     }
 
                     OnboardingPage.NOTIFICATIONS -> {
@@ -260,11 +245,6 @@ internal fun OnboardingScreen(
                         nextPage()
                     }
 
-                    OnboardingPage.CRASH_REPORTS -> {
-                        sendCrashReports = true
-                        nextPage()
-                    }
-
                     OnboardingPage.NOTIFICATIONS -> {
                         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                             Settings.shared.updateNotifications = true
@@ -279,7 +259,7 @@ internal fun OnboardingScreen(
                     }
 
                     OnboardingPage.FINISH -> {
-                        onComplete(sendCrashReports, OnboardingDestination.HOME)
+                        onComplete(OnboardingDestination.HOME)
                     }
                 }
             },
@@ -304,15 +284,6 @@ internal fun OnboardingScreen(
 
                     OnboardingPage.MIGRATION_COMPLETE -> {
                         null
-                    }
-
-                    OnboardingPage.CRASH_REPORTS -> {
-                        (
-                            {
-                                sendCrashReports = false
-                                nextPage()
-                            }
-                        )
                     }
 
                     OnboardingPage.NOTIFICATIONS -> {
@@ -375,8 +346,8 @@ internal fun OnboardingScreen(
                 } else {
                     emptyList()
                 },
-            onLogin = { onComplete(sendCrashReports, OnboardingDestination.LOGIN) },
-            onRestore = { onComplete(sendCrashReports, OnboardingDestination.BACKUP_RESTORE) },
+            onLogin = { onComplete(OnboardingDestination.LOGIN) },
+            onRestore = { onComplete(OnboardingDestination.BACKUP_RESTORE) },
         )
     }
 }
@@ -388,7 +359,6 @@ private fun OnboardingPage.title(): String =
             OnboardingPage.WELCOME -> Res.string.side_menu_welcome
             OnboardingPage.MIGRATION -> Res.string.onboarding_migration_title
             OnboardingPage.MIGRATION_COMPLETE -> Res.string.onboarding_migration_complete_title
-            OnboardingPage.CRASH_REPORTS -> Res.string.onboarding_crash_reports_title
             OnboardingPage.NOTIFICATIONS -> Res.string.onboarding_notifications_title
             OnboardingPage.LANGUAGE_LYRICS -> Res.string.settings_localization
             OnboardingPage.PLAYBACK -> Res.string.settings_playback
@@ -403,7 +373,6 @@ private fun OnboardingPage.description(): String =
             OnboardingPage.WELCOME -> Res.string.onboarding_welcome_description
             OnboardingPage.MIGRATION -> Res.string.onboarding_migration_description
             OnboardingPage.MIGRATION_COMPLETE -> Res.string.onboarding_migration_complete_description
-            OnboardingPage.CRASH_REPORTS -> Res.string.onboarding_crash_reports_description
             OnboardingPage.NOTIFICATIONS -> Res.string.onboarding_notifications_description
             OnboardingPage.LANGUAGE_LYRICS -> Res.string.onboarding_language_lyrics_description
             OnboardingPage.PLAYBACK -> Res.string.onboarding_playback_description

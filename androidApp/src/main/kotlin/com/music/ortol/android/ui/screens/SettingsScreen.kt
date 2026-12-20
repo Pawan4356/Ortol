@@ -60,7 +60,6 @@ import com.music.ortol.android.update.AppUpdateManager
 import com.music.ortol.android.update.AppUpdateState
 import com.music.ortol.android.utils.AppFontManager
 import com.music.ortol.android.utils.QuickFontManager
-import com.music.ortol.android.utils.SentryManager
 import com.music.ortol.android.utils.launchSafely
 import com.music.ortol.android.utils.startActivitySafely
 import com.music.ortol.android.viewmodels.HomeViewModel
@@ -517,9 +516,6 @@ fun SettingsScreen(
                                 if (value == false) playerConnection?.setVideoMode(false)
                             }
 
-                            SettingsChangeEffect.SENTRY -> {
-                                value?.let(SentryManager::setEnabled)
-                            }
 
                             SettingsChangeEffect.AUTO_DOWNLOAD_ON_LIKE -> {
                                 if (value == true) {

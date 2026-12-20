@@ -47,7 +47,6 @@ import com.music.ortol.android.ui.GlobalPlaybackNetworkMonitor
 import com.music.ortol.android.update.AppUpdateManager
 import com.music.ortol.android.utils.CrashHandler
 import com.music.ortol.android.utils.LauncherEntry
-import com.music.ortol.android.utils.SentryManager
 import com.music.ortol.android.utils.createAppImageLoader
 import com.music.ortol.android.utils.isAndroidTv
 import com.music.ortol.android.widget.ExpressiveWidgetReceiver
@@ -65,12 +64,12 @@ import com.music.ortol.shared.equalizer.EqualizerProfiles
 import com.music.ortol.shared.listentogether.network.isAllowedListenTogetherServerUrl
 import com.music.ortol.shared.playlist.PendingPlaylistAdds
 import com.music.ortol.shared.settings.ResumeOnOpenMode
+import com.music.ortol.shared.playback.PlaybackClientStats
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTube
 import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.state.SongMetadataState
 import com.music.ortol.shared.state.coreModule
-import com.music.ortol.shared.utils.isCrashReportingAvailable
 import com.music.ortol.shared.youtube.di.sharedModule
 import com.music.ortol.shared.youtube.playback.AndroidContextProvider
 import com.music.ortol.shared.youtube.playback.PlaybackEventLevel
@@ -292,12 +291,9 @@ class App :
         applyTvContinuePlaybackDefault()
         if (hadLegacyInstallationAtStartup) Settings.shared.migrateLegacyV13AccountSettings()
         setPlaybackServicesEnabled(onboardingManager.isComplete)
-        migrateTelemetryConsent()
         migrateCleartextIntegrations()
         migrateLegacyEqualizerProfiles()
         EqualizerProfiles.ensureDefaultProfile()
-
-        if (onboardingManager.isComplete) SentryManager.initialize(this)
 
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
@@ -351,15 +347,6 @@ class App :
                 .joinToString("\n")
     }
 
-    private fun migrateTelemetryConsent() {
-        if (!isCrashReportingAvailable()) return
-        val preferences = getSharedPreferences("ortol_security_migrations", MODE_PRIVATE)
-        if (!preferences.getBoolean("telemetry_consent_v1", false)) {
-            Settings.shared.sentryEnabled = false
-            preferences.edit { putBoolean("telemetry_consent_v1", true) }
-        }
-    }
-
     private fun applyTvContinuePlaybackDefault() {
         val preferences = getSharedPreferences("ortol_onboarding", MODE_PRIVATE)
         val applied = preferences.getBoolean("tv_continue_playback_default_v1", false)
@@ -376,11 +363,9 @@ class App :
         }
     }
 
-    fun completeOnboarding(sendCrashReports: Boolean) {
-        if (isCrashReportingAvailable()) Settings.shared.sentryEnabled = sendCrashReports
+    fun completeOnboarding() {
         onboardingManager.complete()
         setPlaybackServicesEnabled(true)
-        SentryManager.initialize(this)
         startDatabaseDependentServices()
     }
 
@@ -407,7 +392,8 @@ class App :
         get<CoroutineScope>().launch(Dispatchers.IO) {
             SongLikeState.recoverDatabaseLikes(get<MusicDatabase>())
         }
-        get<CoroutineScope>().launch(Dispatchers.IO) { SentryManager.reportPlaybackClientStats() }
+        // Trims the stored playback-client counters once per launch; nothing is sent anywhere.
+        get<CoroutineScope>().launch(Dispatchers.IO) { PlaybackClientStats.takeReportOnLaunch() }
         observeWidgetThemeChanges()
         SongMetadataState.bind(get<MusicDatabase>(), get<CoroutineScope>())
         PendingPlaylistAdds.bind(get<MusicDatabase>(), get<CoroutineScope>())

@@ -65,15 +65,10 @@ import com.music.ortol.shared.generated.resources.onboarding_backup_picker_error
 import com.music.ortol.shared.generated.resources.onboarding_backup_picker_title
 import com.music.ortol.shared.generated.resources.onboarding_backup_restore_failed
 import com.music.ortol.shared.generated.resources.onboarding_begin_setup
-import com.music.ortol.shared.generated.resources.onboarding_crash_reports_description
-import com.music.ortol.shared.generated.resources.onboarding_crash_reports_title
 import com.music.ortol.shared.generated.resources.onboarding_finish_description
 import com.music.ortol.shared.generated.resources.onboarding_finish_title
 import com.music.ortol.shared.generated.resources.onboarding_language_lyrics_description
 import com.music.ortol.shared.generated.resources.onboarding_playback_description
-import com.music.ortol.shared.generated.resources.onboarding_sentry_diagnostics
-import com.music.ortol.shared.generated.resources.onboarding_sentry_opt_in
-import com.music.ortol.shared.generated.resources.onboarding_sentry_private
 import com.music.ortol.shared.generated.resources.onboarding_settings_hint
 import com.music.ortol.shared.generated.resources.onboarding_step_of
 import com.music.ortol.shared.generated.resources.onboarding_welcome_privacy_description
@@ -96,7 +91,6 @@ import com.music.ortol.shared.ui.settings.SettingsPageId
 import com.music.ortol.shared.ui.settings.SettingsPlatform
 import com.music.ortol.shared.ui.settings.SharedSettingsHost
 import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
-import com.music.ortol.shared.utils.isCrashReportingAvailable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -106,12 +100,11 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun DesktopOnboarding(onComplete: (sendCrashReports: Boolean, openLogin: Boolean) -> Unit) {
+fun DesktopOnboarding(onComplete: (openLogin: Boolean) -> Unit) {
     val pages =
         remember {
             buildList {
                 add(OnboardingPage.WELCOME)
-                if (isCrashReportingAvailable()) add(OnboardingPage.CRASH_REPORTS)
                 add(OnboardingPage.LANGUAGE_LYRICS)
                 add(OnboardingPage.PLAYBACK)
                 add(OnboardingPage.FINISH)
@@ -119,7 +112,6 @@ fun DesktopOnboarding(onComplete: (sendCrashReports: Boolean, openLogin: Boolean
         }
     val languages = appLanguageChoices()
     var pageIndex by rememberSaveable { mutableStateOf(0) }
-    var sendCrashReports by rememberSaveable { mutableStateOf(false) }
     var isWorking by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -131,7 +123,7 @@ fun DesktopOnboarding(onComplete: (sendCrashReports: Boolean, openLogin: Boolean
         if (pageIndex < pages.lastIndex) {
             pageIndex++
         } else {
-            onComplete(sendCrashReports, false)
+            onComplete(false)
         }
     }
 
@@ -153,13 +145,9 @@ fun DesktopOnboarding(onComplete: (sendCrashReports: Boolean, openLogin: Boolean
                 withContext(Dispatchers.IO) {
                     DesktopBackupRestoreManager.stageRestoreAndRestart(selected) {
                         Settings.shared.desktopOnboardingComplete = true
-                        if (isCrashReportingAvailable()) {
-                            Settings.shared.desktopPendingOnboardingSentryConsent = sendCrashReports.toString()
-                        }
                     }
                 }.onFailure {
                     Settings.shared.desktopOnboardingComplete = false
-                    Settings.shared.desktopPendingOnboardingSentryConsent = ""
                     error = getString(Res.string.onboarding_backup_restore_failed, it.message ?: "")
                 }
             } finally {
@@ -176,7 +164,6 @@ fun DesktopOnboarding(onComplete: (sendCrashReports: Boolean, openLogin: Boolean
             title =
                 when (page) {
                     OnboardingPage.WELCOME -> stringResource(Res.string.side_menu_welcome)
-                    OnboardingPage.CRASH_REPORTS -> stringResource(Res.string.onboarding_crash_reports_title)
                     OnboardingPage.LANGUAGE_LYRICS -> stringResource(Res.string.settings_localization)
                     OnboardingPage.PLAYBACK -> stringResource(Res.string.settings_playback)
                     OnboardingPage.FINISH -> stringResource(Res.string.onboarding_finish_title)
@@ -186,10 +173,6 @@ fun DesktopOnboarding(onComplete: (sendCrashReports: Boolean, openLogin: Boolean
                 when (page) {
                     OnboardingPage.WELCOME -> {
                         stringResource(Res.string.onboarding_welcome_privacy_description)
-                    }
-
-                    OnboardingPage.CRASH_REPORTS -> {
-                        stringResource(Res.string.onboarding_crash_reports_description)
                     }
 
                     OnboardingPage.LANGUAGE_LYRICS -> {
@@ -207,7 +190,6 @@ fun DesktopOnboarding(onComplete: (sendCrashReports: Boolean, openLogin: Boolean
             icon =
                 when (page) {
                     OnboardingPage.WELCOME -> OrtolIcons.Outlined.MusicNote
-                    OnboardingPage.CRASH_REPORTS -> OrtolIcons.Outlined.Security
                     OnboardingPage.LANGUAGE_LYRICS -> OrtolIcons.Outlined.Language
                     OnboardingPage.PLAYBACK -> OrtolIcons.Outlined.PlayArrow
                     OnboardingPage.FINISH -> OrtolIcons.Filled.Check
@@ -217,27 +199,15 @@ fun DesktopOnboarding(onComplete: (sendCrashReports: Boolean, openLogin: Boolean
             primaryLabel =
                 when (page) {
                     OnboardingPage.WELCOME -> stringResource(Res.string.onboarding_begin_setup)
-                    OnboardingPage.CRASH_REPORTS -> stringResource(Res.string.yes)
                     OnboardingPage.LANGUAGE_LYRICS, OnboardingPage.PLAYBACK -> stringResource(Res.string.continue_action)
                     OnboardingPage.FINISH -> stringResource(Res.string.finish)
                 },
-            secondaryLabel = if (page == OnboardingPage.CRASH_REPORTS) stringResource(Res.string.no) else null,
+            secondaryLabel = null,
             isWorking = isWorking,
             error = error.takeIf { index == pageIndex },
             backLabel = stringResource(Res.string.back),
-            onPrimary = {
-                if (page == OnboardingPage.CRASH_REPORTS) sendCrashReports = true
-                nextPage()
-            },
-            onSecondary =
-                if (page == OnboardingPage.CRASH_REPORTS) {
-                    {
-                        sendCrashReports = false
-                        nextPage()
-                    }
-                } else {
-                    null
-                },
+            onPrimary = { nextPage() },
+            onSecondary = null,
             onBack =
                 if (index > 0) {
                     {
@@ -271,7 +241,7 @@ fun DesktopOnboarding(onComplete: (sendCrashReports: Boolean, openLogin: Boolean
         }
         if (targetPage == OnboardingPage.FINISH) {
             FinishActions(
-                onLogin = { onComplete(sendCrashReports, true) },
+                onLogin = { onComplete(true) },
                 onRestore = ::restoreBackup,
                 enabled = !isWorking,
             )
@@ -350,7 +320,6 @@ private fun DesktopOnboardingPage(
                             color = colors.onSurfaceVariant,
                             modifier = Modifier.padding(top = 8.dp),
                         )
-                        if (page.page == OnboardingPage.CRASH_REPORTS) SentryDetails()
                         featureContent(page.page)
                         page.error?.let {
                             Text(
@@ -367,7 +336,7 @@ private fun DesktopOnboardingPage(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (content.page == OnboardingPage.WELCOME || content.page == OnboardingPage.CRASH_REPORTS) {
+                    if (content.page == OnboardingPage.WELCOME) {
                         val uriHandler = LocalUriHandler.current
                         TextButton(
                             onClick = { val _ = runCatching { uriHandler.openUri("https://metrolist.cc/privacy") } },
@@ -417,30 +386,6 @@ private fun StepIndicator(
                         CircleShape,
                     ),
             )
-        }
-    }
-}
-
-@Composable
-private fun SentryDetails() {
-    val details =
-        listOf(
-            OrtolIcons.Outlined.Tune to stringResource(Res.string.onboarding_sentry_opt_in),
-            OrtolIcons.Outlined.Info to stringResource(Res.string.onboarding_sentry_diagnostics),
-            OrtolIcons.Rounded.Lock to stringResource(Res.string.onboarding_sentry_private),
-        )
-    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
-        details.forEachIndexed { index, (icon, label) ->
-            GroupedListItem(index = index, count = details.size) {
-                Row(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                }
-            }
         }
     }
 }

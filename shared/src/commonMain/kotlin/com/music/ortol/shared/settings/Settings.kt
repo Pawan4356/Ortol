@@ -197,7 +197,6 @@ import com.music.ortol.shared.constants.ReplaceSystemPreviousWithLikeKey
 import com.music.ortol.shared.constants.ResumeOnBluetoothConnectKey
 import com.music.ortol.shared.constants.ResumeOnOpenModeKey
 import com.music.ortol.shared.constants.SeekDurationSecondsKey
-import com.music.ortol.shared.constants.SentryEnabledKey
 import com.music.ortol.shared.constants.ShowBottomNavHomeKey
 import com.music.ortol.shared.constants.ShowBottomNavLibraryKey
 import com.music.ortol.shared.constants.ShowBottomNavSearchKey
@@ -742,7 +741,6 @@ class Settings(
     var lastNotifiedUpdateVersion by preference("")
     var pendingUpdateReleaseJson by preference("")
     var enableLogging by preference(false)
-    var sentryEnabled by preference(SentryEnabledKey, false)
     var blockScreenshots by preference(false)
     var keepScreenOnMode by preference(KeepScreenOnMode.NEVER)
     var enableDiscordIntegration by preference(false)
@@ -1091,7 +1089,6 @@ class Settings(
     var macDefaultFrameApplied by preference(false)
     var desktopOnboardingComplete by preference(false)
     var desktopOnboardingInitialized by preference(false)
-    var desktopPendingOnboardingSentryConsent by preference("")
     var iosOnboardingComplete by preference(IosOnboardingCompleteKey, false)
     var sidebarNavItems by preference(
         listOf(
@@ -1551,7 +1548,7 @@ class Settings(
                     "desktopOnboardingInitialized",
                     "desktopPendingOnboardingSentryConsent",
                     IosOnboardingCompleteKey,
-                    SentryEnabledKey,
+                    "sentryEnabled",
                     IosCustomFontFileKey,
                     CollectionCoversKey,
                     IosCustomFontNameKey,

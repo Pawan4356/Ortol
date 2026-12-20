@@ -147,7 +147,6 @@ import com.music.ortol.desktop.utils.MacDockIcon
 import com.music.ortol.desktop.utils.MatugenColors
 import com.music.ortol.desktop.utils.NativeMemoryTrimmer
 import com.music.ortol.desktop.utils.STOP_OMARCHY_URL
-import com.music.ortol.desktop.utils.SentryManager
 import com.music.ortol.desktop.utils.SkiaCacheCleaner
 import com.music.ortol.desktop.utils.SystemMediaManager
 import com.music.ortol.desktop.utils.TaskbarProgressManager
@@ -213,6 +212,7 @@ import com.music.ortol.shared.scrobble.ScrobbleSessions
 import com.music.ortol.shared.settings.AppLayout
 import com.music.ortol.shared.settings.LibraryFilterType
 import com.music.ortol.shared.settings.PlayerBackgroundStyle
+import com.music.ortol.shared.playback.PlaybackClientStats
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.settings.awaitDesktopCredentialChanges
 import com.music.ortol.shared.settings.defaultOpenTabRoot
@@ -258,7 +258,6 @@ import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
 import com.music.ortol.shared.utils.OsUtil
 import com.music.ortol.shared.utils.PortableMode
 import com.music.ortol.shared.utils.XdgUtils
-import com.music.ortol.shared.utils.isCrashReportingAvailable
 import com.music.ortol.shared.youtube.di.sharedModule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -359,15 +358,8 @@ private fun DesktopWindowScope.AppContent(
         )
         var onboardingComplete by remember { mutableStateOf(Settings.shared.desktopOnboardingComplete) }
         if (!onboardingComplete) {
-            DesktopOnboarding { sendCrashReports, openLogin ->
-                if (isCrashReportingAvailable()) {
-                    if (Settings.shared.desktopPendingOnboardingSentryConsent.isNotBlank()) {
-                        Settings.shared.desktopPendingOnboardingSentryConsent = sendCrashReports.toString()
-                    }
-                    Settings.shared.sentryEnabled = sendCrashReports
-                }
+            DesktopOnboarding { openLogin ->
                 Settings.shared.desktopOnboardingComplete = true
-                applicationScope.launch(Dispatchers.IO) { SentryManager.initialize() }
                 if (openLogin) {
                     UiState.showSignIn = true
                     UiState.showSwitchChannel = false
@@ -861,7 +853,6 @@ private fun shutdownApp(onComplete: () -> Unit) {
                 val _ = runCatching { AppState.release() }
                 val _ = runCatching { PlayerState.player.release() }
                 val _ = runCatching { DesktopImageLoader.release() }
-                val _ = runCatching { SentryManager.shutdown() }
                 deviceConnectRelease.join()
             }
             val _ = runCatching { stopKoin() }
@@ -1118,12 +1109,6 @@ private fun runDesktopApp(args: Array<String>) {
         startup.windowShown.complete(Unit)
         startup.frameDrawn(backendReady = false)
     }
-    if (isCrashReportingAvailable()) {
-        settings.desktopPendingOnboardingSentryConsent.takeIf(String::isNotBlank)?.let { consent ->
-            settings.sentryEnabled = consent.toBooleanStrict()
-            settings.desktopPendingOnboardingSentryConsent = ""
-        }
-    }
     DesktopLocaleManager.apply(settings.appLanguage)
 
     if (isLinux) {
@@ -1361,8 +1346,8 @@ private fun runDesktopApp(args: Array<String>) {
             }
         }
         applicationScope.launch(Dispatchers.IO) {
-            if (settings.desktopOnboardingComplete) SentryManager.initialize()
-            SentryManager.reportPlaybackClientStats()
+            // Trims the stored playback-client counters once per launch; nothing is sent anywhere.
+            PlaybackClientStats.takeReportOnLaunch()
         }
         SkiaCacheCleaner.initialize()
         NativeMemoryTrimmer.initialize()

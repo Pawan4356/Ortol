@@ -46,7 +46,6 @@ import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.ui.components.CollectionPreviews
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.screens.localizedHiddenLibraryItem
-import com.music.ortol.shared.utils.isCrashReportingAvailable
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -142,16 +141,6 @@ internal fun SettingsUiRegistryBuilder.registerPrivacySettings(host: SharedSetti
             }
         }
         group("diagnostics", stringResource(Res.string.privacy_diagnostics)) {
-            if (isCrashReportingAvailable()) {
-                switch(
-                    id = "sentry",
-                    title = stringResource(Res.string.sentry_reporting),
-                    description = stringResource(Res.string.sentry_reporting_desc),
-                    checked = settings.sentryEnabled,
-                ) {
-                    host.onSettingChanged(SettingsChangeEffect.SENTRY, it)
-                }
-            }
             if (host.platform != SettingsPlatform.ANDROID) {
                 switch(
                     id = "diagnosticLogging",
