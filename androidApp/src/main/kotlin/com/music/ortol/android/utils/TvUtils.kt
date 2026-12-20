@@ -10,11 +10,9 @@ import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import com.music.ortol.android.R
 
-fun Context.isAndroidTv(): Boolean {
-    val uiModeManager = getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
-    return uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
-        packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-}
+// Android TV is cut from Ortol: the TV launcher entry is gone and TV mode stays off until Phase 2 deletes its UI branches.
+@Suppress("UnusedReceiverParameter", "FunctionOnlyReturningConstant")
+fun Context.isAndroidTv(): Boolean = false
 
 internal fun isAndroidAutomotive(
     hasAutomotiveFeature: Boolean,
