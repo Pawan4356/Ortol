@@ -502,6 +502,9 @@ class Settings(
         get() = isCanvasEnabled || enableAnimatedCovers
 
     var audioQuality by preference("AUTO")
+
+    /** [com.music.ortol.shared.playback.DownloadAudioFormat] name: OPUS (default) or AAC. */
+    var downloadFormat by preference("OPUS")
     var audioNormalization by preference(false)
     var loudnessLevel by preference(LoudnessLevelKey, LoudnessLevel.BALANCED)
     var volume by preference(0.7f)

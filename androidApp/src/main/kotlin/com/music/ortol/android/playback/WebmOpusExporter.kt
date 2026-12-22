@@ -16,7 +16,12 @@ internal data class AudioExportMetadata(
     val artist: String,
     val album: String?,
     val artwork: AudioExportArtwork? = null,
+    /** YouTube videoId, written as the origin URL so another device or player can match the song. */
+    val videoId: String? = null,
 )
+
+internal val AudioExportMetadata.originUrl: String?
+    get() = videoId?.takeIf(String::isNotBlank)?.let { "https://music.youtube.com/watch?v=$it" }
 
 internal data class AudioExportArtwork(
     val png: ByteArray,
@@ -117,6 +122,10 @@ internal fun opusTagsPacket(metadata: AudioExportMetadata): ByteArray {
             add("TITLE=${metadata.title}")
             add("ARTIST=${metadata.artist}")
             metadata.album?.takeIf(String::isNotBlank)?.let { add("ALBUM=$it") }
+            metadata.originUrl?.let {
+                add("COMMENT=$it")
+                add("PURL=$it")
+            }
             metadata.artwork?.let { artwork ->
                 val picture = ByteArrayOutputStream()
                 DataOutputStream(picture).use { output ->

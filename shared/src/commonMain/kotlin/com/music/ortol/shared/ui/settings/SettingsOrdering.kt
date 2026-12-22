@@ -77,6 +77,7 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                     listOf(
                         "offlineMode",
                         "audioQuality",
+                        "downloadFormat",
                         "seekDuration",
                         "seekExtraSeconds",
                         "playbackSpeed",

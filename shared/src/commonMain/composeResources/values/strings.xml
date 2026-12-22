@@ -522,6 +522,14 @@
     <string name="audio_quality_high">High</string>
     <!-- Translators: Option or section label for audio quality low in the settings. -->
     <string name="audio_quality_low">Low</string>
+    <!-- Translators: Setting title for the container downloaded songs are saved in. -->
+    <string name="download_format">Download format</string>
+    <!-- Translators: Description of the download format setting. -->
+    <string name="download_format_summary">Saved exactly as YouTube sends it, with no re-encoding</string>
+    <!-- Translators: Download format option. Opus is a codec name; keep it untranslated. -->
+    <string name="download_format_opus">Opus (recommended)</string>
+    <!-- Translators: Download format option. AAC is a codec name; keep it untranslated. -->
+    <string name="download_format_aac">AAC (.m4a)</string>
     <!-- Translators: Name of the player’s upcoming-track queue. -->
     <string name="queue">Queue</string>
     <!-- Translators: Small header above the queue title at the top of the classic player. -->

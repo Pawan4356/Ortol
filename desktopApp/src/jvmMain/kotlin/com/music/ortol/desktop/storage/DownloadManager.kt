@@ -6,7 +6,6 @@
 package com.music.ortol.desktop.storage
 
 import com.music.ortol.desktop.utils.AppLogger
-import com.metrolist.innertubex.extraction.AudioQuality
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.upsertHistorySong
 import com.music.ortol.shared.db.withDatabaseTransaction
@@ -19,7 +18,9 @@ import com.music.ortol.shared.network.ExpectedHttpFailureStatusCodes
 import com.music.ortol.shared.network.HttpFailureLog
 import com.music.ortol.shared.network.sharedHttpEngine
 import com.music.ortol.shared.network.sharedHttpTransportHandlesFailures
+import com.music.ortol.shared.playback.downloadAudioQuality
 import com.music.ortol.shared.playback.downloadSabrAudio
+import com.music.ortol.shared.playback.resolveInPreferredDownloadFormat
 import com.music.ortol.shared.repository.DownloadLyricsEnricher
 import com.music.ortol.shared.repository.LyricsRepository
 import com.music.ortol.shared.settings.Settings
@@ -729,13 +730,6 @@ object DownloadManager {
         return getDownloadMetadata(songId)?.toPlaybackResource(storedAudioReportingSong(song, database))?.copy(url = path)
     }
 
-    private fun resolveAudioQuality(): AudioQuality =
-        try {
-            AudioQuality.valueOf(Settings.shared.audioQuality)
-        } catch (_: Exception) {
-            AudioQuality.AUTO
-        }
-
     private suspend fun resolvePlaybackResource(
         song: SongItem,
         refresh: Boolean,
@@ -746,7 +740,9 @@ object DownloadManager {
                 .toContentHints()
                 .copy(wantVideo = false, playbackClientOverrideId = null, sabrFirst = false)
                 .withStreamCapabilities(allowHls = false, allowSabr = true, allowBoundedRange = true)
-        return resolver.resolveRemote(song.id, hints, resolveAudioQuality(), sourceSong = song, refresh = refresh)
+        return resolveInPreferredDownloadFormat { quality ->
+            resolver.resolveRemote(song.id, hints, quality, sourceSong = song, refresh = refresh)
+        }
     }
 
     private var playlistDownloadOwnershipRevision = 0L
@@ -924,7 +920,7 @@ object DownloadManager {
                                         cachedSource.absolutePath
                                     } else if (resource.isSabr) {
                                         val source = fileInDownloadDir("${song.id}.source.${System.nanoTime()}.tmp")
-                                        downloadSabrAudio(resource, source, onProgress = onProgress)
+                                        downloadSabrAudio(resource, source, onProgress = onProgress, audioQuality = downloadAudioQuality())
                                         source.absolutePath
                                     } else {
                                         if (!resource.isDirectFile) throw IOException("Unsupported download transport")

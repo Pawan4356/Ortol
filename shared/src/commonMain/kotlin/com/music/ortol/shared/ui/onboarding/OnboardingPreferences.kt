@@ -34,7 +34,7 @@ fun OnboardingPreferences(
             }
 
             OnboardingPage.DOWNLOADS -> {
-                mapOf(SettingsPageId.PLAYER to setOf("audioQuality", "autoDownloadOnLike"))
+                mapOf(SettingsPageId.PLAYER to setOf("audioQuality", "downloadFormat", "autoDownloadOnLike"))
             }
 
             OnboardingPage.PLAYBACK -> {

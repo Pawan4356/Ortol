@@ -29,6 +29,7 @@ import com.music.ortol.shared.repository.DownloadLyricsEnricher
 import com.music.ortol.shared.repository.LyricsRepository
 import com.music.ortol.shared.playback.IncompleteAudioDownloadException
 import com.music.ortol.shared.playback.findPlaybackHttpStatusCode
+import com.music.ortol.shared.playback.resolveInPreferredDownloadFormat
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.storage.DownloadedPlaylists
@@ -564,8 +565,9 @@ class SongDownloadManager(
     ): PlaybackResource? {
         val resolver = GlobalYouTubeRepository.streamResolver ?: return null
         val hints = song.toContentHints().forAudioDownload(preferSabr = refresh && !WebPoTokenHealth.tokensRejected())
-        val quality = playbackAudioQuality()
-        return resolver.resolveRemote(song.id, hints, quality, sourceSong = song, refresh = refresh)
+        return resolveInPreferredDownloadFormat { quality ->
+            resolver.resolveRemote(song.id, hints, quality, sourceSong = song, refresh = refresh)
+        }
     }
 
     internal fun aggregateNotification(): Notification {

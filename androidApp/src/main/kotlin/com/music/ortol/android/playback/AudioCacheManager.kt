@@ -40,12 +40,15 @@ import com.music.ortol.shared.playback.CACHED_AUDIO_PROFILE_ID
 import com.music.ortol.shared.playback.PlaybackHttpStatusCarrier
 import com.music.ortol.shared.playback.PlaybackPreCache
 import com.music.ortol.shared.playback.canReuseCachedAudio
+import com.music.ortol.shared.playback.downloadAudioQuality
 import com.music.ortol.shared.playback.downloadSabrAudio
 import com.music.ortol.shared.playback.ffmpeg.DirectPlaybackCache
 import com.music.ortol.shared.playback.ffmpeg.SabrInputStream
 import com.music.ortol.shared.playback.findPlaybackHttpStatusCode
+import com.music.ortol.shared.playback.matchesDownloadFormat
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.storage.audioCacheBudget
+import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
 import com.music.ortol.shared.youtube.playback.PlaybackResource
 import com.music.ortol.shared.youtube.playback.isPublisherPodcast
 import com.music.ortol.shared.youtube.playback.toCachedFormatEntity
@@ -714,6 +717,7 @@ class AudioCacheManager(
                                         candidate.artist,
                                         candidate.album,
                                         downloadedArtwork.exportArtwork(candidate.thumbnailUrl),
+                                        videoId = candidate.songId,
                                     ),
                                 export = export,
                             )
@@ -896,6 +900,7 @@ class AudioCacheManager(
                                         entry.album,
                                         artwork =
                                             if (targetShared || targetCustom) downloadedArtwork.exportArtwork(entry.thumbnailUrl) else null,
+                                        videoId = entry.songId,
                                     ),
                             )
 
@@ -983,6 +988,10 @@ class AudioCacheManager(
                 val entry = database.dao().cachedAudio(song.id)
                 if (entry?.kind != KIND_CACHE || audioSize(entry.filePath) != entry.fileSize) return@song false
                 val resource = cachedPlaybackResource(song, entry, entry.fileSize)
+                // Online, a cached stream in the other format is downloaded again in the preferred one.
+                if (PlaybackNetworkStateStore.current.connected && !matchesDownloadFormat(resource.mimeType, resource.codecs)) {
+                    return@song false
+                }
                 storeAudioFile(song, resource, KIND_DOWNLOAD, control, onProgress, promoteCache = true)
                 true
             }
@@ -1067,6 +1076,7 @@ class AudioCacheManager(
                                     maxBytes = maxBytes,
                                     awaitReady = { control?.awaitIfPaused() },
                                     onProgress = onProgress,
+                                    audioQuality = if (kind == KIND_DOWNLOAD) downloadAudioQuality() else null,
                                 )
                             }
                             checkNotNull(resource.sabrBootstrap).mimeType.substringBefore(';')
@@ -1107,6 +1117,7 @@ class AudioCacheManager(
                             song.artists.joinToString(", ") { it.name },
                             song.album?.name,
                             artwork = if (isShared(kind) || isCustom(kind)) downloadedArtwork.exportArtwork(song.thumbnail) else null,
+                            videoId = song.id,
                         ),
                 )
 

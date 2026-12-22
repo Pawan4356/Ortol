@@ -37,6 +37,11 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
             SettingsChoice("AUTO", stringResource(Res.string.audio_quality_auto)),
             SettingsChoice("HIGH", stringResource(Res.string.audio_quality_high)),
         )
+    val downloadFormatChoices =
+        listOf(
+            SettingsChoice("OPUS", stringResource(Res.string.download_format_opus)),
+            SettingsChoice("AAC", stringResource(Res.string.download_format_aac)),
+        )
     val loudnessLevelChoices =
         LoudnessLevel.entries.map { level ->
             SettingsChoice(
@@ -100,6 +105,14 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 settings.audioQuality = it
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
             }
+            choice(
+                id = "downloadFormat",
+                title = stringResource(Res.string.download_format),
+                valueLabel = downloadFormatChoices.firstOrNull { it.id == settings.downloadFormat }?.label,
+                choices = downloadFormatChoices,
+                selectedChoiceId = settings.downloadFormat,
+                description = stringResource(Res.string.download_format_summary),
+            ) { settings.downloadFormat = it }
             switch(
                 id = "sponsorBlockEnabled",
                 title = stringResource(Res.string.sponsorblock_podcasts),
