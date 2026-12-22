@@ -30,9 +30,7 @@ import com.music.ortol.desktop.state.app.AppState
 import com.music.ortol.desktop.state.app.UiState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.shared.generated.resources.Res
-import com.music.ortol.shared.generated.resources.account_downloading_nightly_update
 import com.music.ortol.shared.generated.resources.account_downloading_update
-import com.music.ortol.shared.generated.resources.account_nightly_update_available
 import com.music.ortol.shared.generated.resources.account_update_available
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import org.jetbrains.compose.resources.stringResource
@@ -76,16 +74,8 @@ fun AccountMenu(onDismiss: () -> Unit) {
                         )
                         Text(
                             when {
-                                UiState.isDownloadingUpdate && pendingUpdate.isNightly -> {
-                                    stringResource(Res.string.account_downloading_nightly_update)
-                                }
-
                                 UiState.isDownloadingUpdate -> {
                                     stringResource(Res.string.account_downloading_update, pendingUpdate.version)
-                                }
-
-                                pendingUpdate.isNightly -> {
-                                    stringResource(Res.string.account_nightly_update_available)
                                 }
 
                                 else -> {

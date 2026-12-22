@@ -234,7 +234,7 @@ fun UpdatesSettingsScreen(colorScheme: ColorScheme) {
                             buildList {
                                 release.publishedAt?.let { add(stringResource(Res.string.updates_date) to it.substringBefore('T')) }
                                 if (UiState.canInstallUpdate && release == pending) {
-                                    release.installer?.let { add(stringResource(Res.string.updates_size) to formatFileSize(it.size)) }
+                                    release.asset?.let { add(stringResource(Res.string.updates_size) to formatFileSize(it.size)) }
                                 }
                             },
                     )

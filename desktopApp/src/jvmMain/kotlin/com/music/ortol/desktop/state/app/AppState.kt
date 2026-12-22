@@ -23,6 +23,7 @@ import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.copied
 import com.music.ortol.shared.generated.resources.could_not_download_update_manager
 import com.music.ortol.shared.generated.resources.update_failed
+import com.music.ortol.shared.generated.resources.update_saved_to_downloads
 import com.music.ortol.shared.generated.resources.updates_available_title
 import com.music.ortol.shared.generated.resources.updates_title
 import com.music.ortol.shared.settings.Settings
@@ -74,7 +75,7 @@ object AppState {
     }
 
     private suspend fun applyReleases(releases: List<GitHubDesktopRelease>) {
-        UiState.updateReleases = releases.filterNot { it.isNightly }
+        UiState.updateReleases = releases
         val update = DesktopUpdateManager.availableUpdate(releases)
         if (UiState.availableUpdate?.updateKey != update?.updateKey) UiState.updateDownloadError = null
         UiState.availableUpdate = update
@@ -195,10 +196,15 @@ object AppState {
                         return@launch
                     }
                     DesktopUpdateManager
-                        .downloadAndLaunch(release.tagName, release.installer?.digest) {
+                        .downloadAndLaunch(release.tagName, release.asset?.digest) {
                             withContext(Dispatchers.Main) { UiState.updateManagerStarted = true }
                         }.fold(
-                            onSuccess = {},
+                            onSuccess = {
+                                // Without an AppImage to swap, the verified package was saved to Downloads instead.
+                                if (!UiState.updateManagerStarted) {
+                                    snackbarHostState.showSnackbar(getString(Res.string.update_saved_to_downloads))
+                                }
+                            },
                             onFailure = {
                                 AppLogger.warning("Updates", "Update manager download failed", it)
                                 UiState.updateDownloadError = getString(Res.string.could_not_download_update_manager)

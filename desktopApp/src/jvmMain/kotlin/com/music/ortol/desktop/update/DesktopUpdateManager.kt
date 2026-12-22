@@ -1,22 +1,15 @@
 /**
- * Metrolist Project (C) 2026
+ * Ortol (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
 package com.music.ortol.desktop.update
 
 import com.music.ortol.shared.BuildConfig
-import com.music.ortol.shared.generated.resources.Res
-import com.music.ortol.shared.generated.resources.update_not_published_stable
 import com.music.ortol.shared.network.sharedOkHttpClient
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.update.NIGHTLY_TAG
 import com.music.ortol.shared.update.ReleaseVersion
-import com.music.ortol.shared.update.checkNightly
-import com.music.ortol.shared.update.followsNightlyUpdates
 import com.music.ortol.shared.utils.OsUtil
-import com.sun.jna.platform.win32.Advapi32Util
-import com.sun.jna.platform.win32.WinReg
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -30,7 +23,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.Call
 import okhttp3.Request
-import org.jetbrains.compose.resources.getString
+import java.awt.Desktop
+import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.Files
@@ -38,11 +32,20 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
+/**
+ * Desktop updates from the `Pawan4356/Ortol` GitHub Releases. CI attaches `Ortol-linux-x64.AppImage` and
+ * `Ortol-windows.zip` to every `v*` release.
+ *
+ * - Linux, running from the AppImage: the new AppImage is downloaded, verified against the release's SHA-256,
+ *   swapped in place and started once this instance has exited.
+ * - Windows (portable ZIP) and anything else: the verified ZIP is saved to Downloads and its folder opened, or
+ *   the release page is opened when that is not possible.
+ */
 object DesktopUpdateManager {
     private const val API_BASE = "https://api.github.com/repos/Pawan4356/Ortol"
-    internal const val RELEASES_URL = "$API_BASE/releases?per_page=50"
-    private const val REGISTRY_PATH = "Software\\Ortol\\Desktop"
-    private const val MAX_MANAGER_BYTES = 128L * 1024 * 1024
+    internal const val RELEASES_URL = "$API_BASE/releases?per_page=30"
+    private const val MAX_PACKAGE_BYTES = 1024L * 1024 * 1024
+    private const val CACHE_SOURCE = "desktop-github-releases-ortol-v2"
 
     private val client = sharedOkHttpClient
     private val json = Json { ignoreUnknownKeys = true }
@@ -53,7 +56,7 @@ object DesktopUpdateManager {
 
     data class RecoveryRelease(
         val tag: String,
-        val installerDigest: String?,
+        val assetDigest: String?,
         val version: String,
         val url: String,
         val inApp: Boolean,
@@ -62,18 +65,9 @@ object DesktopUpdateManager {
     suspend fun checkForRecovery(): Result<RecoveryRelease?> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val releasesJson = getReleaseJson(RELEASES_URL)
-                // A crash offers the nightly even on the stable channel, since it may already carry the fix.
-                (findUpdate(releasesJson, BuildConfig.APP_VERSION) ?: newNightly(parseReleases(releasesJson), confirm = false))
-                    ?.let {
-                        RecoveryRelease(
-                            it.tagName,
-                            it.installer?.digest,
-                            it.version,
-                            it.url,
-                            it.canInstall(installationRoot() != null),
-                        )
-                    }
+                findUpdate(getReleaseJson(RELEASES_URL), BuildConfig.APP_VERSION)?.let {
+                    RecoveryRelease(it.tagName, it.asset?.digest, it.version, it.url, it.canInstall())
+                }
             }
         }
 
@@ -92,109 +86,117 @@ object DesktopUpdateManager {
     suspend fun cachedReleases(): List<GitHubDesktopRelease> =
         withContext(Dispatchers.IO) {
             runCatching {
-                if (Settings.shared.updateCacheSource != "desktop-github-releases-ortol-v1") {
+                if (Settings.shared.updateCacheSource != CACHE_SOURCE) {
                     Settings.shared.cachedUpdateReleasesJson = ""
                     Settings.shared.lastUpdateCheckTimestamp = 0L
                     Settings.shared.lastUpdateCheckAttemptTimestamp = 0L
-                    Settings.shared.updateCacheSource = "desktop-github-releases-ortol-v1"
+                    Settings.shared.updateCacheSource = CACHE_SOURCE
                 }
                 parseReleases(Settings.shared.cachedUpdateReleasesJson)
             }.getOrDefault(emptyList())
         }
 
+    /** Published stable releases with a parseable version, newest first. */
     internal fun parseReleases(releasesJson: String): List<GitHubDesktopRelease> =
         json
             .decodeFromString<List<GitHubDesktopRelease>>(releasesJson)
-            .filter { !it.draft && (ReleaseVersion.parse(it.version) != null || it.isNightly) }
+            .filter { !it.draft && !it.prerelease && ReleaseVersion.parse(it.version)?.prerelease?.isEmpty() == true }
             .sortedByDescending { ReleaseVersion.parse(it.version) }
-
-    /** The nightly when it differs from the installed package and this platform has a build. */
-    internal fun newNightly(
-        releases: List<GitHubDesktopRelease>,
-        confirm: Boolean,
-        currentVersion: String = BuildConfig.APP_VERSION,
-    ): GitHubDesktopRelease? {
-        val nightly = releases.firstOrNull { it.isNightly } ?: return null
-        val asset = nightly.nightlyAsset ?: return null
-        val result = checkNightly(currentVersion, nightly.targetCommit, asset.digest, Settings.shared.installedNightlyDigest)
-        if (confirm) Settings.shared.installedNightlyDigest = result.installedDigest
-        return nightly.takeIf { result.available }
-    }
 
     internal fun availableUpdate(releases: List<GitHubDesktopRelease>): GitHubDesktopRelease? =
         releases.firstOrNull { isNewerDesktopVersion(it.version, BuildConfig.APP_VERSION) }
-            ?: newNightly(releases, confirm = true)
-                ?.takeIf { followsNightlyUpdates(Settings.shared.updateChannel, BuildConfig.APP_VERSION) }
 
     internal fun findUpdate(
         releasesJson: String,
         currentVersion: String,
-        includePrereleases: Boolean = true,
-    ): GitHubDesktopRelease? =
-        parseReleases(releasesJson)
-            .firstOrNull { (includePrereleases || !it.prerelease) && isNewerDesktopVersion(it.version, currentVersion) }
+    ): GitHubDesktopRelease? = parseReleases(releasesJson).firstOrNull { isNewerDesktopVersion(it.version, currentVersion) }
 
-    suspend fun canInstall(release: GitHubDesktopRelease): Boolean =
-        withContext(Dispatchers.IO) { release.canInstall(installationRoot() != null) }
+    suspend fun canInstall(release: GitHubDesktopRelease): Boolean = withContext(Dispatchers.IO) { release.canInstall() }
 
     fun cancelDownload() {
         activeDownload?.cancel()
     }
 
     /**
-     * Installs the release under [tag]. The nightly tag is rebuilt in place, so a nightly needs [installerDigest] to
-     * bind the download to the installer that was offered.
+     * Downloads the release's package for this platform and verifies it against [assetDigest] (the digest that was
+     * offered) and GitHub's SHA-256. On Linux the AppImage is replaced and [onLaunched] runs once the restart is
+     * scheduled, so the caller can exit; on Windows the ZIP is saved to Downloads and its folder opened.
      */
     suspend fun downloadAndLaunch(
         tag: String,
-        installerDigest: String?,
+        assetDigest: String?,
         onLaunched: suspend () -> Unit = {},
     ): Result<Unit> =
         withContext(Dispatchers.IO) {
             mutableDownloadProgress.value = null
             runCatching {
-                val root = checkNotNull(installationRoot()) { "Ortol installation was not found" }.root
                 val release = getRelease("$API_BASE/releases/tags/$tag")
-                val errorMsg = getString(Res.string.update_not_published_stable)
-                check(release.tagName == tag && release.canInstall(registeredInstallation = true)) { errorMsg }
-                val asset = checkNotNull(release.installer) { "Release $tag does not contain an installer" }
-                check(installerDigest != null || !release.isNightly) { "The offered nightly installer has no digest" }
-                check(installerDigest == null || asset.digest == installerDigest) { "Release $tag changed after it was offered" }
-                check(asset.state == "uploaded") { "The update manager is not ready" }
-                check(asset.size in 1..MAX_MANAGER_BYTES) { "The update manager has an invalid size" }
+                check(release.tagName == tag && release.canInstall()) { "Release $tag cannot be installed here" }
+                val asset = checkNotNull(release.asset) { "Release $tag has no package for this system" }
+                check(assetDigest == null || asset.digest == assetDigest) { "Release $tag changed after it was offered" }
+                check(asset.size in 1..MAX_PACKAGE_BYTES) { "The update has an invalid size" }
                 val expectedDigest = parseGitHubSHA256(asset.digest)
-
-                val managerDirectory = root.resolve("manager")
-                Files.createDirectories(managerDirectory)
-                val partial = managerDirectory.resolve("OrtolManager.new.exe")
-                val destination = managerDirectory.resolve("OrtolManager.exe")
-                Files.deleteIfExists(partial)
-                try {
-                    download(asset, partial, expectedDigest)
-                    Files.move(
-                        partial,
-                        destination,
-                        StandardCopyOption.ATOMIC_MOVE,
-                        StandardCopyOption.REPLACE_EXISTING,
-                    )
-                } finally {
-                    Files.deleteIfExists(partial)
-                }
-
-                currentCoroutineContext().ensureActive()
-                withContext(NonCancellable) {
-                    ProcessBuilder(
-                        destination.toString(),
-                        "update",
-                        "--pid",
-                        ProcessHandle.current().pid().toString(),
-                    ).directory(managerDirectory.toFile()).start()
-                    onLaunched()
+                val appImage = runningAppImage()
+                if (appImage != null) {
+                    installAppImage(appImage, asset, expectedDigest)
+                    currentCoroutineContext().ensureActive()
+                    withContext(NonCancellable) {
+                        restartWhenExited(appImage)
+                        onLaunched()
+                    }
+                } else {
+                    val target = saveToDownloads(asset, expectedDigest)
+                    runCatching { Desktop.getDesktop().open(target.parentFile) }
                 }
                 Unit
             }.onFailure { if (it is CancellationException) throw it }
-                .also { activeDownload = null }
+                .also {
+                    activeDownload = null
+                    mutableDownloadProgress.value = null
+                }
         }
+
+    private suspend fun installAppImage(
+        appImage: Path,
+        asset: GitHubDesktopAsset,
+        expectedDigest: ByteArray,
+    ) {
+        val partial = appImage.resolveSibling(".${appImage.fileName}.update")
+        Files.deleteIfExists(partial)
+        try {
+            download(asset, partial, expectedDigest)
+            partial.toFile().setExecutable(true, false)
+            Files.move(partial, appImage, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(partial)
+        }
+    }
+
+    private suspend fun saveToDownloads(
+        asset: GitHubDesktopAsset,
+        expectedDigest: ByteArray,
+    ): File {
+        val directory = File(System.getProperty("user.home"), "Downloads").takeIf { it.isDirectory || it.mkdirs() }
+        checkNotNull(directory) { "No Downloads folder" }
+        val target = File(directory, asset.name.substringAfterLast('/').substringAfterLast('\\'))
+        val partial = File(directory, "${target.name}.part")
+        try {
+            download(asset, partial.toPath(), expectedDigest)
+            Files.move(partial.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            partial.delete()
+        }
+        return target
+    }
+
+    /** Starts the updated AppImage after this process exits; the app is single-instance, so it cannot start sooner. */
+    private fun restartWhenExited(appImage: Path) {
+        val script = "while kill -0 \"\$1\" 2>/dev/null; do sleep 0.5; done; exec \"\$2\""
+        ProcessBuilder("sh", "-c", script, "ortol-update", ProcessHandle.current().pid().toString(), appImage.toString())
+            .redirectErrorStream(true)
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            .start()
+    }
 
     private fun getRelease(url: String): GitHubDesktopRelease = json.decodeFromString(getReleaseJson(url))
 
@@ -204,7 +206,6 @@ object DesktopUpdateManager {
                 .Builder()
                 .url(url)
                 .header("Accept", "application/vnd.github+json")
-                .header("X-GitHub-Api-Version", "2026-03-10")
                 .header("User-Agent", "Ortol-Desktop/${BuildConfig.APP_VERSION}")
                 .build()
         return client.newCall(request).execute().use { response ->
@@ -229,9 +230,9 @@ object DesktopUpdateManager {
         try {
             currentCoroutineContext().ensureActive()
             call.execute().use { response ->
-                check(response.isSuccessful) { "Manager download returned ${response.code}" }
+                check(response.isSuccessful) { "Update download returned ${response.code}" }
                 val body = checkNotNull(response.body)
-                check(body.contentLength() < 0 || body.contentLength() == asset.size) { "Manager download size mismatch" }
+                check(body.contentLength() < 0 || body.contentLength() == asset.size) { "Update download size mismatch" }
                 body.byteStream().buffered().use { input ->
                     Files.newOutputStream(destination).buffered().use { output ->
                         copyVerifiedUpdate(input, output, asset.size, expectedDigest) { mutableDownloadProgress.value = it }
@@ -242,52 +243,15 @@ object DesktopUpdateManager {
             activeDownload = null
         }
     }
-
-    private fun installationRoot(): DesktopInstallation? =
-        runCatching {
-            if (!OsUtil.isWindows) return null
-            if (!Advapi32Util.registryKeyExists(WinReg.HKEY_CURRENT_USER, REGISTRY_PATH)) return null
-            val root =
-                Path.of(
-                    Advapi32Util.registryGetStringValue(
-                        WinReg.HKEY_CURRENT_USER,
-                        REGISTRY_PATH,
-                        "InstallLocation",
-                    ),
-                )
-            val registeredVersion =
-                Advapi32Util.registryGetStringValue(
-                    WinReg.HKEY_CURRENT_USER,
-                    REGISTRY_PATH,
-                    "Version",
-                )
-            val marker = json.decodeFromString<DesktopInstallMarker>(Files.readString(root.resolve("manager/install.json")))
-            check(marker.schema == 1 && marker.appId == "com.music.ortol.desktop" && marker.version == registeredVersion) {
-                "Ortol installation metadata is invalid"
-            }
-            check(Files.isRegularFile(root.resolve("app/Ortol.exe"))) { "Ortol installation is incomplete" }
-            check(
-                isRunningRegisteredDesktop(
-                    root,
-                    ProcessHandle
-                        .current()
-                        .info()
-                        .command()
-                        .orElse(null),
-                ),
-            ) {
-                "The running application is not the registered installation"
-            }
-            DesktopInstallation(root, registeredVersion)
-        }.getOrNull()
 }
 
-@Serializable
-private data class DesktopInstallMarker(
-    val schema: Int,
-    val appId: String,
-    val version: String,
-)
+/** The AppImage this process runs from, when it can be replaced in place. */
+internal fun runningAppImage(): Path? =
+    runCatching {
+        if (!OsUtil.isLinux) return null
+        val path = Path.of(System.getenv("APPIMAGE") ?: return null)
+        path.takeIf { Files.isRegularFile(it) && Files.isWritable(it) && Files.isWritable(it.parent) }
+    }.getOrNull()
 
 @Serializable
 data class GitHubDesktopRelease(
@@ -297,48 +261,29 @@ data class GitHubDesktopRelease(
     val body: String? = null,
     @SerialName("published_at") val publishedAt: String? = null,
     val assets: List<GitHubDesktopAsset>,
-    @SerialName("target_commitish") val targetCommit: String? = null,
 ) {
     val version: String get() = tagName.removePrefix("v")
-    val isNightly: Boolean get() = tagName == NIGHTLY_TAG
 
-    /** Nightlies share one tag, so their package digest tells them apart. */
-    val updateKey: String get() = if (isNightly) "$NIGHTLY_TAG:${nightlyAsset?.digest}" else version
+    /** Key for "already notified" checks. */
+    val updateKey: String get() = version
 
-    // Nightly assets keep fixed names so their download links never change.
-    val nightlyAsset: GitHubDesktopAsset?
+    /** This platform's package, under the names the release workflows give them. */
+    val asset: GitHubDesktopAsset?
         get() =
             assets.firstOrNull { asset ->
                 asset.state == "uploaded" &&
                     when {
-                        OsUtil.isWindows -> asset.name.endsWith("-windows.zip")
-                        OsUtil.isMac -> asset.name.endsWith("-macos-${desktopArchitecture()}.dmg", ignoreCase = true)
-                        else -> asset.name.endsWith("-linux-${desktopArchitecture()}.AppImage")
+                        OsUtil.isWindows -> asset.name.endsWith("-windows.zip", ignoreCase = true)
+                        OsUtil.isLinux -> asset.name.endsWith("-linux-${desktopArchitecture()}.AppImage")
+                        else -> false
                     }
             }
-    val installer: GitHubDesktopAsset?
-        get() {
-            // Nightlies publish only an x64 installer, under a fixed name like their other assets.
-            val name =
-                when {
-                    !isNightly -> windowsInstallerName(version)
-                    desktopArchitecture() == "x64" -> NIGHTLY_WINDOWS_INSTALLER
-                    else -> return null
-                }
-            return assets.singleOrNull { it.name == name }
-        }
-    val url: String get() =
-        nightlyAsset?.takeIf { isNightly }?.downloadUrl
-            ?: "https://github.com/Pawan4356/Ortol/releases/tag/$tagName"
 
-    internal fun canInstall(registeredInstallation: Boolean): Boolean =
-        registeredInstallation &&
-            !draft &&
-            if (isNightly) {
-                prerelease && installer?.digest != null
-            } else {
-                !prerelease && ReleaseVersion.parse(version)?.prerelease?.isEmpty() == true
-            }
+    val url: String get() = "https://github.com/Pawan4356/Ortol/releases/tag/$tagName"
+
+    /** True when the app can fetch and verify this release's package itself. */
+    internal fun canInstall(): Boolean =
+        !draft && !prerelease && asset?.digest?.startsWith("sha256:") == true && (OsUtil.isWindows || runningAppImage() != null)
 }
 
 @Serializable
@@ -367,16 +312,6 @@ internal fun isNewerDesktopVersion(
     return candidateVersion > currentVersion
 }
 
-private data class DesktopInstallation(
-    val root: Path,
-    val version: String,
-)
-
-internal fun isRunningRegisteredDesktop(
-    root: Path,
-    command: String?,
-): Boolean = command != null && runCatching { Files.isSameFile(root.resolve("app/Ortol.exe"), Path.of(command)) }.getOrDefault(false)
-
 internal suspend fun copyVerifiedUpdate(
     input: InputStream,
     output: OutputStream,
@@ -393,26 +328,21 @@ internal suspend fun copyVerifiedUpdate(
         currentCoroutineContext().ensureActive()
         val count = input.read(buffer)
         if (count < 0) break
-        check(downloaded + count <= expectedSize) { "Manager download exceeded its expected size" }
+        check(downloaded + count <= expectedSize) { "Update download exceeded its expected size" }
         output.write(buffer, 0, count)
         digest.update(buffer, 0, count)
         downloaded += count
         onProgress(((downloaded * 100) / expectedSize).toInt())
     }
     currentCoroutineContext().ensureActive()
-    check(downloaded == expectedSize) { "Manager download was incomplete" }
-    check(MessageDigest.isEqual(digest.digest(), expectedDigest)) { "Manager SHA-256 verification failed" }
+    check(downloaded == expectedSize) { "Update download was incomplete" }
+    check(MessageDigest.isEqual(digest.digest(), expectedDigest)) { "Update SHA-256 verification failed" }
 }
 
 internal fun desktopUpdateCheckIsDue(
     lastAttempt: Long,
     now: Long,
 ): Boolean = lastAttempt !in 1..now || now - lastAttempt >= 60 * 60 * 1_000L
-
-private const val NIGHTLY_WINDOWS_INSTALLER = "Ortol-Installer-windows-x64.exe"
-
-// Each manager installs only its own architecture's portable ZIP, so updates keep the installed architecture.
-private fun windowsInstallerName(version: String): String = "ortol-installer-windows-${desktopArchitecture()}-$version.exe"
 
 private fun desktopArchitecture(): String =
     when (System.getProperty("os.arch").lowercase()) {

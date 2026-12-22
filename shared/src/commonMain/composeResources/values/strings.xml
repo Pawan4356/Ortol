@@ -1936,6 +1936,8 @@
     <string name="device_connect_forget">Forget</string>
     <string name="device_connect_forget_message">This device must be paired again before it can reconnect.</string>
     <string name="device_connect_offline">Offline</string>
+    <!-- Translators: Snackbar after a desktop update package was downloaded and verified but must be unpacked by the user. -->
+    <string name="update_saved_to_downloads">Update saved to your Downloads folder. Unzip it over your Ortol folder to finish.</string>
     <!-- Translators: Settings group title for copying songs and playlists between paired devices. -->
     <string name="library_sync_title">Library sync</string>
     <!-- Translators: Explains library sync under its group title. -->
