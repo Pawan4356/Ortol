@@ -7,6 +7,7 @@
 
 package com.music.ortol.shared.deviceconnect
 
+import com.music.ortol.shared.sync.librarySyncRoutes
 import io.ktor.server.application.install
 import io.ktor.server.application.serverConfig
 import io.ktor.server.cio.CIO
@@ -58,6 +59,7 @@ actual class LocalDeviceServer {
                 module {
                     install(WebSockets) { maxFrameSize = DEVICE_CONNECT_MAX_FRAME_BYTES }
                     routing {
+                        librarySyncRoutes()
                         webSocket("/connect") {
                             val channel = ServerDeviceChannel(this)
                             if (!isDeviceConnectAllowedClientAddress(channel.remoteHost)) {

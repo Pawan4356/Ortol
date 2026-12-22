@@ -33,6 +33,7 @@ import com.music.ortol.shared.playback.resolveInPreferredDownloadFormat
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.storage.DownloadedPlaylists
+import com.music.ortol.shared.sync.SyncDeletions
 import com.music.ortol.shared.storage.PlaylistDownloadBatch
 import com.music.ortol.shared.storage.PlaylistSubscription
 import com.music.ortol.shared.storage.trackedDownloadPlaylistId
@@ -172,6 +173,7 @@ class SongDownloadManager(
     }
 
     suspend fun clearDownloads(): Boolean {
+        SyncDeletions.recordTracks(database.dao().storedDownloadSongs().map { it.id })
         cancelAll(clearHistory = true).join()
         persistence.flush()
         return audioCacheManager.clearDownloads()
@@ -322,6 +324,7 @@ class SongDownloadManager(
                 }
                 if (audioCacheManager.isDownloaded(song.id, readSpanProbe = true)) {
                     updateRequest(song.id) { it.copy(state = DownloadQueueState.COMPLETED, updatedAt = System.currentTimeMillis()) }
+                    SyncDeletions.forgetTracks(listOf(song.id))
                     lyricsEnricher.enqueue(song)
                     return@withContext true
                 }
@@ -372,6 +375,7 @@ class SongDownloadManager(
                                 updatedAt = System.currentTimeMillis(),
                             )
                         }
+                        SyncDeletions.forgetTracks(listOf(song.id))
                         lyricsEnricher.enqueue(song)
                     }
                     showAggregateNotification(force = true)
@@ -409,7 +413,7 @@ class SongDownloadManager(
                     }
                 if (removeCancelledDownload) {
                     try {
-                        withContext(NonCancellable) { audioCacheManager.removeDownload(song.id) }
+                        withContext(NonCancellable) { audioCacheManager.removeDownload(song.id, recordDeletion = false) }
                     } finally {
                         synchronized(queueLock) {
                             activeDownloads.remove(song.id, task)

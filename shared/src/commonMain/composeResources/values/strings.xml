@@ -1936,6 +1936,34 @@
     <string name="device_connect_forget">Forget</string>
     <string name="device_connect_forget_message">This device must be paired again before it can reconnect.</string>
     <string name="device_connect_offline">Offline</string>
+    <!-- Translators: Settings group title for copying songs and playlists between paired devices. -->
+    <string name="library_sync_title">Library sync</string>
+    <!-- Translators: Explains library sync under its group title. -->
+    <string name="library_sync_description">Copy downloaded songs and playlists between paired devices over Wi-Fi or a phone hotspot. Only what the other device is missing is sent, and both devices end up with everything.</string>
+    <!-- Translators: Button to sync with a paired device. %1$s is the device name. -->
+    <string name="library_sync_with">Sync with %1$s</string>
+    <!-- Translators: Shown when no paired device is on the network. -->
+    <string name="library_sync_no_devices">Pair a device above and keep both on the same network to sync</string>
+    <!-- Translators: Library sync is preparing or exchanging the lists. %1$s is the device name. -->
+    <string name="library_sync_preparing">Comparing libraries with %1$s…</string>
+    <!-- Translators: Library sync progress. %1$s device name, %2$d and %3$d song counts, %4$d and %5$d sizes in MB. -->
+    <string name="library_sync_progress">Syncing with %1$s: %2$d of %3$d songs, %4$d of %5$d MB</string>
+    <!-- Translators: Library sync finished. %1$s device name, %2$d songs received, %3$d playlists added or updated, %4$d songs that failed. -->
+    <string name="library_sync_finished">Synced with %1$s: %2$d new songs, %3$d playlists updated, %4$d failed</string>
+    <!-- Translators: Library sync failed. %1$s device name, %2$s the reason. -->
+    <string name="library_sync_failed">Sync with %1$s failed: %2$s</string>
+    <!-- Translators: Shows this device's address so another device can connect to it by IP. %1$s is an address like 192.168.1.5:41234. -->
+    <string name="library_sync_this_device">This device: %1$s</string>
+    <!-- Translators: Explains connecting by address when devices do not find each other, e.g. on a phone hotspot. -->
+    <string name="library_sync_this_device_hint">If devices do not find each other (some phone hotspots block discovery), enter this address under Advanced → Connect by IP address on the other device.</string>
+    <!-- Translators: Settings row for the private list of deleted items that sync will not bring back. %1$d is the count. -->
+    <string name="library_sync_deleted_items">Deleted items (%1$d)</string>
+    <!-- Translators: Description of the deleted items row. -->
+    <string name="library_sync_deleted_items_description">Songs and playlists you deleted here are not copied back by sync. Downloading a song again also removes it from this list.</string>
+    <!-- Translators: Button that clears the deleted items list. -->
+    <string name="library_sync_deleted_items_clear">Clear</string>
+    <!-- Translators: Confirmation before clearing the deleted items list. -->
+    <string name="library_sync_deleted_items_clear_message">The next sync may copy these songs and playlists back to this device.</string>
     <string name="device_connect_device_type_android_phone">Android phone</string>
     <string name="device_connect_device_type_desktop">Desktop</string>
     <string name="device_connect_device_type_android_auto">Android Auto</string>

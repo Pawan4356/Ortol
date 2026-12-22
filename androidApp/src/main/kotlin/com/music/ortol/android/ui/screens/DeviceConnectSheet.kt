@@ -31,6 +31,7 @@ import com.music.ortol.android.playback.LocalPlayerConnection
 import com.music.ortol.android.ui.component.AdaptiveModalBottomSheet
 import com.music.ortol.shared.cast.CastState
 import com.music.ortol.shared.settings.Settings
+import com.music.ortol.shared.sync.LibrarySync
 import com.music.ortol.shared.ui.components.ConnectedDevicesContent
 import com.music.ortol.shared.ui.components.rememberModalSheetState
 import com.music.ortol.shared.ui.settings.DeviceConnectSettingsHost
@@ -141,5 +142,6 @@ fun rememberDeviceConnectSettingsHost(): DeviceConnectSettingsHost {
         onPair = manager::pair,
         onCancelPairing = manager::rejectPairing,
         onForget = { id -> scope.launch { manager.forget(id) } },
+        onSyncLibrary = LibrarySync::syncWith,
     )
 }

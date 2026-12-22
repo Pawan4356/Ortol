@@ -28,6 +28,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import com.music.ortol.android.backup.BackupRestoreManager
 import com.music.ortol.android.deviceconnect.AndroidDeviceConnect
+import com.music.ortol.android.deviceconnect.AndroidSyncLibrary
 import com.music.ortol.android.di.appModule
 import com.music.ortol.android.locale.AppLocale
 import com.music.ortol.android.onboarding.LegacyInstallMigration
@@ -56,6 +57,7 @@ import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.state.SongMetadataState
 import com.music.ortol.shared.state.coreModule
+import com.music.ortol.shared.sync.LibrarySync
 import com.music.ortol.shared.youtube.di.sharedModule
 import com.music.ortol.shared.youtube.playback.AndroidContextProvider
 import com.music.ortol.shared.youtube.playback.PlaybackEventLevel
@@ -340,6 +342,7 @@ class App :
     }
 
     private fun startDatabaseDependentServices() {
+        LibrarySync.install(AndroidSyncLibrary(applicationContext, get(), get()), AndroidDeviceConnect.manager, get())
         get<CoroutineScope>().launch(Dispatchers.IO) {
             SongLikeState.recoverDatabaseLikes(get<MusicDatabase>())
         }

@@ -738,6 +738,9 @@ class Settings(
     var systemInDarkTheme by preference(false)
 
     var deviceConnectEnabled by preference(false)
+
+    /** Library sync's private don't-re-sync list, JSON; see [com.music.ortol.shared.sync.SyncDeletions]. */
+    var syncDoNotResync by preference("")
     var deviceConnectDeviceId by preference("")
     var deviceConnectDeviceName by preference("")
     var deviceConnectPairedDevices by preference("")

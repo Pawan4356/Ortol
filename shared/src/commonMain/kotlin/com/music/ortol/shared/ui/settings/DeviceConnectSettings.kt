@@ -24,6 +24,9 @@ import com.music.ortol.shared.deviceconnect.deviceConnectDeviceMetadata
 import com.music.ortol.shared.deviceconnect.deviceConnectPeerStatus
 import com.music.ortol.shared.generated.resources.*
 import com.music.ortol.shared.settings.Settings
+import com.music.ortol.shared.sync.LibrarySyncStatus
+import com.music.ortol.shared.sync.LibrarySyncStatusStore
+import com.music.ortol.shared.sync.SyncDeletions
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.stringResource
@@ -41,6 +44,8 @@ data class DeviceConnectSettingsHost(
     val onPair: (String) -> Unit,
     val onCancelPairing: (String) -> Unit,
     val onForget: (String) -> Unit,
+    /** Starts a library sync with a paired device; null hides the Library sync group. */
+    val onSyncLibrary: ((String) -> Unit)? = null,
 )
 
 private fun parseServerPort(input: String): Int? {
@@ -202,6 +207,7 @@ internal fun SettingsUiRegistryBuilder.deviceConnectPage(host: DeviceConnectSett
                 ) { host.onForget(device.deviceId) }
             }
         }
+        host.onSyncLibrary?.let { onSync -> librarySyncGroup(state, enabled, pairedIds, onSync) }
         group("deviceConnectAdvanced", stringResource(Res.string.advanced), enabled = enabled) {
             custom("deviceConnectDirect", stringResource(Res.string.device_connect_direct_title), enabled = state.serverRunning) {
                 if (enabled) {
@@ -223,3 +229,91 @@ internal fun SettingsUiRegistryBuilder.deviceConnectPage(host: DeviceConnectSett
         }
     }
 }
+
+@Composable
+@NonRestartableComposable
+private fun SettingsPageRegistryBuilder.librarySyncGroup(
+    state: DeviceConnectManager.State,
+    enabled: Boolean,
+    pairedIds: Set<String>,
+    onSync: (String) -> Unit,
+) {
+    val status by LibrarySyncStatusStore.state.collectAsState()
+    val deleted by SyncDeletions.state.collectAsState()
+    val running = status is LibrarySyncStatus.Running
+    val syncPeers = state.peers.filter { it.id in pairedIds && it.host.isNotBlank() && it.port > 0 }
+    group(
+        "librarySync",
+        stringResource(Res.string.library_sync_title),
+        description = stringResource(Res.string.library_sync_description),
+        enabled = enabled,
+    ) {
+        val statusText =
+            when (val current = status) {
+                LibrarySyncStatus.Idle -> {
+                    null
+                }
+
+                is LibrarySyncStatus.Running -> {
+                    if (current.songsTotal == 0) {
+                        stringResource(Res.string.library_sync_preparing, current.peerName)
+                    } else {
+                        stringResource(
+                            Res.string.library_sync_progress,
+                            current.peerName,
+                            current.songsDone,
+                            current.songsTotal,
+                            (current.bytesDone / MEGABYTE).toInt(),
+                            (current.bytesTotal / MEGABYTE).toInt(),
+                        )
+                    }
+                }
+
+                is LibrarySyncStatus.Finished -> {
+                    stringResource(
+                        Res.string.library_sync_finished,
+                        current.peerName,
+                        current.songsReceived,
+                        current.playlistsChanged,
+                        current.songsFailed,
+                    )
+                }
+
+                is LibrarySyncStatus.Failed -> {
+                    stringResource(Res.string.library_sync_failed, current.peerName, current.message)
+                }
+            }
+        if (statusText != null) {
+            action(id = "librarySyncStatus", title = statusText, enabled = false) {}
+        }
+        if (syncPeers.isEmpty()) {
+            action(id = "librarySyncNoDevices", title = stringResource(Res.string.library_sync_no_devices), enabled = false) {}
+        }
+        syncPeers.forEach { peer ->
+            action(
+                id = "librarySyncPeer:${peer.id}",
+                title = stringResource(Res.string.library_sync_with, peer.name.ifBlank { peer.id }),
+                description = deviceConnectDeviceMetadata(peer.deviceType, peer.model),
+                enabled = state.serverRunning && !running,
+            ) { onSync(peer.id) }
+        }
+        if (state.serverRunning && state.localAddress.isNotBlank()) {
+            action(
+                id = "librarySyncThisDevice",
+                title = stringResource(Res.string.library_sync_this_device, "${state.localAddress}:${state.serverPort}"),
+                description = stringResource(Res.string.library_sync_this_device_hint),
+                enabled = false,
+            ) {}
+        }
+        action(
+            id = "librarySyncDeleted",
+            title = stringResource(Res.string.library_sync_deleted_items, deleted.trackIds.size + deleted.playlistIds.size),
+            description = stringResource(Res.string.library_sync_deleted_items_description),
+            valueLabel = stringResource(Res.string.library_sync_deleted_items_clear),
+            confirmationMessage = stringResource(Res.string.library_sync_deleted_items_clear_message),
+            enabled = deleted != com.music.ortol.shared.sync.DoNotResync.EMPTY,
+        ) { SyncDeletions.clear() }
+    }
+}
+
+private const val MEGABYTE = 1024L * 1024L

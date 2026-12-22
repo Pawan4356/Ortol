@@ -11,6 +11,7 @@ import com.music.ortol.shared.model.PlaylistItem
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.canEdit
 import com.music.ortol.shared.playlist.LibraryDeletionTracker
+import com.music.ortol.shared.sync.SyncDeletions
 import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -481,6 +482,8 @@ suspend fun deleteStoredPlaylist(
             database.dao().deletePlaylistById(id)
             database.dao().deletePlaylistById("VL$normalizedId")
         }
+        // Keeps library sync from copying a deleted local playlist back from another device.
+        if (remoteId == null) SyncDeletions.recordPlaylists(listOfNotNull(entity?.id, id).distinct())
     }
 
 internal fun remotePlaylistId(

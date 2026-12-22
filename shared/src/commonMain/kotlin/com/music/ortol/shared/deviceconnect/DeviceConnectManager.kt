@@ -156,6 +156,10 @@ class DeviceConnectManager
         private val _state = MutableStateFlow(State())
         val state: StateFlow<State> = _state.asStateFlow()
 
+        /** The pair secret shared with a paired device, which library sync derives its keys from. */
+        internal fun librarySyncSecret(peerDeviceId: String): ByteArray? =
+            runCatching { pairStore.find(peerDeviceId, identityProvider())?.secret }.getOrNull()
+
         @Volatile private var context: Any? = null
 
         private var server: LocalDeviceServer? = null

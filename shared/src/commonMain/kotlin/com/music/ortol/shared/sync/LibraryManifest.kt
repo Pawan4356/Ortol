@@ -5,6 +5,7 @@
 
 package com.music.ortol.shared.sync
 
+import com.music.ortol.shared.model.SongItem
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -20,6 +21,8 @@ data class LibraryManifest(
     val updatedAt: Long,
     val tracks: List<SyncTrack> = emptyList(),
     val playlists: List<SyncPlaylist> = emptyList(),
+    /** Metadata for playlist songs this device has not downloaded, so a copied playlist can still list them. */
+    val extraSongs: List<SongItem> = emptyList(),
 ) {
     companion object {
         const val VERSION = 1
@@ -50,6 +53,8 @@ data class SyncTrack(
     val durationSec: Int? = null,
     val thumbnailUrl: String? = null,
     val addedAt: Long = 0L,
+    /** Full metadata, so the receiving device shows the song exactly as the sender does. */
+    val song: SongItem? = null,
 )
 
 /** A local playlist, matched across devices by the [id] it was given on the device that created it. */

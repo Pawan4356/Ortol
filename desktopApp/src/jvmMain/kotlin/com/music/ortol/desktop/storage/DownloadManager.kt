@@ -24,6 +24,7 @@ import com.music.ortol.shared.playback.resolveInPreferredDownloadFormat
 import com.music.ortol.shared.repository.DownloadLyricsEnricher
 import com.music.ortol.shared.repository.LyricsRepository
 import com.music.ortol.shared.settings.Settings
+import com.music.ortol.shared.sync.SyncDeletions
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.storage.DownloadedPlaylists
@@ -1011,6 +1012,7 @@ object DownloadManager {
                                 files.add(entry)
                             }
                             published = true
+                            SyncDeletions.forgetTracks(listOf(song.id))
                             updateProgress(song.id, 1f)
                             updateState(song.id, DownloadState.DOWNLOADED)
                             _sessionCompletedCount.update { it + 1 }
@@ -1152,6 +1154,57 @@ object DownloadManager {
         }
     }
 
+    /** Library sync: finished downloads whose audio file is present. */
+    internal fun syncDownloads(): List<Pair<DownloadedFile, File>> =
+        synchronized(metadataLock) {
+            loadMetadata()
+            _downloadedFiles.value.mapNotNull { entry -> availableDownloadAudio(entry)?.let { entry to it } }
+        }
+
+    /** Library sync: stores a file received from another device as a finished download. */
+    internal suspend fun importSyncedDownload(
+        song: SongItem,
+        source: File,
+        mimeType: String,
+    ): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!isValidSongId(song.id) || isDownloaded(song.id)) return@withContext isDownloaded(song.id)
+            val mime = mimeType.substringBefore(';').trim().lowercase()
+            val destination = reserveAudioDestination(song, mimeToExtension(mime, false).removePrefix("."))
+            try {
+                Files.move(source.toPath(), destination.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            } catch (_: IOException) {
+                source.copyTo(destination, overwrite = true)
+                source.delete()
+            }
+            database?.let { db -> db.withDatabaseTransaction { db.dao().upsertHistorySong(song) } }
+            val entry =
+                DownloadedFile(
+                    songId = song.id,
+                    title = song.title,
+                    artist = song.artists.joinToString(", ") { it.name },
+                    thumbnailUrl = song.thumbnail,
+                    audioFilePath = destination.absolutePath,
+                    thumbnailFilePath = null,
+                    duration = song.duration,
+                    downloadDate = System.currentTimeMillis(),
+                    album = song.album?.name,
+                    year = song.year,
+                    sourceUrl = "https://music.youtube.com/watch?v=${song.id}",
+                    mimeType = mime.ifBlank { null },
+                    explicitness = song.artworkExplicitness,
+                )
+            synchronized(metadataLock) {
+                mutateMetadata { files ->
+                    files.removeAll { it.songId == entry.songId }
+                    files.add(entry)
+                }
+                updateState(song.id, DownloadState.DOWNLOADED)
+            }
+            lyricsEnricher.enqueue(song)
+            true
+        }
+
     fun deleteDownload(songId: String) = deleteDownloads(listOf(songId))
 
     fun deleteDownloads(songIds: Collection<String>) {
@@ -1185,6 +1238,7 @@ object DownloadManager {
             lyricsEnricher.cancel(ids)
             val failed = _downloadedFiles.value.filter { it.songId in ids && !deleteStoredFiles(it) }.mapTo(mutableSetOf()) { it.songId }
             val removed = ids - failed
+            SyncDeletions.recordTracks(_downloadedFiles.value.map { it.songId }.filter { it in removed })
             removed.forEach(pendingSongs::remove)
             mutateMetadata { files -> files.removeAll { it.songId in removed } }
             _downloadStates.update { it - removed }

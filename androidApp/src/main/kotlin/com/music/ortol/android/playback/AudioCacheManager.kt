@@ -48,6 +48,7 @@ import com.music.ortol.shared.playback.findPlaybackHttpStatusCode
 import com.music.ortol.shared.playback.matchesDownloadFormat
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.storage.audioCacheBudget
+import com.music.ortol.shared.sync.SyncDeletions
 import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
 import com.music.ortol.shared.youtube.playback.PlaybackResource
 import com.music.ortol.shared.youtube.playback.isPublisherPodcast
@@ -79,6 +80,7 @@ import timber.log.Timber
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.io.InputStream
 import java.io.InterruptedIOException
 import java.io.RandomAccessFile
 import java.net.ProtocolException
@@ -564,7 +566,54 @@ class AudioCacheManager(
             }
         }
 
-    suspend fun removeDownload(songId: String): Boolean = removeAudio(songId, KIND_DOWNLOAD)
+    /** [recordDeletion] adds the song to library sync's don't-re-sync list; cleanup of a cancelled download skips it. */
+    suspend fun removeDownload(
+        songId: String,
+        recordDeletion: Boolean = true,
+    ): Boolean =
+        removeAudio(songId, KIND_DOWNLOAD).also { removed ->
+            if (removed && recordDeletion) SyncDeletions.recordTracks(listOf(songId))
+        }
+
+    /** Library sync: downloads whose files can be streamed to another device. */
+    internal suspend fun syncDownloads(): List<CachedAudioEntity> =
+        withContext(Dispatchers.IO) {
+            database.dao().cachedAudioByLastAccessed(KIND_DOWNLOAD).filter { LegacyAudioFile.fromPath(context, it.filePath) == null }
+        }
+
+    /** Library sync: opens a stored download at [offset]. */
+    internal fun openDownloadForSync(
+        path: String,
+        offset: Long,
+    ): InputStream? {
+        if (LegacyAudioFile.fromPath(context, path) != null) return null
+        val input =
+            if (isContentUri(path)) {
+                context.contentResolver.openInputStream(path.toUri())
+            } else {
+                File(path).takeIf(File::isFile)?.inputStream()
+            } ?: return null
+        return input.skipFullyForSync(offset)
+    }
+
+    /** Library sync: stores a file received from another device as a download. */
+    internal suspend fun importSyncedDownload(
+        song: SongItem,
+        file: File,
+        mimeType: String,
+    ): Boolean =
+        withContext(Dispatchers.IO) {
+            val mime = mimeType.substringBefore(';').trim().ifBlank { "application/octet-stream" }
+            storageLock.song(song.id) {
+                storeAudioFile(
+                    song,
+                    PlaybackResource(song.id, "", emptyMap(), null, null, mimeType = mime),
+                    KIND_DOWNLOAD,
+                    localSource = file to mime,
+                )
+            }
+            database.dao().cachedAudio(song.id)?.kind == KIND_DOWNLOAD
+        }
 
     // A corrupt cached file fails on every play; dropping it lets the next play stream and cache again.
     suspend fun removeCorruptCache(songId: String): Boolean = removeAudio(songId, KIND_CACHE)
@@ -1009,6 +1058,7 @@ class AudioCacheManager(
         allowSabrDownload: Boolean = true,
         cacheMayPublish: () -> Boolean = { true },
         promoteCache: Boolean = false,
+        localSource: Pair<File, String>? = null,
     ) {
         val existing = database.dao().cachedAudio(song.id)
         if (existing?.kind == kind) {
@@ -1055,7 +1105,11 @@ class AudioCacheManager(
                             audioSize(existing.filePath, readSpanProbe = true) == existing.fileSize
                     check(reuseCache || !promoteCache) { "Cached audio is no longer complete" }
                     val downloadedMimeType =
-                        if (reuseCache) {
+                        if (localSource != null) {
+                            localSource.first.copyTo(tempFile, overwrite = true)
+                            onProgress(tempFile.length(), tempFile.length())
+                            localSource.second
+                        } else if (reuseCache) {
                             copyAudioTo(checkNotNull(existing).filePath, tempFile)
                             onProgress(existing.fileSize, existing.fileSize)
                             existing.mimeType
@@ -1948,3 +2002,19 @@ internal fun isCorruptCachedAudioFailure(
 ): Boolean =
     resource?.profileId == CACHED_AUDIO_PROFILE_ID &&
         generateSequence(error) { it.cause?.takeUnless { cause -> cause === it } }.any { it is ParserException }
+
+private fun InputStream.skipFullyForSync(count: Long): InputStream {
+    var remaining = count
+    while (remaining > 0) {
+        val skipped = skip(remaining)
+        if (skipped > 0) {
+            remaining -= skipped
+        } else if (read() >= 0) {
+            remaining--
+        } else {
+            close()
+            throw java.io.EOFException("File is shorter than the requested offset")
+        }
+    }
+    return this
+}

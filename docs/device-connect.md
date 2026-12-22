@@ -99,3 +99,13 @@ On a dual-stack LAN, set `METROLIST_TEST_IPV6_DISCOVERY=1` and run `:shared:desk
 Explicit Radio requests start a fresh seed batch even when the seed is unchanged. Transferring an already populated Radio queue preserves its songs. Queue edits do not restart Radio.
 
 A seed-only explicit Radio transfer requests recommendations even when it replaces an existing Radio session. Desktop shuffle changes preserve an in-flight bootstrap while its session and seed remain the same.
+
+## Library sync
+
+Library sync copies downloaded songs and local playlists between paired devices. It lives in `shared/.../sync/`: the manifest and planner are common code, and the transport, hash cache and coordinator are in `jvmSharedMain`. Android and desktop plug in their download stores through `SyncLocalLibrary` (`AndroidSyncLibrary`, `DesktopSyncLibrary`).
+
+Pairing is DeviceConnect's: a paired device is trusted, and its sync requests are accepted without a prompt. Both devices derive the sync key from the stored pair secret. Requests to `/sync/v1/*`, served by the DeviceConnect server on the same port, carry the sender's device id, a timestamp, a nonce and an HMAC-SHA256 signature. The server rejects unpaired devices, clock skew over five minutes, replayed nonces and non-LAN addresses. The manifest is AES-GCM encrypted and bound to the request nonce. Audio files are sent unencrypted on the local network and verified against the sha256 in the authenticated manifest.
+
+Starting a sync: the initiator fetches the peer's manifest, runs `planSync`, pulls missing songs three at a time (resuming partial files with `Range`), applies new or newer playlists, then asks the peer to sync back, so both end up with the union. Songs match by videoId. Deletes stay local: deleting a download or a local playlist adds it to the private don't-re-sync list (Settings → Integrations → Device Connect → Library sync → Deleted items), and downloading a song again removes it from that list.
+
+When multicast discovery is blocked, as on some phone hotspots, the sync section shows this device's address for Connect by IP address on the other device.

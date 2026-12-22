@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import com.music.ortol.desktop.deviceconnect.DesktopDeviceConnect
 import com.music.ortol.shared.settings.Settings
+import com.music.ortol.shared.sync.LibrarySync
 import com.music.ortol.shared.ui.settings.DeviceConnectSettingsHost
 import kotlinx.coroutines.launch
 
@@ -33,5 +34,6 @@ internal fun rememberDeviceConnectSettingsHost(): DeviceConnectSettingsHost {
         onPair = manager::pair,
         onCancelPairing = manager::rejectPairing,
         onForget = { id -> scope.launch { manager.forget(id) } },
+        onSyncLibrary = LibrarySync::syncWith,
     )
 }

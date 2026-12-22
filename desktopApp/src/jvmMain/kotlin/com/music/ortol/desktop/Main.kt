@@ -91,6 +91,7 @@ import com.music.ortol.desktop.backup.DesktopAutomaticBackupScheduler
 import com.music.ortol.desktop.backup.DesktopBackupRestoreManager
 import com.music.ortol.desktop.crash.DesktopCrashRecovery
 import com.music.ortol.desktop.deviceconnect.DesktopDeviceConnect
+import com.music.ortol.desktop.deviceconnect.DesktopSyncLibrary
 import com.music.ortol.desktop.di.composeStateModule
 import com.music.ortol.desktop.history.HistoryRepository
 import com.music.ortol.desktop.input.DesktopShortcutLayer
@@ -219,6 +220,7 @@ import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.state.SongMetadataState
 import com.music.ortol.shared.state.applyContentRegion
 import com.music.ortol.shared.state.coreModule
+import com.music.ortol.shared.sync.LibrarySync
 import com.music.ortol.shared.ui.YouTubeSyncSnackbar
 import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.Dialog
@@ -1097,6 +1099,7 @@ private fun runDesktopApp(args: Array<String>) {
                     exitWithStartupMessage(downgrade.message.orEmpty())
                 }
             startup.trace("database")
+            LibrarySync.install(DesktopSyncLibrary(database), DesktopDeviceConnect.manager, database)
             SongLikeState.recoverDatabaseLikes(database)
             SongMetadataState.bind(database, applicationScope)
             PendingPlaylistAdds.bind(database, applicationScope)
