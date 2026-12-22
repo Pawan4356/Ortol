@@ -2842,10 +2842,6 @@
     <string name="wrapped_soundtrack">Coloană sonoră</string>
     <string name="wrapped_share_history_note">Istoric salvat; redările mai vechi de pe YouTube pot lipsi. Suprapunerile zilnice pot duce la subestimarea numărului.</string>
     <string name="wrapped_share_sync_failed">Reîmprospătarea YouTube a eșuat.</string>
-    <string name="wrapped_share_lastfm_loading">Istoricul Last.fm încă se încarcă.</string>
-    <string name="wrapped_share_lastfm_failed">Actualizarea Last.fm a eșuat; rezultatele salvate pot fi folosite.</string>
-    <string name="wrapped_share_lastfm_included">Last.fm este inclus; potrivirile ambigue sunt excluse.</string>
-    <string name="wrapped_lastfm_failed">Last.fm nu a putut fi actualizat. Această recapitulare folosește ultimul rezultat complet din această vizită, dacă este disponibil.</string>
     <string name="wrapped_sync_failed">Istoricul YouTube nu a putut fi actualizat. Această recapitulare folosește istoricul deja salvat pe acest dispozitiv.</string>
     <string name="wrapped_top_song">Melodia ta de top</string>
     <string name="wrapped_top_artist">Artistul tău de top</string>

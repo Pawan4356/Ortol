@@ -54,6 +54,7 @@ import com.music.ortol.shared.ui.statistics.StatisticsPeriodMode
 import com.music.ortol.shared.ui.statistics.epochRange
 import com.music.ortol.shared.ui.statistics.matchingStatisticsAlbum
 import com.music.ortol.shared.ui.statistics.statisticsMediaItem
+import com.music.ortol.shared.ui.wrapped.WrappedScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -93,6 +94,18 @@ fun StatsScreen() {
     val artistThumbnails = remember { mutableStateMapOf<String, String?>() }
     val artistIds = remember { mutableStateMapOf<String, String>() }
     var artistFallbacks by remember { mutableStateOf<Map<String, String?>>(emptyMap()) }
+    var showWrapped by rememberSaveable { mutableStateOf(false) }
+    if (showWrapped) {
+        WrappedScreen(
+            database = koinInject<MusicDatabase>(),
+            playbackController = LocalPlaybackController.current,
+            onBack = { showWrapped = false },
+            onExport = { saveImage(it, exportLabel, "ortol-wrapped.png") },
+            exportLabel = exportLabel,
+            desktopLayout = true,
+        )
+        return
+    }
 
     LaunchedEffect(period, mode, dateRange, refreshKey) {
         isLoading = true
@@ -169,6 +182,7 @@ fun StatsScreen() {
         }
     }
     StatisticsScreen(
+        onOpenWrapped = { showWrapped = true },
         exportLabel = exportLabel,
         onExport = { saveImage(it, exportLabel, "ortol-statistics.png") },
         modifier = Modifier.cursorContextMenu(songMenu, openOnSecondaryClick = false),

@@ -2711,10 +2711,6 @@
     <string name="wrapped_soundtrack">사운드트랙</string>
     <string name="wrapped_share_history_note">저장된 기록 기준이며 오래된 YouTube 재생은 빠져 있을 수 있습니다. 일별 중복 때문에 적게 집계될 수 있습니다.</string>
     <string name="wrapped_share_sync_failed">YouTube 새로고침 실패.</string>
-    <string name="wrapped_share_lastfm_loading">Last.fm 기록을 아직 불러오는 중입니다.</string>
-    <string name="wrapped_share_lastfm_failed">Last.fm 새로고침 실패. 저장된 결과가 사용될 수 있습니다.</string>
-    <string name="wrapped_share_lastfm_included">Last.fm 포함. 불확실한 일치 항목은 제외됩니다.</string>
-    <string name="wrapped_lastfm_failed">Last.fm을 새로고침하지 못했습니다. 이 리캡은 이번에 화면을 연 동안 마지막으로 완료된 결과가 있으면 그것을 사용합니다.</string>
     <string name="wrapped_sync_failed">YouTube 기록을 새로고침하지 못했습니다. 이 리캡은 이 기기에 이미 저장된 기록을 사용합니다.</string>
     <string name="wrapped_top_song">가장 많이 들은 노래</string>
     <string name="wrapped_top_artist">가장 많이 들은 아티스트</string>

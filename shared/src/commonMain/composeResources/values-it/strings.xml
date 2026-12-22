@@ -2666,10 +2666,6 @@
     <string name="wrapped_soundtrack">Colonna sonora</string>
     <string name="wrapped_share_history_note">Cronologia salvata; le riproduzioni di YouTube più vecchie potrebbero mancare. La sovrapposizione giornaliera può sottostimare il conteggio.</string>
     <string name="wrapped_share_sync_failed">Aggiornamento di YouTube non riuscito.</string>
-    <string name="wrapped_share_lastfm_loading">La cronologia di Last.fm è ancora in caricamento.</string>
-    <string name="wrapped_share_lastfm_failed">Aggiornamento di Last.fm non riuscito; potrebbero venire usati i dati salvati.</string>
-    <string name="wrapped_share_lastfm_included">Last.fm incluso; le corrispondenze ambigue vengono escluse.</string>
-    <string name="wrapped_lastfm_failed">Last.fm non ha potuto aggiornarsi. Questo riepilogo usa l'ultimo risultato completo di questa sessione, se disponibile.</string>
     <string name="wrapped_sync_failed">La cronologia di YouTube non ha potuto aggiornarsi. Questo riepilogo usa i dati già salvati su questo dispositivo.</string>
     <string name="wrapped_top_song">Il tuo brano preferito</string>
     <string name="wrapped_top_artist">Il tuo artista preferito</string>

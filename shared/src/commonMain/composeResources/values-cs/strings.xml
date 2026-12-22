@@ -2765,10 +2765,6 @@
     <string name="wrapped_soundtrack">Soundtrack</string>
     <string name="wrapped_share_history_note">Uložená historie; starší přehrání z YouTube mohou chybět. Denní překryvy mohou vést k nižšímu počtu.</string>
     <string name="wrapped_share_sync_failed">Obnovení z YouTube se nezdařilo.</string>
-    <string name="wrapped_share_lastfm_loading">Historie Last.fm se stále načítá.</string>
-    <string name="wrapped_share_lastfm_failed">Obnovení z Last.fm se nezdařilo; mohou být použity uložené výsledky.</string>
-    <string name="wrapped_share_lastfm_included">Zahrnuto i Last.fm; nejednoznačné shody jsou vyloučeny.</string>
-    <string name="wrapped_lastfm_failed">Last.fm se nepodařilo obnovit. Tento přehled používá poslední úplný výsledek z této relace, pokud je k dispozici.</string>
     <string name="wrapped_sync_failed">Historii z YouTube se nepodařilo obnovit. Tento přehled používá historii již uloženou v tomto zařízení.</string>
     <string name="wrapped_top_song">Vaše nejoblíbenější skladba</string>
     <string name="wrapped_top_artist">Váš nejoblíbenější umělec</string>

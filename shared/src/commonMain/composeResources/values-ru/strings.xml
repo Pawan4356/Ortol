@@ -2721,10 +2721,6 @@
     <string name="wrapped_soundtrack">Саундтрек</string>
     <string name="wrapped_share_history_note">По сохранённой истории; более ранние прослушивания YouTube могут отсутствовать. Совпадения за день могут занижать статистику.</string>
     <string name="wrapped_share_sync_failed">Не удалось обновить историю YouTube.</string>
-    <string name="wrapped_share_lastfm_loading">История Last.fm ещё загружается.</string>
-    <string name="wrapped_share_lastfm_failed">Не удалось обновить Last.fm; могут использоваться сохранённые данные.</string>
-    <string name="wrapped_share_lastfm_included">Данные Last.fm учтены; неоднозначные совпадения пропущены.</string>
-    <string name="wrapped_lastfm_failed">Не удалось обновить Last.fm. Если за этот сеанс уже была полная загрузка, Wrapped использует её результаты.</string>
     <string name="wrapped_sync_failed">Не удалось обновить историю YouTube. Wrapped построен по данным, которые уже сохранены на этом устройстве.</string>
     <string name="wrapped_top_song">Твой главный трек</string>
     <string name="wrapped_top_artist">Твой главный исполнитель</string>

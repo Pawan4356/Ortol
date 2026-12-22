@@ -27,6 +27,12 @@ class DesktopPlaybackController(
     override val playbackVolume = PlayerState.volumeState
     override val playbackCommandGeneration: Long get() = PlayerState.explicitPlaybackGeneration
     override val playbackCommands = PlayerState.playbackCommands
+    override val wrappedSoundtrackAllowed =
+        combine(
+            PlayerState.castManager.state,
+            DesktopDeviceConnect.manager.remote.state,
+            snapshotFlow { PlayerState.sleepTimerEnabled || PlayerState.sleepTimerStopAfterCurrentSong },
+        ) { cast, remote, timer -> !cast.isConnected && remote.sessionId == null && !timer }
 
     override val listState =
         combine(PlayerState.player.currentSong, PlayerState.player.isPlaying) { song, playing ->
