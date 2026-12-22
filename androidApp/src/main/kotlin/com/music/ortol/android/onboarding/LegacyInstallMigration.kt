@@ -37,6 +37,8 @@ class LegacyInstallMigration(
         if (!database.isFile) return false
         return runCatching {
             SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READONLY) { }.use { db ->
+                // Ortol's own schemas are always newer than the last listed hash; their hashes are never added here.
+                if (db.version > NEWEST_LISTED_DATABASE_VERSION) return@use false
                 val identity =
                     db.rawQuery("SELECT identity_hash FROM room_master_table WHERE id = 42", null).use { cursor ->
                         if (cursor.moveToFirst()) cursor.getString(0) else null
@@ -210,6 +212,9 @@ class LegacyInstallMigration(
 
     companion object {
         private const val DATABASE_NAME = "song.db"
+
+        /** Database version of the newest hash in [SUPPORTED_DATABASE_IDENTITY_HASHES] (Ortol DB 72). */
+        private const val NEWEST_LISTED_DATABASE_VERSION = 72
         private const val RECOVERY_DIRECTORY = "legacy-library-recovery"
         private const val MARKER_STAGING = "staging"
         private const val MARKER_ARCHIVED = "archived"
