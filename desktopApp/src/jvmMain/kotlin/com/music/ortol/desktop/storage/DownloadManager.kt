@@ -9,6 +9,7 @@ import com.music.ortol.desktop.utils.AppLogger
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.upsertHistorySong
 import com.music.ortol.shared.db.withDatabaseTransaction
+import com.music.ortol.shared.download.MissingDownloads
 import com.music.ortol.shared.model.AlbumTiny
 import com.music.ortol.shared.model.ArtistTiny
 import com.music.ortol.shared.model.SongItem
@@ -21,6 +22,7 @@ import com.music.ortol.shared.network.sharedHttpTransportHandlesFailures
 import com.music.ortol.shared.playback.downloadAudioQuality
 import com.music.ortol.shared.playback.downloadSabrAudio
 import com.music.ortol.shared.playback.resolveInPreferredDownloadFormat
+import com.music.ortol.shared.playback.sponsorblock.SponsorBlockClient
 import com.music.ortol.shared.repository.DownloadLyricsEnricher
 import com.music.ortol.shared.repository.LyricsRepository
 import com.music.ortol.shared.settings.Settings
@@ -675,6 +677,8 @@ object DownloadManager {
         val files = metadataStore.load().filter { isValidSongId(it.songId) }
         val available = files.filter { availableDownloadAudio(it) != null }
         val completed = available.associate { it.songId to DownloadState.DOWNLOADED }
+        // Entries are only written once a download finishes, so one without its audio lost the file outside the app.
+        MissingDownloads.record(files.map { it.songId }.filter { it !in completed && it !in pendingSongs })
         _downloadedFiles.value = files
         _downloadStates.update { it + completed }
         catalogLoaded = true
@@ -821,6 +825,16 @@ object DownloadManager {
     }
 
     fun downloadAll(songs: List<SongItem>) = enqueueDownloads(songs)
+
+    /** Queues the songs among [ids] whose downloaded file went missing; returns how many were queued. */
+    internal fun redownloadMissing(ids: Collection<String>): Int {
+        val songs =
+            synchronized(metadataLock) {
+                _downloadedFiles.value.filter { it.songId in ids && availableDownloadAudio(it) == null }.map { it.toSongItem() }
+            }
+        if (songs.isNotEmpty()) downloadAll(songs)
+        return songs.size
+    }
 
     private fun enqueueDownloads(
         songs: List<SongItem>,
@@ -1013,6 +1027,8 @@ object DownloadManager {
                             }
                             published = true
                             SyncDeletions.forgetTracks(listOf(song.id))
+                            MissingDownloads.forget(listOf(song.id))
+                            scope.launch { SponsorBlockClient.shared.saveForDownload(song) }
                             updateProgress(song.id, 1f)
                             updateState(song.id, DownloadState.DOWNLOADED)
                             _sessionCompletedCount.update { it + 1 }
@@ -1239,6 +1255,7 @@ object DownloadManager {
             val failed = _downloadedFiles.value.filter { it.songId in ids && !deleteStoredFiles(it) }.mapTo(mutableSetOf()) { it.songId }
             val removed = ids - failed
             SyncDeletions.recordTracks(_downloadedFiles.value.map { it.songId }.filter { it in removed })
+            MissingDownloads.forget(removed)
             removed.forEach(pendingSongs::remove)
             mutateMetadata { files -> files.removeAll { it.songId in removed } }
             _downloadStates.update { it - removed }

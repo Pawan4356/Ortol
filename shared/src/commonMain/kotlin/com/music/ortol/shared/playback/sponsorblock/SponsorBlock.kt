@@ -103,41 +103,56 @@ class SponsorBlockClient internal constructor(
     ): List<SponsorBlockSegment> {
         if (!canSkipPodcastSegments(song, enabled)) return emptyList()
         val videoId = requireNotNull(song).id
+        // Segments saved when the episode was downloaded skip offline too, without asking the server.
+        SponsorBlockSavedSegments.get(videoId)?.let { return it }
         return mutex.withLock {
             cache[videoId]?.let {
                 val lifetime = if (it.segments.isEmpty()) 5.minutes else 1.hours
                 if (it.fetchedAt.elapsedNow() < lifetime) return@withLock it.segments
                 cache.remove(videoId)
             }
-            val segments =
-                try {
-                    val prefix =
-                        DeviceCrypto.sha256(videoId.encodeToByteArray()).take(2).joinToString("") {
-                            (it.toInt() and 0xff).toString(16).padStart(2, '0')
-                        }
-                    val response =
-                        httpClient
-                            .prepareGet("https://sponsor.ajay.app/api/skipSegments/$prefix") {
-                                attributes.put(ExpectedHttpFailureStatusCodes, setOf(HttpStatusCode.NotFound.value))
-                                sponsorBlockCategories.forEach { parameter("category", it) }
-                                parameter("actionType", "skip")
-                                timeout { requestTimeoutMillis = 5_000 }
-                            }.readTextLimited(MAX_RESPONSE_BYTES)
-                    if (response.status == HttpStatusCode.OK) {
-                        response.body?.let { parseSponsorBlockSegments(it, videoId) }.orEmpty()
-                    } else {
-                        emptyList()
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    emptyList()
-                }
+            val segments = fetch(videoId).orEmpty()
             if (cache.size >= 64) cache.remove(cache.keys.first())
             cache[videoId] = CachedSegments(segments, TimeSource.Monotonic.markNow())
             segments
         }
     }
+
+    /**
+     * Saves a downloaded podcast episode's segments, so playback skips them with no connection. They are saved
+     * even while skipping is off, so turning it on later still works offline.
+     */
+    suspend fun saveForDownload(song: SongItem) {
+        if (!canSkipPodcastSegments(song, enabled = true)) return
+        val segments = fetch(song.id) ?: return
+        SponsorBlockSavedSegments.put(song.id, segments)
+    }
+
+    /** The server's segments for [videoId]; empty when it has none, null when it could not be asked. */
+    private suspend fun fetch(videoId: String): List<SponsorBlockSegment>? =
+        try {
+            val prefix =
+                DeviceCrypto.sha256(videoId.encodeToByteArray()).take(2).joinToString("") {
+                    (it.toInt() and 0xff).toString(16).padStart(2, '0')
+                }
+            val response =
+                httpClient
+                    .prepareGet("https://sponsor.ajay.app/api/skipSegments/$prefix") {
+                        attributes.put(ExpectedHttpFailureStatusCodes, setOf(HttpStatusCode.NotFound.value))
+                        sponsorBlockCategories.forEach { parameter("category", it) }
+                        parameter("actionType", "skip")
+                        timeout { requestTimeoutMillis = 5_000 }
+                    }.readTextLimited(MAX_RESPONSE_BYTES)
+            when (response.status) {
+                HttpStatusCode.OK -> response.body?.let { parseSponsorBlockSegments(it, videoId) }
+                HttpStatusCode.NotFound -> emptyList()
+                else -> null
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
 
     companion object {
         val shared: SponsorBlockClient by lazy { SponsorBlockClient(createHttpClient()) }

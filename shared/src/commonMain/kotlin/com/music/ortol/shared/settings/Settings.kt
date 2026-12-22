@@ -548,6 +548,9 @@ class Settings(
     var crossfadeGapless by preference(true)
     var audioOffloadFailedBuild by preference(AudioOffloadFailedBuildKey, "")
     var sponsorBlockEnabled by preference(SponsorBlockEnabledKey, false)
+
+    /** JSON map of videoId to the SponsorBlock segments saved when that podcast episode was downloaded. */
+    var sponsorBlockSavedSegments by preference("")
     var skipSilence by preference(false)
     var skipSilenceInstant by preference(false)
     var keepPausedOnSongChange by preference(KeepPausedOnSongChangeKey, false)
@@ -741,6 +744,9 @@ class Settings(
 
     /** Library sync's private don't-re-sync list, JSON; see [com.music.ortol.shared.sync.SyncDeletions]. */
     var syncDoNotResync by preference("")
+
+    /** JSON list of videoIds whose downloaded files went missing; see MissingDownloads. */
+    var missingDownloads by preference("")
     var deviceConnectDeviceId by preference("")
     var deviceConnectDeviceName by preference("")
     var deviceConnectPairedDevices by preference("")

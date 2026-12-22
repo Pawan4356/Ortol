@@ -14,6 +14,10 @@ package com.music.ortol.shared.ui.settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import com.music.ortol.shared.download.MissingDownloads
 import com.music.ortol.shared.generated.resources.*
 import com.music.ortol.shared.settings.KeepScreenOnMode
 import com.music.ortol.shared.settings.LoudnessLevel
@@ -24,6 +28,7 @@ import com.music.ortol.shared.utils.formatPlaybackPitch
 import com.music.ortol.shared.utils.formatPlaybackSpeed
 import com.music.ortol.shared.utils.playbackPitchToSemitones
 import com.music.ortol.shared.utils.semitonesToPlaybackPitch
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -31,6 +36,8 @@ import kotlin.math.roundToInt
 @Composable
 internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSettingsHost) {
     val settings = Settings.shared
+    val missingDownloads by MissingDownloads.ids.collectAsState()
+    val scope = rememberCoroutineScope()
     val audioQualityChoices =
         listOf(
             SettingsChoice("LOW", stringResource(Res.string.audio_quality_low)),
@@ -416,6 +423,14 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 } else {
                     settings.autoDownloadPlaylistAdditions = enabled
                 }
+            }
+            if (missingDownloads.isNotEmpty()) {
+                action(
+                    id = "redownloadMissing",
+                    title = stringResource(Res.string.missing_downloads_title),
+                    description = stringResource(Res.string.missing_downloads_summary, missingDownloads.size),
+                    valueLabel = stringResource(Res.string.missing_downloads_action),
+                ) { scope.launch { MissingDownloads.redownloadAll() } }
             }
         }
         if (host.platform != SettingsPlatform.DESKTOP) {

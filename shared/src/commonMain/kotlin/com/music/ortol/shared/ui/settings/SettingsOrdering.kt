@@ -100,6 +100,7 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                         "autoDownloadOnLike",
                         "autoDownloadSavedCollections",
                         "autoDownloadPlaylistAdditions",
+                        "redownloadMissing",
                         "persistentQueue",
                         "resumeOnOpenMode",
                         "rememberShuffleRepeat",

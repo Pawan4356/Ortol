@@ -24,7 +24,9 @@ import com.metrolist.innertubex.extraction.StreamResolveException
 import com.metrolist.innertubex.sabr.SabrProtocolException
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.entities.toSongItem
+import com.music.ortol.shared.download.MissingDownloads
 import com.music.ortol.shared.model.SongItem
+import com.music.ortol.shared.playback.sponsorblock.SponsorBlockClient
 import com.music.ortol.shared.repository.DownloadLyricsEnricher
 import com.music.ortol.shared.repository.LyricsRepository
 import com.music.ortol.shared.playback.IncompleteAudioDownloadException
@@ -325,6 +327,7 @@ class SongDownloadManager(
                 if (audioCacheManager.isDownloaded(song.id, readSpanProbe = true)) {
                     updateRequest(song.id) { it.copy(state = DownloadQueueState.COMPLETED, updatedAt = System.currentTimeMillis()) }
                     SyncDeletions.forgetTracks(listOf(song.id))
+                    MissingDownloads.forget(listOf(song.id))
                     lyricsEnricher.enqueue(song)
                     return@withContext true
                 }
@@ -376,7 +379,9 @@ class SongDownloadManager(
                             )
                         }
                         SyncDeletions.forgetTracks(listOf(song.id))
+                        MissingDownloads.forget(listOf(song.id))
                         lyricsEnricher.enqueue(song)
+                        lyricsScope.launch { SponsorBlockClient.shared.saveForDownload(song) }
                     }
                     showAggregateNotification(force = true)
                 }

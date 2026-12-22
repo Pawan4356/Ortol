@@ -181,6 +181,7 @@ import com.music.ortol.shared.api.lastfm.LastFM
 import com.music.ortol.shared.api.musicvideo.MusicVideoResolver
 import com.music.ortol.shared.db.DatabaseDowngradeException
 import com.music.ortol.shared.db.MusicDatabase
+import com.music.ortol.shared.download.MissingDownloads
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.action_not_now
 import com.music.ortol.shared.generated.resources.app_name
@@ -1100,6 +1101,7 @@ private fun runDesktopApp(args: Array<String>) {
                 }
             startup.trace("database")
             LibrarySync.install(DesktopSyncLibrary(database), DesktopDeviceConnect.manager, database)
+            MissingDownloads.redownloader = { ids -> DownloadManager.redownloadMissing(ids) }
             SongLikeState.recoverDatabaseLikes(database)
             SongMetadataState.bind(database, applicationScope)
             PendingPlaylistAdds.bind(database, applicationScope)

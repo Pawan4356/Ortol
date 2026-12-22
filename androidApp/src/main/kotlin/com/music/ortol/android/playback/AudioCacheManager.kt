@@ -31,6 +31,7 @@ import com.music.ortol.shared.db.entities.KIND_CACHE
 import com.music.ortol.shared.db.entities.KIND_DOWNLOAD
 import com.music.ortol.shared.db.upsertHistorySong
 import com.music.ortol.shared.db.withDatabaseTransaction
+import com.music.ortol.shared.download.MissingDownloads
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.unknown_artist
 import com.music.ortol.shared.model.SongItem
@@ -358,7 +359,7 @@ class AudioCacheManager(
                 if (!audioMissing(entry.filePath)) return@withContext null
                 storageLock.song(songId) {
                     val current = database.dao().cachedAudio(songId)
-                    if (current == entry && audioMissing(entry.filePath)) deleteEntry(entry)
+                    if (current == entry && audioMissing(entry.filePath) && deleteEntry(entry)) recordIfMissingDownload(entry)
                 }
                 return@withContext null
             }
@@ -573,7 +574,13 @@ class AudioCacheManager(
     ): Boolean =
         removeAudio(songId, KIND_DOWNLOAD).also { removed ->
             if (removed && recordDeletion) SyncDeletions.recordTracks(listOf(songId))
+            if (removed) MissingDownloads.forget(listOf(songId))
         }
+
+    /** A download whose file vanished outside the app can be downloaded again by its videoId. */
+    private fun recordIfMissingDownload(entry: CachedAudioEntity) {
+        if (entry.kind == KIND_DOWNLOAD) MissingDownloads.record(listOf(entry.songId))
+    }
 
     /** Library sync: downloads whose files can be streamed to another device. */
     internal suspend fun syncDownloads(): List<CachedAudioEntity> =
@@ -679,7 +686,7 @@ class AudioCacheManager(
                     if (audioMissing(candidate.filePath)) {
                         storageLock.song(candidate.songId) {
                             val entry = database.dao().cachedAudio(candidate.songId) ?: return@song
-                            if (entry == candidate && audioMissing(entry.filePath)) deleteEntry(entry)
+                            if (entry == candidate && audioMissing(entry.filePath) && deleteEntry(entry)) recordIfMissingDownload(entry)
                         }
                     }
                 }

@@ -3063,6 +3063,12 @@
     <!-- Translators: Settings switch that downloads every song of an album or playlist when it is saved to the library. -->
     <string name="auto_download_saved_collections">Auto download saved albums and playlists</string>
     <!-- Translators: This switch applies to playlists the user has already downloaded. -->
+    <!-- Translators: Settings row shown when downloaded songs' files were deleted outside the app. -->
+    <string name="missing_downloads_title">Re-download missing songs</string>
+    <!-- Translators: Description of the missing-downloads row. %1$d is how many songs lost their files. -->
+    <string name="missing_downloads_summary">%1$d downloaded songs lost their files. Download them again from YouTube by their video ID.</string>
+    <!-- Translators: Button on the missing-downloads row. -->
+    <string name="missing_downloads_action">Re-download</string>
     <string name="auto_download_playlist_additions">Keep playlists downloaded</string>
     <string name="auto_download_playlist_additions_desc">Automatically download new and missing songs from playlists you have downloaded.</string>
     <!-- Translators: Supporting text beneath the auto download on like option; retained for translation compatibility but not currently referenced by app code. -->

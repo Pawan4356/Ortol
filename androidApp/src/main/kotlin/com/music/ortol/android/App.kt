@@ -50,6 +50,8 @@ import com.music.ortol.shared.api.lastfm.LastFmGalleryBrowser
 import com.music.ortol.shared.auth.AnonymousYouTubeSession
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.checkAndroidDatabaseVersion
+import com.music.ortol.shared.db.entities.toSongItem
+import com.music.ortol.shared.download.MissingDownloads
 import com.music.ortol.shared.equalizer.EqualizerProfiles
 import com.music.ortol.shared.playlist.PendingPlaylistAdds
 import com.music.ortol.shared.playback.PlaybackClientStats
@@ -343,6 +345,10 @@ class App :
 
     private fun startDatabaseDependentServices() {
         LibrarySync.install(AndroidSyncLibrary(applicationContext, get(), get()), AndroidDeviceConnect.manager, get())
+        MissingDownloads.redownloader = { ids ->
+            val database = get<MusicDatabase>()
+            get<SongDownloadManager>().downloadAll(ids.mapNotNull { database.dao().getSongById(it)?.toSongItem() })
+        }
         get<CoroutineScope>().launch(Dispatchers.IO) {
             SongLikeState.recoverDatabaseLikes(get<MusicDatabase>())
         }
