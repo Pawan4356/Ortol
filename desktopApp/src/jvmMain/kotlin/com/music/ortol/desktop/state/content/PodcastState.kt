@@ -117,7 +117,8 @@ object PodcastState {
         val current = page ?: return
         AppState.scope.launch {
             val saved = !current.saved
-            if (GlobalYouTubeRepository.instance.setPodcastSaved(current.podcast.id, saved)) {
+            val database = GlobalContext.get().get<MusicDatabase>()
+            PodcastLibrary.setPodcastSaved(database, current.podcast, saved).onSuccess {
                 val latest = page?.takeIf { it.podcast.id == current.podcast.id } ?: return@launch
                 pager?.updatePage { latest.copy(saved = saved) }
             }

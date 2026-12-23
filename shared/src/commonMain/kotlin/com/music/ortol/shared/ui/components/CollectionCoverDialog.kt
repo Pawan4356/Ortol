@@ -11,48 +11,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.music.ortol.shared.generated.resources.Res
-import com.music.ortol.shared.generated.resources.cancel
 import com.music.ortol.shared.generated.resources.choose_cover_image
 import com.music.ortol.shared.generated.resources.close
 import com.music.ortol.shared.generated.resources.edit_playlist_cover
-import com.music.ortol.shared.generated.resources.edit_playlist_cover_note
-import com.music.ortol.shared.generated.resources.playlist_cover_local
-import com.music.ortol.shared.generated.resources.playlist_cover_local_description
 import com.music.ortol.shared.generated.resources.playlist_cover_update_failed
-import com.music.ortol.shared.generated.resources.playlist_cover_youtube
 import com.music.ortol.shared.generated.resources.remove_custom_image
 import com.music.ortol.shared.ui.theme.MdSpacing
 import org.jetbrains.compose.resources.stringResource
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun PlaylistCoverMethodDialog(
-    onDismiss: () -> Unit,
-    onSelect: (uploadToYouTube: Boolean) -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.edit_playlist_cover)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
-                TextButton(onClick = { onSelect(false) }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.playlist_cover_local))
-                }
-                Text(stringResource(Res.string.playlist_cover_local_description))
-                TextButton(onClick = { onSelect(true) }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.playlist_cover_youtube))
-                }
-                Text(stringResource(Res.string.edit_playlist_cover_note))
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.cancel))
-            }
-        },
-    )
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

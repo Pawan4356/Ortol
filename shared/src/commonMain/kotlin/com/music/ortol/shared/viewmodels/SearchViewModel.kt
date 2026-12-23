@@ -417,7 +417,7 @@ class SearchViewModel(
         resetRemoteHistoryIfSessionChanged()
         historySyncJob?.cancel()
         val feedbackToken = _uiState.value.remoteSearchHistoryFeedbackTokens[query]
-        if (feedbackToken == null && !repository.canManagePlaylists()) {
+        if (feedbackToken == null) {
             removeLocalSearchHistory(setOf(query))
         } else {
             removeRemoteSearchHistory(mapOf(query to feedbackToken))

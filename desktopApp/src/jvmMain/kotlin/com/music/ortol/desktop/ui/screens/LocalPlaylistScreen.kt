@@ -85,7 +85,6 @@ import com.music.ortol.shared.settings.HiddenLibraryItem
 import com.music.ortol.shared.settings.HiddenLibraryItemType
 import com.music.ortol.shared.settings.HiddenLibraryItems
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.ui.components.CollectionHeaderNavigation
 import com.music.ortol.shared.ui.components.EmptyPage
@@ -127,12 +126,6 @@ fun LocalPlaylistScreen(type: String) {
 private fun LikedPlaylistScreen() {
     val (songs, hasPartialLikes) = SongLikeState.likedSongsDisplay.collectAsState(SongLikeState.currentLikedSongsDisplay).value
     val isRefreshing by SongLikeState.isRefreshing.collectAsState()
-
-    LaunchedEffect(Unit) {
-        if (runCatching { GlobalYouTubeRepository.instance.canManagePlaylists() }.getOrDefault(false)) {
-            SongLikeState.refreshLikesFromRemote(force = false)
-        }
-    }
 
     if (isRefreshing && songs.isEmpty()) {
         val loadingNavigator = LocalNavigator.current

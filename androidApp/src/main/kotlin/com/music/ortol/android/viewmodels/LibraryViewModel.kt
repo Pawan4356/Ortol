@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.model.PlaylistItem
 import com.music.ortol.shared.playlist.createStoredLocalPlaylist
-import com.music.ortol.shared.playlist.createStoredPlaylist
 import com.music.ortol.shared.playlist.deleteStoredPlaylist
 import com.music.ortol.shared.playlist.renameStoredPlaylist
 import com.music.ortol.shared.state.GlobalYouTubeRepository
@@ -19,21 +18,10 @@ class LibraryViewModel(
 
     fun createPlaylist(
         name: String,
-        local: Boolean,
         onResult: (Result<String>) -> Unit,
     ) {
         viewModelScope.launch {
-            val result =
-                if (local) {
-                    createStoredLocalPlaylist(database, name).map { it.id }
-                } else {
-                    val repository = GlobalYouTubeRepository.instance
-                    if (repository.canManagePlaylists()) {
-                        createStoredPlaylist(database, repository, name)
-                    } else {
-                        Result.failure(IllegalStateException())
-                    }
-                }
+            val result = createStoredLocalPlaylist(database, name).map { it.id }
             if (result.isSuccess) shared.refresh()
             onResult(result)
         }

@@ -10,7 +10,6 @@ import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.entities.AlbumArtistMap
 import com.music.ortol.shared.db.entities.AlbumEntity
 import com.music.ortol.shared.db.entities.ArtistEntity
-import com.music.ortol.shared.db.storeAlbumArtists
 import com.music.ortol.shared.db.withDatabaseTransaction
 import com.music.ortol.shared.model.AlbumItem
 import com.music.ortol.shared.model.SongItem
@@ -120,18 +119,7 @@ internal suspend fun MusicDatabase.toggleAlbumLiked(
         val accountKey = LibraryBookmarkMutations.capture().accountKey
         val existing = dao().album(album.id).first()?.album
         val liked = existing?.bookmarkedAt == null
-        var playlistId = album.playlistId?.takeIf { it.isNotBlank() } ?: existing?.playlistId?.takeIf { it.isNotBlank() }
-        if (repository.canManagePlaylists()) {
-            if (playlistId == null) {
-                playlistId =
-                    repository
-                        .getAlbum(album.id, loadAllPages = false)
-                        ?.album
-                        ?.playlistId
-                        ?.takeIf { it.isNotBlank() }
-            }
-            repository.setPlaylistSaved(checkNotNull(playlistId), liked).getOrThrow()
-        }
+        val playlistId = album.playlistId?.takeIf { it.isNotBlank() } ?: existing?.playlistId?.takeIf { it.isNotBlank() }
         LibraryBookmarkMutations.withLock {
             withDatabaseTransaction {
                 val dao = dao()
@@ -182,30 +170,3 @@ internal suspend fun MusicDatabase.toggleAlbumLiked(
         }
         liked
     }
-
-internal suspend fun MusicDatabase.saveBookmarkedAlbum(
-    albumId: String,
-    repository: YouTubeRepository,
-) = withAlbumBookmarkLock(albumId) {
-    checkNotNull(
-        dao()
-            .album(albumId)
-            .first()
-            ?.album
-            ?.bookmarkedAt,
-    )
-    val album = repository.saveAlbumToLibrary(albumId)
-    withDatabaseTransaction {
-        val existing = checkNotNull(dao().album(albumId).first()?.album)
-        dao().upsert(
-            existing.copy(
-                title = album.title,
-                playlistId = album.playlistId,
-                thumbnailUrl = album.thumbnail ?: existing.thumbnailUrl,
-                year = album.year?.toIntOrNull() ?: existing.year,
-                explicit = album.isExplicit,
-            ),
-        )
-        storeAlbumArtists(album)
-    }
-}

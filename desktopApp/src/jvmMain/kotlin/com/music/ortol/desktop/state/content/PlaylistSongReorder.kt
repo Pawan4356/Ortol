@@ -1,14 +1,9 @@
 package com.music.ortol.desktop.state.content
 
 import com.music.ortol.shared.api.playlistSongs
-import com.music.ortol.shared.db.MusicDatabase
-import com.music.ortol.shared.db.withDatabaseTransaction
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.YTItem
 import com.music.ortol.shared.model.selectionReorderMoves
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 
 internal data class PlaylistSongReorder(
     val sections: Map<String, List<YTItem>>,
@@ -65,39 +60,3 @@ internal fun Map<String, List<YTItem>>.reorderPlaylistSongs(
         move
     }
 }
-
-internal suspend fun commitRemotePlaylistReorder(
-    database: MusicDatabase,
-    playlistId: String,
-    move: PlaylistSongReorder,
-    remoteMove: suspend () -> Result<Unit>,
-): Result<Unit> =
-    try {
-        remoteMove().getOrThrow()
-        withContext(NonCancellable) {
-            database.withDatabaseTransaction {
-                val dao = database.dao()
-                val local =
-                    dao.findPlaylistEntity(playlistId)
-                        ?: dao.findPlaylistEntity("VL${playlistId.removePrefix("VL")}")
-                        ?: dao.findPlaylistEntity(playlistId.removePrefix("VL"))
-                if (local != null) {
-                    val mappings = dao.playlistSongMaps(local.id, Int.MIN_VALUE)
-                    val from = mappings.indexOfFirst { it.setVideoId == move.setVideoId }
-                    val to =
-                        if (move.successorSetVideoId != null) {
-                            val successor = mappings.indexOfFirst { it.setVideoId == move.successorSetVideoId }
-                            if (successor >= 0) (if (from < successor) successor - 1 else successor) else -1
-                        } else {
-                            mappings.lastIndex
-                        }
-                    if (from >= 0 && to >= 0 && from != to) dao.moveMapping(local.id, mappings[from].id, mappings[to].id)
-                }
-            }
-        }
-        Result.success(Unit)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Result.failure(e)
-    }

@@ -111,7 +111,6 @@ import com.music.ortol.shared.generated.resources.playlist_empty
 import com.music.ortol.shared.generated.resources.playlist_empty_hint
 import com.music.ortol.shared.generated.resources.playlist_name
 import com.music.ortol.shared.generated.resources.playlist_update_failed
-import com.music.ortol.shared.generated.resources.playlist_update_partially_failed
 import com.music.ortol.shared.generated.resources.queued_songs
 import com.music.ortol.shared.generated.resources.refresh
 import com.music.ortol.shared.generated.resources.remove_custom_image
@@ -133,11 +132,9 @@ import com.music.ortol.shared.model.preparePlaylistPresentation
 import com.music.ortol.shared.model.previewThumbnailUrl
 import com.music.ortol.shared.model.sortedForPlaylist
 import com.music.ortol.shared.playback.fromPlaylist
-import com.music.ortol.shared.playlist.PlaylistPartiallyUpdatedException
 import com.music.ortol.shared.settings.HiddenLibraryItems
 import com.music.ortol.shared.settings.SavedPlaylistSongSorting
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.state.SongMetadataState
 import com.music.ortol.shared.ui.components.AddSongSheetContent
@@ -149,7 +146,6 @@ import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
 import com.music.ortol.shared.ui.components.EmptyPage
 import com.music.ortol.shared.ui.components.PlayerMenuAction
 import com.music.ortol.shared.ui.components.PlaylistCoverImage
-import com.music.ortol.shared.ui.components.PlaylistCoverMethodDialog
 import com.music.ortol.shared.ui.components.PlaylistOrderControls
 import com.music.ortol.shared.ui.components.PopupContent
 import com.music.ortol.shared.ui.components.PopupVisibility
@@ -215,7 +211,6 @@ fun PlaylistScreen(
     val playerConnection = LocalPlayerConnection.current
     val coverUpdateFailedText = stringResource(Res.string.playlist_cover_update_failed)
     val coverUpdatedText = stringResource(Res.string.playlist_cover_updated)
-    val partialUpdateText = stringResource(Res.string.playlist_update_partially_failed)
     val updateFailedText = stringResource(Res.string.playlist_update_failed)
     val deleteFailedText = stringResource(Res.string.delete_failed)
     val errorOccurredText = stringResource(Res.string.error_occurred)
@@ -317,8 +312,7 @@ fun PlaylistScreen(
     }
     val isLocalPlaylist = playlistInfo?.isLocal == true || playlistId.startsWith("LP")
     val canRemoveFromLibrary = !isLocalPlaylist && (isFavorite || isEditablePlaylist)
-    val canEditSingle = playlistInfo?.canEdit == true && (isLocalPlaylist || GlobalYouTubeRepository.instance.canManagePlaylists())
-    var showCoverMethodDialog by remember { mutableStateOf(false) }
+    val canEditSingle = playlistInfo?.canEdit == true && isLocalPlaylist
     var isCoverUploading by remember { mutableStateOf(false) }
 
     fun coverFiles(id: String): List<File> {
@@ -346,10 +340,10 @@ fun PlaylistScreen(
     var stagedCoverRemove by remember { mutableStateOf(false) }
     var coverReadJob by remember { mutableStateOf<Job?>(null) }
 
-    fun handleRemoveCover(uploadToYouTube: Boolean) {
+    fun handleRemoveCover() {
         val info = playlistInfo ?: return
         val previousCovers = coverFiles(info.id)
-        viewModel.removePlaylistCover(uploadToYouTube) { result ->
+        viewModel.removePlaylistCover { result ->
             result.onSuccess {
                 Toast.makeText(context, coverUpdatedText, Toast.LENGTH_SHORT).show()
                 coroutineScope.launch(Dispatchers.IO) { previousCovers.forEach { val _ = runCatching { it.delete() } } }
@@ -373,10 +367,10 @@ fun PlaylistScreen(
         stagedCoverRemove = true
     }
 
-    fun applyStagedCover(uploadToYouTube: Boolean) {
+    fun applyStagedCover() {
         val info = playlistInfo ?: return
         if (stagedCoverRemove) {
-            handleRemoveCover(uploadToYouTube)
+            handleRemoveCover()
             return
         }
         val bytes = stagedCoverBytes ?: return
@@ -385,7 +379,7 @@ fun PlaylistScreen(
         isCoverUploading = true
         coroutineScope.launch(Dispatchers.IO) {
             try {
-                if (!uploadToYouTube) {
+                run {
                     val path = persistLocalCoverBytes(bytes, info.id)
                     if (path != null) {
                         withContext(Dispatchers.Main) {
@@ -405,18 +399,6 @@ fun PlaylistScreen(
                     } else {
                         withContext(Dispatchers.Main) {
                             Toast.makeText(context, coverUpdateFailedText, Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                } else {
-                    withContext(Dispatchers.Main) {
-                        viewModel.uploadPlaylistCover(bytes) { result ->
-                            result.onSuccess {
-                                Toast.makeText(context, coverUpdatedText, Toast.LENGTH_SHORT).show()
-                                coroutineScope.launch(Dispatchers.IO) { previousCovers.forEach { val _ = runCatching { it.delete() } } }
-                            }
-                            result.onFailure {
-                                Toast.makeText(context, coverUpdateFailedText, Toast.LENGTH_SHORT).show()
-                            }
                         }
                     }
                 }
@@ -470,16 +452,10 @@ fun PlaylistScreen(
         showRenameDialog = true
     }
 
-    fun saveFullEdit(uploadToYouTube: Boolean? = null) {
+    fun saveFullEdit() {
         if (coverReadJob != null) return
         val info = playlistInfo ?: return
-        if (uploadToYouTube == null && (stagedCoverBytes != null || stagedCoverRemove) &&
-            !info.isLocal && info.canEdit && GlobalYouTubeRepository.instance.canManagePlaylists()
-        ) {
-            showCoverMethodDialog = true
-            return
-        }
-        applyStagedCover(uploadToYouTube == true)
+        applyStagedCover()
         val nameText = draftName.text.toString()
         val descriptionText = draftDescription.text.toString()
         nameEdited = nameEdited || nameText != defaultName
@@ -493,7 +469,6 @@ fun PlaylistScreen(
                         .makeText(
                             context,
                             when (it) {
-                                is PlaylistPartiallyUpdatedException -> partialUpdateText
                                 is PlaylistRemovalFailedException -> errorOccurredText
                                 else -> updateFailedText
                             },
@@ -507,7 +482,6 @@ fun PlaylistScreen(
     }
 
     fun cancelFullEdit() {
-        showCoverMethodDialog = false
         clearStagedCover()
         showRenameDialog = false
     }
@@ -1301,16 +1275,6 @@ fun PlaylistScreen(
                         onClick = { showDeleteDialog = false },
                         shapes = ButtonDefaults.shapes(),
                     ) { Text(stringResource(Res.string.cancel)) }
-                },
-            )
-        }
-
-        PopupVisibility(visible = showCoverMethodDialog) {
-            PlaylistCoverMethodDialog(
-                onDismiss = { showCoverMethodDialog = false },
-                onSelect = { uploadToYouTube ->
-                    showCoverMethodDialog = false
-                    saveFullEdit(uploadToYouTube)
                 },
             )
         }

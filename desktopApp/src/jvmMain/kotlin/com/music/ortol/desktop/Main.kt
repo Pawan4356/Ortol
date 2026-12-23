@@ -201,7 +201,6 @@ import com.music.ortol.shared.generated.resources.technical_information
 import com.music.ortol.shared.generated.resources.window_title_now_playing
 import com.music.ortol.shared.network.WindowsTrustStore
 import com.music.ortol.shared.playback.PlaybackClientStats
-import com.music.ortol.shared.playlist.PendingPlaylistAdds
 import com.music.ortol.shared.settings.AppLayout
 import com.music.ortol.shared.settings.LibraryFilterType
 import com.music.ortol.shared.settings.PlayerBackgroundStyle
@@ -1104,7 +1103,6 @@ private fun runDesktopApp(args: Array<String>) {
             MissingDownloads.redownloader = { ids -> DownloadManager.redownloadMissing(ids) }
             SongLikeState.recoverDatabaseLikes(database)
             SongMetadataState.bind(database, applicationScope)
-            PendingPlaylistAdds.bind(database, applicationScope)
             applicationScope.launch(Dispatchers.IO) {
                 runCatching { HistoryRepository.clearQueuedScrobbles() }
                     .onFailure { AppLogger.warning("Main", "Failed to clear legacy queued scrobbles", it) }

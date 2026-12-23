@@ -127,24 +127,16 @@ object PodcastLibrary {
         }
     }
 
+    // Saved episodes and podcasts stay in this library: saving them on YouTube needs an account.
     suspend fun setEpisodeSaved(
         database: MusicDatabase,
         episode: EpisodeItem,
         saved: Boolean,
-        repository: YouTubeRepository = GlobalYouTubeRepository.instance,
     ): Result<EpisodeItem> {
-        val result =
-            repository.setEpisodeSavedWithToken(
-                episodeId = episode.id,
-                saved = saved,
-                playlistSetVideoId = episode.playlistSetVideoId,
-            )
-        if (result.isFailure) return Result.failure(result.exceptionOrNull()!!)
-
         val updated =
             episode.copy(
                 saved = saved,
-                playlistSetVideoId = if (saved) result.getOrNull() ?: episode.playlistSetVideoId else null,
+                playlistSetVideoId = if (saved) episode.playlistSetVideoId else null,
             )
         val now = Clock.System.now().toLocalDateTime(TimeZone.UTC)
         database.withDatabaseTransaction {
@@ -158,12 +150,7 @@ object PodcastLibrary {
         database: MusicDatabase,
         podcast: PodcastItem,
         saved: Boolean,
-        repository: YouTubeRepository = GlobalYouTubeRepository.instance,
     ): Result<PodcastItem> {
-        if (!repository.setPodcastSaved(podcast.id, saved)) {
-            return Result.failure(IllegalStateException("Unable to update saved podcast"))
-        }
-
         val existing = database.dao().podcast(podcast.id).first()
         val now = Clock.System.now().toLocalDateTime(TimeZone.UTC)
         if (existing != null) {

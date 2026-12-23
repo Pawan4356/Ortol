@@ -23,19 +23,15 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,7 +63,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -98,14 +93,12 @@ import com.music.ortol.shared.download.PastedLinkRequests
 import com.music.ortol.shared.download.findYouTubeLink
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.action_cannot_be_undone
-import com.music.ortol.shared.generated.resources.android_auto_youtube_playlist
 import com.music.ortol.shared.generated.resources.cancel
 import com.music.ortol.shared.generated.resources.create_playlist
 import com.music.ortol.shared.generated.resources.delete
 import com.music.ortol.shared.generated.resources.delete_playlist_question
 import com.music.ortol.shared.generated.resources.error_occurred
 import com.music.ortol.shared.generated.resources.hide_from_library
-import com.music.ortol.shared.generated.resources.local_playlist
 import com.music.ortol.shared.generated.resources.more_options
 import com.music.ortol.shared.generated.resources.new_playlist
 import com.music.ortol.shared.generated.resources.paste_link
@@ -281,8 +274,6 @@ fun LibraryScreen(
     var menuItem by remember { mutableStateOf<Pair<HiddenLibraryItem, YTItem?>?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
     val createName = remember { TextFieldState() }
-    var remoteCreationAvailable by remember { mutableStateOf(false) }
-    var createLocally by remember { mutableStateOf(true) }
     var playlistToRename by remember { mutableStateOf<PlaylistItem?>(null) }
     val renameName = remember { TextFieldState() }
     val deleteConfirmation = remember { PlaylistDeleteConfirmation(scope) }
@@ -871,8 +862,6 @@ fun LibraryScreen(
                         shape = groupedMenuItemShapes(1, 2).shape,
                         onClick = {
                             showNewPlaylistMenu = false
-                            remoteCreationAvailable = GlobalYouTubeRepository.instance.canManagePlaylists()
-                            createLocally = !remoteCreationAvailable
                             showCreateDialog = true
                         },
                     )
@@ -887,35 +876,11 @@ fun LibraryScreen(
             confirmLabel = stringResource(Res.string.create_playlist),
             state = createName,
             onDismiss = { showCreateDialog = false },
-            destination = {
-                if (remoteCreationAvailable) {
-                    Row(
-                        modifier =
-                            Modifier.fillMaxWidth().toggleable(
-                                value = createLocally,
-                                role = Role.Checkbox,
-                                onValueChange = { createLocally = it },
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(checked = createLocally, onCheckedChange = null)
-                        Text(stringResource(Res.string.local_playlist))
-                    }
-                }
-                if (!remoteCreationAvailable || !createLocally) {
-                    Text(
-                        stringResource(
-                            if (createLocally) Res.string.local_playlist else Res.string.android_auto_youtube_playlist,
-                        ),
-                    )
-                }
-            },
         ) {
             val name = createName.text.toString()
-            val local = createLocally
             showCreateDialog = false
             createName.clearText()
-            viewModel.createPlaylist(name, local) { result ->
+            viewModel.createPlaylist(name) { result ->
                 result
                     .onSuccess { id ->
                         navigationScope.launch {

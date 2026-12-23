@@ -7,8 +7,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.room3.immediateTransaction
-import androidx.room3.useWriterConnection
 import com.music.ortol.shared.api.PlaylistNotFoundException
 import com.music.ortol.shared.api.PlaylistPage
 import com.music.ortol.shared.api.PlaylistSongAlreadyPresentException
@@ -20,7 +18,6 @@ import com.music.ortol.shared.db.cacheRemotePlaylist
 import com.music.ortol.shared.db.emptyHistoryPlaylist
 import com.music.ortol.shared.db.entities.KIND_DOWNLOAD
 import com.music.ortol.shared.db.entities.Playlist
-import com.music.ortol.shared.db.entities.PlaylistEntity
 import com.music.ortol.shared.db.entities.PlaylistSongMap
 import com.music.ortol.shared.db.entities.toPlaylistItem
 import com.music.ortol.shared.db.entities.toSongItem
@@ -51,8 +48,8 @@ import com.music.ortol.shared.model.preparePlaylistPresentation
 import com.music.ortol.shared.model.preservePlaylistOccurrenceMappings
 import com.music.ortol.shared.model.selectionReorderMoves
 import com.music.ortol.shared.model.withNavigationThumbnail
+import com.music.ortol.shared.playlist.ReadOnlyYouTubePlaylistException
 import com.music.ortol.shared.playlist.PlaylistChanges
-import com.music.ortol.shared.playlist.PlaylistPartiallyUpdatedException
 import com.music.ortol.shared.playlist.deleteStoredPlaylist
 import com.music.ortol.shared.playlist.removeSongsFromStoredPlaylist
 import com.music.ortol.shared.playlist.removeStoredPlaylistCover
@@ -60,7 +57,6 @@ import com.music.ortol.shared.playlist.renameStoredPlaylist
 import com.music.ortol.shared.playlist.setStoredPlaylistBookmarked
 import com.music.ortol.shared.playlist.setStoredPlaylistCover
 import com.music.ortol.shared.playlist.updateStoredPlaylist
-import com.music.ortol.shared.playlist.uploadStoredPlaylistCover
 import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTubeRepository
@@ -91,9 +87,6 @@ class PlaylistViewModel(
     private val applicationScope: CoroutineScope,
     private val findLocalPlaylist: suspend (String) -> Playlist? = { id ->
         database.dao().findPlaylistEntity(id)?.let { database.dao().playlist(it.id).first() }
-    },
-    private val moveRemoteSong: suspend (String, String, String?) -> Result<Unit> = { id, song, successor ->
-        GlobalYouTubeRepository.instance.movePlaylistSong(id, song, successor)
     },
     private val repositoryProvider: () -> YouTubeRepository = { GlobalYouTubeRepository.instance },
     private var thumbnailHint: String? = null,
@@ -744,7 +737,7 @@ class PlaylistViewModel(
                             }
                             if (_playlistId.value == playlistId) loadLocalPlaylist(playlistId, preferBrowseId = true)
                         } else if (remoteId != null) {
-                            repositoryProvider().addToPlaylist(remoteId, song.id, allowDuplicate = allowDuplicate).getOrThrow()
+                            throw ReadOnlyYouTubePlaylistException()
                         }
                         if (remoteId != null && _playlistId.value == playlistId) loadPlaylist(playlistId, forceRefresh = playlist == null)
                     }
@@ -859,7 +852,7 @@ class PlaylistViewModel(
             val movingSong = preview[from]
             val targetSong = preview[to]
             preview.add(to, preview.removeAt(from))
-            preparedMoves += prepareSongMove(playlistId, movingSong, targetSong, from < to, preview.getOrNull(to + 1))
+            preparedMoves += prepareSongMove(playlistId, movingSong, targetSong)
         }
         val refresh = editableRefreshJob?.takeIf { _page.value == null }
         pendingReorder = {
@@ -898,39 +891,16 @@ class PlaylistViewModel(
         playlistId: String,
         movingSong: SongItem,
         targetSong: SongItem,
-        afterTarget: Boolean,
-        successorSong: SongItem?,
     ): suspend () -> Unit {
         val movingMapId = localSongMapIds[movingSong]
         val targetMapId = localSongMapIds[targetSong]
-        val movingSetVideoId = movingSong.playlistSetVideoId
         val directRemoteId = playlistId.takeUnless { it.startsWith("LP") }
         return {
             val playlist = localPlaylistFor(playlistId)
-            val playlistSongs = playlist?.let { database.dao().playlistSongs(it.id).first() }.orEmpty()
-            val maps = playlistSongs.map { it.map }
+            val maps = playlist?.let { database.dao().playlistSongs(it.id).first() }.orEmpty().map { it.map }
             val moving = findPlaylistSongMap(movingSong, movingMapId, maps)
             val target = findPlaylistSongMap(targetSong, targetMapId, maps)
-            var successor = successorSong?.playlistSetVideoId
-            if (moving != null && target != null) {
-                val rawOrder = playlistSongs.map { it.map }.toMutableList()
-                val rawMovingIndex = rawOrder.indexOfFirst { it.id == moving.id }
-                if (rawMovingIndex >= 0) {
-                    val rawMoving = rawOrder.removeAt(rawMovingIndex)
-                    val adjustedTarget = rawOrder.indexOfFirst { it.id == target.id }
-                    if (adjustedTarget >= 0) {
-                        val insertionIndex = if (!afterTarget) adjustedTarget else adjustedTarget + 1
-                        rawOrder.add(insertionIndex.coerceIn(0, rawOrder.size), rawMoving)
-                        successor = rawOrder.getOrNull(rawOrder.indexOf(rawMoving) + 1)?.setVideoId
-                    }
-                }
-            }
-            val remoteId = playlist?.playlist?.browseId ?: directRemoteId
-            val localMovingSetVideoId = moving?.setVideoId ?: movingSetVideoId
-            if (remoteId != null) {
-                checkNotNull(localMovingSetVideoId)
-                moveRemoteSong(remoteId, localMovingSetVideoId, successor).getOrThrow()
-            }
+            if ((playlist?.playlist?.browseId ?: directRemoteId) != null) throw ReadOnlyYouTubePlaylistException()
             if (playlist != null && moving != null && target != null) {
                 database.dao().moveMapping(playlist.id, moving.id, target.id)
             }
@@ -1021,10 +991,6 @@ class PlaylistViewModel(
                     name = normalizedName,
                     description = normalizedDescription,
                 )
-            val partial = result.exceptionOrNull() as? PlaylistPartiallyUpdatedException
-            if (partial != null) {
-                _playlistInfo.value = _playlistInfo.value?.copy(title = partial.updatedName)
-            }
             if (result.isSuccess) {
                 _playlistInfo.value =
                     _playlistInfo.value?.copy(
@@ -1076,33 +1042,7 @@ class PlaylistViewModel(
         }
     }
 
-    fun uploadPlaylistCover(
-        image: ByteArray,
-        onResult: (Result<String?>) -> Unit,
-    ) {
-        val id = _playlistId.value
-        launchMutation(onResult) {
-            if (id == null) {
-                return@launchMutation Result.failure(IllegalStateException(getString(Res.string.playlist_unavailable)))
-            }
-            val result = uploadStoredPlaylistCover(database, repositoryProvider(), id, image, _playlistInfo.value)
-            result.onSuccess { remoteThumbnail ->
-                thumbnailHint = null
-                val current = _playlistInfo.value
-                if (current != null) {
-                    val effective = remoteThumbnail?.takeIf { it.isNotBlank() }
-                    val thumbnail = effective ?: database.dao().findPlaylistEntity(id)?.thumbnailUrl
-                    _playlistInfo.value = current.copy(thumbnail = thumbnail, customThumbnail = effective)
-                }
-            }
-            result
-        }
-    }
-
-    fun removePlaylistCover(
-        removeFromYouTube: Boolean,
-        onResult: (Result<String?>) -> Unit,
-    ) {
+    fun removePlaylistCover(onResult: (Result<String?>) -> Unit) {
         val id = _playlistId.value
         launchMutation(onResult) {
             if (id == null) {
@@ -1115,7 +1055,7 @@ class PlaylistViewModel(
                         null
                     }
                 } else {
-                    removeStoredPlaylistCover(database, repositoryProvider(), id, removeFromYouTube = removeFromYouTube)
+                    removeStoredPlaylistCover(database, repositoryProvider(), id)
                 }
             result.onSuccess { fallback ->
                 thumbnailHint = null

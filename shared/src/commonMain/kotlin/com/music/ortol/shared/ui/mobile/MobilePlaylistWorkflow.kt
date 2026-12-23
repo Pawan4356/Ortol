@@ -14,7 +14,6 @@ import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.playlist.PlaylistDestination
 import com.music.ortol.shared.playlist.PlaylistSave
 import com.music.ortol.shared.playlist.createStoredLocalPlaylist
-import com.music.ortol.shared.playlist.createStoredPlaylist
 import com.music.ortol.shared.playlist.removeSongFromStoredPlaylist
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.ui.components.PlaylistDuplicatePrompt
@@ -27,8 +26,7 @@ import kotlinx.coroutines.launch
 internal class MobilePlaylistWorkflow(
     private val database: MusicDatabase,
     private val scope: CoroutineScope,
-    private val create: suspend (String, Boolean) -> Result<PlaylistEntity>,
-    private val canCreateRemote: () -> Boolean,
+    private val create: suspend (String) -> Result<PlaylistEntity>,
 ) {
     var songs by mutableStateOf<List<SongItem>>(emptyList())
         private set
@@ -38,8 +36,6 @@ internal class MobilePlaylistWorkflow(
     var creating by mutableStateOf(false)
         private set
     val name = TextFieldState()
-    var createLocally by mutableStateOf(true)
-    val remoteCreationAvailable: Boolean get() = canCreateRemote()
     var busy by mutableStateOf(false)
         private set
     var failed by mutableStateOf(false)
@@ -84,7 +80,6 @@ internal class MobilePlaylistWorkflow(
     fun showCreate() {
         if (busy) return
         creating = true
-        createLocally = !canCreateRemote()
         failed = false
     }
 
@@ -153,12 +148,11 @@ internal class MobilePlaylistWorkflow(
         if (busy || name.text.isBlank()) return
         val requestedName = name.text.toString().trim()
         val hasSongs = songs.isNotEmpty()
-        val local = createLocally
         busy = true
         failed = false
         scope.launch {
             try {
-                val playlist = create(requestedName, local).getOrNull()
+                val playlist = create(requestedName).getOrNull()
                 if (playlist == null) {
                     failed = true
                     return@launch
@@ -224,26 +218,7 @@ internal fun rememberMobilePlaylistWorkflow(
         MobilePlaylistWorkflow(
             database = database,
             scope = scope,
-            canCreateRemote = { GlobalYouTubeRepository.instance.canManagePlaylists() },
-            create = { name, local ->
-                val repository = GlobalYouTubeRepository.instance
-                when {
-                    local -> {
-                        createStoredLocalPlaylist(database, name)
-                    }
-
-                    !repository.canManagePlaylists() -> {
-                        Result.failure(IllegalStateException("Playlist authentication required"))
-                    }
-
-                    else -> {
-                        createStoredPlaylist(database, repository, name)
-                            .mapCatching { id ->
-                                checkNotNull(database.dao().findPlaylistEntity(id))
-                            }.onFailure { if (it is CancellationException) throw it }
-                    }
-                }
-            },
+            create = { name -> createStoredLocalPlaylist(database, name) },
         )
     }
 

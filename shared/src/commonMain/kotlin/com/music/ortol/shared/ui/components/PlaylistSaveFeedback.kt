@@ -35,9 +35,7 @@ import com.music.ortol.shared.generated.resources.copy_error
 import com.music.ortol.shared.generated.resources.dismiss
 import com.music.ortol.shared.generated.resources.duplicates
 import com.music.ortol.shared.generated.resources.playlist_add_progress
-import com.music.ortol.shared.generated.resources.playlist_cache_failed
 import com.music.ortol.shared.generated.resources.playlist_save_failed
-import com.music.ortol.shared.generated.resources.playlist_save_pending
 import com.music.ortol.shared.generated.resources.playlist_save_skipped
 import com.music.ortol.shared.generated.resources.playlist_save_stopped
 import com.music.ortol.shared.generated.resources.retry
@@ -136,7 +134,6 @@ fun PlaylistSnackbarHost(
         stringResource(
             when {
                 failure.stopped -> Res.string.playlist_save_stopped
-                failure.refreshOnly -> Res.string.playlist_cache_failed
                 else -> Res.string.playlist_save_failed
             },
             failure.name,
@@ -218,10 +215,6 @@ fun PlaylistSaveFeedback(host: SnackbarHostState) {
     val notice = notices.firstOrNull { it.error == null && it.progress == null } ?: return
     LaunchedEffect(host, notice) {
         when {
-            notice.pending -> {
-                host.showSnackbar(getString(Res.string.playlist_save_pending, notice.name))
-            }
-
             notice.added == 0 -> {
                 host.showSnackbar(getString(Res.string.playlist_save_skipped, notice.name))
             }

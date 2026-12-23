@@ -35,8 +35,8 @@ import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.YTItem
 import com.music.ortol.shared.model.moveSelection
 import com.music.ortol.shared.model.preservePlaylistOccurrenceMappings
+import com.music.ortol.shared.playlist.ReadOnlyYouTubePlaylistException
 import com.music.ortol.shared.playlist.PlaylistChanges
-import com.music.ortol.shared.playlist.PlaylistPartiallyUpdatedException
 import com.music.ortol.shared.playlist.addSongToStoredPlaylist
 import com.music.ortol.shared.playlist.deleteStoredPlaylist
 import com.music.ortol.shared.playlist.moveSongInLocalPlaylist
@@ -45,7 +45,6 @@ import com.music.ortol.shared.playlist.removeStoredPlaylistCover
 import com.music.ortol.shared.playlist.setStoredPlaylistBookmarked
 import com.music.ortol.shared.playlist.setStoredPlaylistCover
 import com.music.ortol.shared.playlist.updateStoredPlaylist
-import com.music.ortol.shared.playlist.uploadStoredPlaylistCover
 import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTube
@@ -544,7 +543,7 @@ object PlaylistAlbumState {
                         description = normalizedDescription,
                     )
                 }
-            if (result.isSuccess || result.exceptionOrNull() is PlaylistPartiallyUpdatedException) {
+            if (result.isSuccess) {
                 val thumbnail = pendingPlaylistThumbnail
                 fetchPlaylistData(id, thumbnail, addToHistory = false)
                 LibraryContentState.fetchLibraryData()
@@ -603,43 +602,14 @@ object PlaylistAlbumState {
         }
     }
 
-    fun uploadSelectedPlaylistCover(
-        image: ByteArray,
-        onResult: (Result<String?>) -> Unit,
-    ) {
+    fun removeSelectedPlaylistCover(onResult: (Result<String?>) -> Unit) {
         val id =
             selectedPlaylistId
                 ?: return onResult(Result.failure(IllegalStateException("Playlist is unavailable")))
         AppState.scope.launch {
             val result =
                 withContext(Dispatchers.IO) {
-                    uploadStoredPlaylistCover(
-                        database,
-                        GlobalYouTubeRepository.instance,
-                        id,
-                        image,
-                        playlistData["header"]?.firstOrNull() as? PlaylistItem,
-                    )
-                }
-            if (result.isSuccess) {
-                fetchPlaylistData(id, pendingPlaylistThumbnail, addToHistory = false)
-                LibraryContentState.fetchLibraryData()
-            }
-            onResult(result)
-        }
-    }
-
-    fun removeSelectedPlaylistCover(
-        removeFromYouTube: Boolean,
-        onResult: (Result<String?>) -> Unit,
-    ) {
-        val id =
-            selectedPlaylistId
-                ?: return onResult(Result.failure(IllegalStateException("Playlist is unavailable")))
-        AppState.scope.launch {
-            val result =
-                withContext(Dispatchers.IO) {
-                    removeStoredPlaylistCover(database, GlobalYouTubeRepository.instance, id, removeFromYouTube = removeFromYouTube)
+                    removeStoredPlaylistCover(database, GlobalYouTubeRepository.instance, id)
                 }
             if (result.isSuccess) {
                 fetchPlaylistData(id, addToHistory = false)
@@ -757,13 +727,7 @@ object PlaylistAlbumState {
                                         move.successorLocalMappingId,
                                     )
                                 } else {
-                                    commitRemotePlaylistReorder(database, pending.playlistId, move) {
-                                        GlobalYouTubeRepository.instance.movePlaylistSong(
-                                            pending.playlistId,
-                                            checkNotNull(move.setVideoId),
-                                            move.successorSetVideoId,
-                                        )
-                                    }
+                                    Result.failure(ReadOnlyYouTubePlaylistException())
                                 }.getOrThrow()
                             }
                             Result.success(Unit)
@@ -823,7 +787,7 @@ object PlaylistAlbumState {
                         if (stored) {
                             addSongToStoredPlaylist(database, GlobalYouTubeRepository.instance, playlistId, song, allowDuplicate)
                         } else {
-                            GlobalYouTubeRepository.instance.addToPlaylist(playlistId, song.id, allowDuplicate = allowDuplicate)
+                            Result.failure(ReadOnlyYouTubePlaylistException())
                         }
                     }
                 } catch (e: CancellationException) {

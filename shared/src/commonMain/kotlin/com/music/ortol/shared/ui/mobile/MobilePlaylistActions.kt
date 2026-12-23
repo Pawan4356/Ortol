@@ -6,13 +6,10 @@ package com.music.ortol.shared.ui.mobile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -28,18 +25,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.readOnlyPlaylistDetails
 import com.music.ortol.shared.db.selectablePlaylistDetails
 import com.music.ortol.shared.generated.resources.Res
-import com.music.ortol.shared.generated.resources.android_auto_youtube_playlist
 import com.music.ortol.shared.generated.resources.cancel
 import com.music.ortol.shared.generated.resources.create_playlist
-import com.music.ortol.shared.generated.resources.local_playlist
 import com.music.ortol.shared.generated.resources.playlist_name
 import com.music.ortol.shared.generated.resources.playlist_update_failed
 import com.music.ortol.shared.generated.resources.save
@@ -154,32 +147,6 @@ internal fun MobilePlaylistActions(
                         lineLimits = TextFieldLineLimits.SingleLine,
                         enabled = !workflow.busy,
                     )
-                    if (workflow.remoteCreationAvailable) {
-                        Row(
-                            modifier =
-                                Modifier.fillMaxWidth().toggleable(
-                                    value = workflow.createLocally,
-                                    role = Role.Checkbox,
-                                    enabled = !workflow.busy,
-                                    onValueChange = { workflow.createLocally = it },
-                                ),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(
-                                checked = workflow.createLocally,
-                                onCheckedChange = null,
-                                enabled = !workflow.busy,
-                            )
-                            Text(stringResource(Res.string.local_playlist))
-                        }
-                    }
-                    if (!workflow.remoteCreationAvailable || !workflow.createLocally) {
-                        Text(
-                            stringResource(
-                                if (workflow.createLocally) Res.string.local_playlist else Res.string.android_auto_youtube_playlist,
-                            ),
-                        )
-                    }
                     if (workflow.busy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                     if (workflow.failed) {
                         Text(stringResource(Res.string.playlist_update_failed), color = MaterialTheme.colorScheme.error)

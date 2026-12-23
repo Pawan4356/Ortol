@@ -1,13 +1,8 @@
 package com.music.ortol.shared.playlist
 
-import com.music.ortol.shared.api.YouTubeRepository
-import com.music.ortol.shared.api.YouTubeRepository.PlaybackTrackingSession
 import com.music.ortol.shared.db.MusicDatabase
-import com.music.ortol.shared.db.refreshStoredPlaylist
 import com.music.ortol.shared.model.SongItem
-import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.utils.redactDiagnosticText
-import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,8 +14,6 @@ import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeout
-import kotlin.time.Duration.Companion.seconds
 
 data class PlaylistDestination(
     val id: String,
@@ -33,56 +26,7 @@ enum class DuplicateChoice { Add, Skip, SkipAll }
 private class Addition(
     val song: SongItem,
     val duplicate: Boolean,
-) {
-    var attempt: PlaylistAttempts.Attempt? = null
-}
-
-// Accessed under playlistAddMutex. A later write can make a missed occurrence look successful.
-internal class PlaylistAttempts(
-    private val account: String?,
-    session: PlaybackTrackingSession,
-) {
-    class Attempt(
-        val occurrence: Int,
-    ) {
-        var confirmed = false
-    }
-
-    private val fallbackSession = session.snapshot.takeIf { account == null }
-    val uncertain = mutableMapOf<Pair<String, String>, Attempt>()
-
-    fun matches(
-        accountKey: String?,
-        session: PlaybackTrackingSession,
-    ): Boolean = account == accountKey && (account != null || fallbackSession == session.snapshot)
-}
-
-// Hold playlistAddMutex through the following write. A server-side copy can add any song.
-internal suspend fun YouTubeRepository.reconcilePlaylistAttempts(
-    session: PlaybackTrackingSession,
-    remote: String,
-    songIds: Set<String>?,
-    knownCounts: Map<String, Int>? = null,
-) {
-    checkPlaylistSession(session)
-    var counts = knownCounts
-    for (notice in PlaylistSaves.notices.value) {
-        val earlier = notice.attempts ?: continue
-        if (earlier.uncertain.isEmpty() || !earlier.matches(playbackReportingAccountKey(session), session)) continue
-        val entries = earlier.uncertain.entries.iterator()
-        while (entries.hasNext()) {
-            val (key, attempt) = entries.next()
-            val (playlistId, songId) = key
-            if (playlistId != remote || (songIds != null && songId !in songIds)) continue
-            if (counts == null) {
-                counts = playlistSongCounts(remote)
-                checkPlaylistSession(session)
-            }
-            attempt.confirmed = (counts[songId] ?: 0) >= attempt.occurrence
-            entries.remove()
-        }
-    }
-}
+)
 
 private class DestinationSave(
     val destination: PlaylistDestination,
@@ -90,20 +34,15 @@ private class DestinationSave(
 ) {
     var next = 0
     var added = 0
-    var pending = false
-    var refreshId: String? = null
 }
 
 internal class PlaylistSaveNotice(
     val name: String,
     val added: Int = 0,
-    val pending: Boolean = false,
     val error: String? = null,
     val stopped: Boolean = false,
-    val refreshOnly: Boolean = false,
     val progress: PlaylistSaveProgress? = null,
     val retry: ((PlaylistSaveNotice) -> Unit)? = null,
-    val attempts: PlaylistAttempts? = null,
 )
 
 internal class PlaylistSaveProgress(
@@ -122,19 +61,10 @@ internal object PlaylistSaves {
     val notices = MutableStateFlow<List<PlaylistSaveNotice>>(emptyList())
 }
 
+/** Adds songs to local playlists. Playlists that live on YouTube are read-only without an account. */
 class PlaylistSave(
     private val database: MusicDatabase,
 ) {
-    private val repository = GlobalYouTubeRepository.instance
-    private val originalSession = repository.playbackTrackingSession()
-    private val account = repository.playbackReportingAccountKey(originalSession)
-
-    private fun saveSession(): PlaybackTrackingSession {
-        if (account == null) return originalSession
-        val current = repository.playbackTrackingSession()
-        return if (repository.playbackReportingAccountKey(current) == account) current else originalSession
-    }
-
     suspend fun prepare(
         destinations: List<PlaylistDestination>,
         songs: List<SongItem>,
@@ -145,16 +75,8 @@ class PlaylistSave(
         val ids = songs.map { it.id }.distinct()
         for (destination in destinations.distinctBy { it.id }) {
             val entity = database.dao().findPlaylistEntity(destination.id)
-            val cached =
-                if (destination.local) null else repository.cachedPlaylistMembership(entity?.browseId ?: destination.id, saveSession())
-            val known = cached?.ids.orEmpty().toMutableSet()
-            if (entity != null) {
-                if (cached?.complete != true || !PlaybackNetworkStateStore.current.connected) {
-                    database.dao().playlistSongMembership(listOf(entity.id), ids).mapTo(known) { it.songId }
-                } else {
-                    known += pendingSongIds(entity.id)
-                }
-            }
+            val known = mutableSetOf<String>()
+            if (entity != null) database.dao().playlistSongMembership(listOf(entity.id), ids).mapTo(known) { it.songId }
             val additions = mutableListOf<Addition>()
             for (song in songs) {
                 val duplicate = !known.add(song.id)
@@ -182,26 +104,14 @@ class PlaylistSave(
         return { submit(jobs) }
     }
 
-    private suspend fun pendingSongIds(playlistId: String): Set<String> {
-        if (account == null) return emptySet()
-        return database
-            .dao()
-            .pendingPlaylistAdds(account)
-            .filter { it.playlistId == playlistId }
-            .mapTo(mutableSetOf()) { it.songId }
-    }
-
     private fun submit(
         jobs: List<DestinationSave>,
         retry: PlaylistSaveNotice? = null,
     ) {
-        val session = saveSession()
         PlaylistSaves.scope.launch {
             val progress = PlaylistSaveProgress(jobs.sumOf { it.additions.size - it.next })
             val failed = mutableListOf<DestinationSave>()
-            val attempts = retry?.attempts ?: PlaylistAttempts(account, session)
-            val running = PlaylistSaveNotice(jobs.joinToString { it.destination.name }, progress = progress, attempts = attempts)
-            // Keep uncertain writes visible until dismissal or the atomic handoff to Retry.
+            val running = PlaylistSaveNotice(jobs.joinToString { it.destination.name }, progress = progress)
             if (retry == null) {
                 PlaylistSaves.notices.update { it + running }
             } else {
@@ -213,20 +123,15 @@ class PlaylistSave(
             for (job in jobs) {
                 try {
                     progress.checkCancelled()
-                    job.refreshId?.let { id ->
-                        repository.checkPlaylistSession(session)
-                        database.refreshStoredPlaylist(repository, id)
-                        job.refreshId = null
-                    }
                     while (job.next < job.additions.size) {
                         val start = job.next
                         playlistAddMutex.withLock {
                             progress.checkCancelled()
-                            saveChunk(job, progress, session, attempts)
+                            saveChunk(job)
                         }
                         progress.completed.value += job.next - start
                     }
-                    notices += PlaylistSaveNotice(job.destination.name, job.added, job.pending)
+                    notices += PlaylistSaveNotice(job.destination.name, job.added)
                 } catch (error: Exception) {
                     currentCoroutineContext().ensureActive()
                     failed += job
@@ -240,9 +145,7 @@ class PlaylistSave(
                         name = failed.joinToString { it.destination.name },
                         error = errors.joinToString("\n"),
                         stopped = progress.cancelled.value,
-                        refreshOnly = failed.all { it.next == it.additions.size },
                         retry = { submit(failed, it) },
-                        attempts = attempts,
                     ),
                 )
             }
@@ -250,114 +153,22 @@ class PlaylistSave(
         }
     }
 
-    private suspend fun saveChunk(
-        job: DestinationSave,
-        progress: PlaylistSaveProgress,
-        session: PlaybackTrackingSession,
-        attempts: PlaylistAttempts,
-    ) {
+    private suspend fun saveChunk(job: DestinationSave) {
         val target = job.destination
         val dao = database.dao()
-        val entity = dao.findPlaylistEntity(target.id)
-        check(entity?.isEditable != false)
-        val remote = remotePlaylistId(entity, target.id)
-        check(target.local == (remote == null))
-        if (remote == null) checkNotNull(entity) else check(repository.canManagePlaylists())
+        val entity = checkNotNull(dao.findPlaylistEntity(target.id))
+        check(entity.isEditable)
+        if (remotePlaylistId(entity, target.id) != null) throw ReadOnlyYouTubePlaylistException()
         val end = minOf(job.next + 100, job.additions.size)
         val chunk = job.additions.subList(job.next, end)
-        val stored =
-            entity
-                ?.let {
-                    dao.playlistSongMembership(listOf(it.id), chunk.map { it.song.id }).mapTo(mutableSetOf()) { it.songId }
-                }.orEmpty()
-        if (remote != null) repository.checkPlaylistSession(session)
-        val offline = remote != null && !PlaybackNetworkStateStore.current.connected
-        val pendingKey =
-            if (offline) {
-                checkNotNull(entity)
-                checkNotNull(account)
-            } else {
-                null
-            }
-        val online = remote != null && !offline
-        // Online, only unsent additions count as local membership. YouTube decides the rest.
-        val pending = if (online && entity != null && stored.isNotEmpty()) pendingSongIds(entity.id) else emptySet()
-        val known = if (online) pending else stored
-        val counts = if (online) withTimeout(60.seconds) { repository.playlistSongCounts(checkNotNull(remote)) } else emptyMap()
-        if (online) {
-            repository.reconcilePlaylistAttempts(session, checkNotNull(remote), chunk.mapTo(mutableSetOf()) { it.song.id }, counts)
-        }
-        val requested = mutableMapOf<String, Addition>()
-        var confirmed = 0
-        val songs = mutableListOf<SongItem>()
-        var processed = 0
-        for (addition in chunk) {
-            val id = addition.song.id
-            val count = counts[id] ?: 0
-            val awaitingSync = id in pending && count == 0
-            // Verify uncertain writes online and wait for pending originals before sending repeats.
-            if ((offline && addition.attempt != null) || (addition.duplicate && (offline || awaitingSync))) {
-                check(processed > 0) { "Playlist edit requires online sync" }
-                break
-            }
-            // Start the next request at the repeated ID so YouTube receives each copy in order.
-            if (online && id in requested) break
-            processed++
-            if (addition.attempt?.confirmed == true) {
-                confirmed++
-                continue
-            }
-            if (!addition.duplicate && (id in known || count > 0)) continue
-            if (online) requested[id] = addition
-            songs += addition.song
-        }
-        if (songs.isEmpty() && confirmed == 0) {
-            job.next += processed
-            return
-        }
-        progress.checkCancelled()
-        if (remote != null) repository.checkPlaylistSession(session)
-        if (online) {
-            if (requested.isNotEmpty()) {
-                checkNotNull(remote)
-                try {
-                    withTimeout(60.seconds) {
-                        repository.addPlaylistBatchLocked(remote, requested.keys.toList(), session = session).getOrThrow()
-                    }
-                } catch (error: Exception) {
-                    for ((id, addition) in requested) {
-                        val attempt = PlaylistAttempts.Attempt((counts[id] ?: 0) + 1)
-                        addition.attempt = attempt
-                        attempts.uncertain[remote to id] = attempt
-                    }
-                    throw error
-                }
-            }
-            // YouTube has committed this chunk. A failed cache update must never resend it.
-            job.next += processed
-            job.added += songs.size + confirmed
-            job.refreshId = entity?.id
-        }
-        var refreshed = false
+        val stored = dao.playlistSongMembership(listOf(entity.id), chunk.map { it.song.id }).mapTo(mutableSetOf()) { it.songId }
+        val songs = chunk.filter { it.duplicate || it.song.id !in stored }.map { it.song }
         try {
-            if (entity != null) {
-                // Appending cannot restore missed writes in order or replace stale local rows.
-                if (confirmed > 0 || (online && songs.any { it.id in stored && (counts[it.id] ?: 0) == 0 })) {
-                    repository.checkPlaylistSession(session)
-                    database.refreshStoredPlaylist(repository, entity.id)
-                    refreshed = true
-                } else {
-                    appendPlaylistSongs(database, entity.id, songs, pendingKey)
-                }
-            }
-            job.refreshId = null
-            if (!online) {
-                job.next += processed
-                job.added += songs.size
-                if (offline) job.pending = true
-            }
+            if (songs.isNotEmpty()) appendPlaylistSongs(database, entity.id, songs, pendingAccountKey = null)
+            job.next = end
+            job.added += songs.size
         } finally {
-            if (!refreshed) PlaylistChanges.notifyChanged(remote ?: target.id)
+            PlaylistChanges.notifyChanged(target.id)
         }
     }
 }

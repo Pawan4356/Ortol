@@ -86,14 +86,8 @@ import com.music.ortol.shared.model.isLiveType
 import com.music.ortol.shared.model.isPodcast
 import com.music.ortol.shared.model.isVideoSong
 import com.music.ortol.shared.model.parseDisplayCount
-import com.music.ortol.shared.model.playlistLibraryKey
 import com.music.ortol.shared.model.toSongItem
-import com.music.ortol.shared.playlist.LibraryBookmarkMutations
 import com.music.ortol.shared.playlist.LibraryDeletionTracker
-import com.music.ortol.shared.playlist.PlaylistChanges
-import com.music.ortol.shared.playlist.playlistAddMutex
-import com.music.ortol.shared.playlist.playlistMutation
-import com.music.ortol.shared.playlist.reconcilePlaylistAttempts
 import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.SongLikeState
@@ -310,15 +304,6 @@ class YouTubeRepository(
     )
 
     private val playlistMembership = YouTubePlaylistMembership(nowMs)
-    private val playlistEdits =
-        YouTubePlaylistEdits(
-            innerTube,
-            { invalidateExpiredSession(it) },
-            { playlistId, songId -> playlistContainsSong(playlistId, songId, allowOfflineFallback = false) },
-            ::onPlaylistNotFound,
-            playlistMembership,
-        )
-
     private suspend fun onPlaylistNotFound(id: String) {
         playlistMembership.invalidate(innerTube.sessionSnapshot(), id)
         LibraryDeletionTracker.trackDeletedPlaylist(id)
@@ -1299,34 +1284,6 @@ class YouTubeRepository(
             }.distinctBy { it.id }
     }
 
-    suspend fun setPodcastSaved(
-        podcastId: String,
-        saved: Boolean,
-    ): Boolean =
-        try {
-            // Podcast browse IDs use MPSP as an alias; like endpoints require the underlying PL playlist ID.
-            val playlistId = podcastLikePlaylistId(podcastId)
-            val response =
-                if (saved) {
-                    innerTube.likePlaylist(YouTubeClient.WEB_REMIX, playlistId)
-                } else {
-                    innerTube.unlikePlaylist(YouTubeClient.WEB_REMIX, playlistId)
-                }
-            check(response.status.isSuccess()) { "Podcast save failed with HTTP ${response.status.value}" }
-            synchronized(podcastCacheLock) { podcastFirstPages.keys.removeAll { it.second == podcastId } }
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            YtLogger.e(TAG, "setPodcastSaved failed type=${e::class.simpleName ?: "unknown"}")
-            false
-        }
-
-    suspend fun saveEpisode(episodeId: String): Boolean =
-        setEpisodeSaved(episodeId, saved = true)
-            .onFailure { error -> YtLogger.e(TAG, "saveEpisode failed type=${error::class.simpleName ?: "unknown"}") }
-            .isSuccess
-
     suspend fun markEpisodePlayed(
         feedbackToken: String,
         podcastId: String? = null,
@@ -1344,67 +1301,6 @@ class YouTubeRepository(
                 }
             }
             Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-
-    suspend fun setEpisodeSaved(
-        episodeId: String,
-        saved: Boolean,
-        playlistSetVideoId: String? = null,
-    ): Result<Unit> = setEpisodeSavedWithToken(episodeId, saved, playlistSetVideoId).map { }
-
-    suspend fun setEpisodeSavedWithToken(
-        episodeId: String,
-        saved: Boolean,
-        playlistSetVideoId: String? = null,
-    ): Result<String?> =
-        try {
-            val videoId = episodeId.removePrefix("MPED")
-            var addedToken: String? = null
-            playlistEdits.runSessionPlaylistEdit("SE", requireEditableId = false) { requestTube, id, _ ->
-                val response =
-                    if (saved) {
-                        requestTube.addToPlaylist(YouTubeClient.WEB_REMIX, id, videoId)
-                    } else {
-                        val setVideoId =
-                            playlistSetVideoId
-                                ?: YouTubeRepository(requestTube)
-                                    .getPlaylistPages(id, applyContentFilters = false)
-                                    .firstOrNull { page -> page.songs.any { it.id == videoId && it.playlistSetVideoId != null } }
-                                    ?.songs
-                                    ?.firstOrNull { it.id == videoId && it.playlistSetVideoId != null }
-                                    ?.playlistSetVideoId
-                                ?: error("Saved episode entry was not found")
-                        requestTube.removePlaylistSong(YouTubeClient.WEB_REMIX, id, setVideoId, videoId)
-                    }
-                check(response.status.isSuccess()) { "Episode library update failed with HTTP ${response.status.value}" }
-                val acknowledgement = response.bodyLimited<JsonObject>(SMALL_RESPONSE_LIMIT)
-                check(acknowledgement["status"]?.jsonPrimitive?.contentOrNull == "STATUS_SUCCEEDED") {
-                    "Episode library update was rejected"
-                }
-                if (saved) {
-                    addedToken =
-                        try {
-                            acknowledgement["playlistEditResults"]
-                                ?.jsonArray
-                                ?.firstNotNullOfOrNull { result ->
-                                    result.jsonObject["playlistEditVideoAddedResultData"]
-                                        ?.jsonObject
-                                        ?.get("setVideoId")
-                                        ?.jsonPrimitive
-                                        ?.contentOrNull
-                                }
-                        } catch (error: CancellationException) {
-                            throw error
-                        } catch (_: Exception) {
-                            null
-                        }
-                }
-            }
-            Result.success(addedToken)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -2254,30 +2150,6 @@ class YouTubeRepository(
             }
         }
 
-    fun canManagePlaylists(): Boolean = playlistEdits.canManagePlaylists()
-
-    internal suspend fun saveAlbumToLibrary(albumId: String): AlbumItem {
-        val session = innerTube.sessionSnapshot()
-        check(innerTube.hasSapCookieAuth(session))
-        val response = innerTube.browse(YouTubeClient.WEB_REMIX, browseId = albumId, setLogin = true)
-        check(response.status.isSuccess()) { "Album browse failed with HTTP ${response.status.value}" }
-        val album =
-            checkNotNull(
-                YouTubeAlbumParser.parseAlbumHeader(response.bodyLimited<BrowseResponse>(FEED_RESPONSE_LIMIT), albumId),
-            ).item
-        check(album.title.isNotBlank())
-        val playlistId = checkNotNull(album.playlistId?.takeIf { it.isNotBlank() })
-        requireCurrentSession(session)
-        setPlaylistSaved(playlistId, true).getOrThrow()
-        requireCurrentSession(session)
-        return album
-    }
-
-    suspend fun setPlaylistSaved(
-        playlistId: String,
-        saved: Boolean,
-    ): Result<Unit> = playlistEdits.setPlaylistSaved(playlistId, saved)
-
     private suspend fun resolvePlaylistEditability(
         playlistId: String,
         requestSession: InnerTube.SessionSnapshot,
@@ -2341,125 +2213,6 @@ class YouTubeRepository(
             synchronized(playlistLibraryLock) {
                 playlistEditability[key] = now to editable
                 while (playlistEditability.size > 500) playlistEditability.remove(playlistEditability.keys.first())
-            }
-        }
-    }
-
-    suspend fun createPlaylist(title: String): Result<String> {
-        val snapshot = LibraryBookmarkMutations.capture()
-        return playlistEdits.createPlaylist(title).onSuccess { id ->
-            if (innerTube.sessionSnapshot() == snapshot.session) {
-                LibraryBookmarkMutations.record(snapshot.accountKey, playlistLibraryKey(id), true)
-            }
-        }
-    }
-
-    suspend fun renamePlaylist(
-        playlistId: String,
-        title: String,
-    ): Result<Unit> = playlistEdits.renamePlaylist(playlistId, title)
-
-    suspend fun setPlaylistDescription(
-        playlistId: String,
-        description: String,
-    ): Result<Unit> = playlistEdits.setPlaylistDescription(playlistId, description)
-
-    suspend fun setPlaylistThumbnail(
-        playlistId: String,
-        image: ByteArray,
-    ): Result<String?> = playlistEdits.setPlaylistThumbnail(playlistId, image)
-
-    suspend fun removePlaylistThumbnail(playlistId: String): Result<String?> = playlistEdits.removePlaylistThumbnail(playlistId)
-
-    suspend fun deletePlaylist(playlistId: String): Result<Unit> =
-        editPlaylistMembership(playlistId) { playlistEdits.deletePlaylist(playlistId) }
-
-    suspend fun addPlaylistToPlaylist(
-        playlistId: String,
-        sourcePlaylistId: String,
-        session: PlaybackTrackingSession = playbackTrackingSession(),
-    ): Result<Unit> =
-        playlistMutation {
-            playlistAddMutex.withLock {
-                reconcilePlaylistAttempts(session, playlistId.removePrefix("VL"), songIds = null)
-                editPlaylistMembership(playlistId) {
-                    playlistEdits.addPlaylistToPlaylist(playlistId, sourcePlaylistId, session.snapshot)
-                }.getOrThrow()
-                PlaylistChanges.notifyChanged(playlistId)
-            }
-        }
-
-    suspend fun addToPlaylist(
-        playlistId: String,
-        videoId: String,
-        allowDuplicate: Boolean = true,
-        notifyChange: Boolean = true,
-        session: PlaybackTrackingSession = playbackTrackingSession(),
-    ): Result<Unit> =
-        playlistAddMutex.withLock {
-            addToPlaylistLocked(playlistId, videoId, allowDuplicate, notifyChange, session).map { }
-        }
-
-    internal suspend fun addToPlaylistLocked(
-        playlistId: String,
-        videoId: String,
-        allowDuplicate: Boolean,
-        notifyChange: Boolean,
-        session: PlaybackTrackingSession,
-    ): Result<String?> =
-        playlistMutation {
-            reconcilePlaylistAttempts(session, playlistId.removePrefix("VL"), setOf(videoId))
-            addPlaylistBatchLocked(playlistId, listOf(videoId), allowDuplicate, notifyChange, session).getOrThrow().singleOrNull()
-        }
-
-    internal suspend fun addPlaylistBatchLocked(
-        playlistId: String,
-        videoIds: List<String>,
-        allowDuplicate: Boolean = true,
-        notifyChange: Boolean = false,
-        session: PlaybackTrackingSession,
-    ): Result<List<String>> =
-        try {
-            playlistEdits.addToPlaylist(playlistId, videoIds, allowDuplicate, session.snapshot).also {
-                if (it.isFailure && it.exceptionOrNull() !is PlaylistSongAlreadyPresentException) {
-                    playlistMembership.invalidate(innerTube.sessionSnapshot(), playlistId)
-                }
-                if (it.isSuccess && notifyChange) PlaylistChanges.notifyChanged(playlistId)
-            }
-        } catch (error: CancellationException) {
-            playlistMembership.invalidate(innerTube.sessionSnapshot(), playlistId)
-            throw error
-        }
-
-    suspend fun movePlaylistSong(
-        playlistId: String,
-        setVideoId: String,
-        successorSetVideoId: String?,
-    ): Result<Unit> = playlistEdits.movePlaylistSong(playlistId, setVideoId, successorSetVideoId)
-
-    suspend fun removePlaylistSong(
-        playlistId: String,
-        setVideoId: String,
-        videoId: String,
-    ): Result<Unit> = editPlaylistMembership(playlistId) { playlistEdits.removePlaylistSong(playlistId, setVideoId, videoId) }
-
-    suspend fun removePlaylistSongs(
-        playlistId: String,
-        songs: List<Pair<String, String>>,
-    ): Result<Unit> = editPlaylistMembership(playlistId) { playlistEdits.removePlaylistSongs(playlistId, songs) }
-
-    private suspend fun editPlaylistMembership(
-        playlistId: String,
-        edit: suspend () -> Result<Unit>,
-    ): Result<Unit> {
-        val session = innerTube.sessionSnapshot()
-        playlistMembership.invalidate(session, playlistId)
-        return try {
-            edit()
-        } finally {
-            val current = innerTube.sessionSnapshot()
-            if (current == session || current.isDelegationInstallationOf(session) || current.isVisitorPublicationOf(session)) {
-                playlistMembership.invalidate(current, playlistId)
             }
         }
     }

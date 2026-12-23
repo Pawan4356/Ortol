@@ -17,12 +17,10 @@ import com.music.ortol.shared.db.refreshHistoryPlaylists
 import com.music.ortol.shared.db.repairRemotePlaylistMembership
 import com.music.ortol.shared.db.syncRemoteLibraryItems
 import com.music.ortol.shared.db.syncRemotePlaylists
-import com.music.ortol.shared.db.synchronizeUploadedSongs
 import com.music.ortol.shared.db.withDatabaseTransaction
 import com.music.ortol.shared.model.AlbumItem
 import com.music.ortol.shared.model.ArtistItem
 import com.music.ortol.shared.model.ArtistTiny
-import com.music.ortol.shared.model.BrowseItem
 import com.music.ortol.shared.model.EpisodeItem
 import com.music.ortol.shared.model.PlaylistItem
 import com.music.ortol.shared.model.PodcastItem
@@ -51,7 +49,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -75,8 +72,6 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.concurrent.Volatile
@@ -559,20 +554,10 @@ class LibraryViewModel(
         scope.launch {
             _uiState.update { it.copy(isLoading = it.items.isEmpty(), isRefreshing = it.items.isNotEmpty(), error = false) }
             try {
-                val canReconcile = repository.canManagePlaylists()
+                // Without a YouTube account there is no remote podcast library to reconcile.
                 val musicResult = repository.getCompleteLibraryItemsResult(force = force)
-                val (podcastsResult, episodesResult) =
-                    if (canReconcile) {
-                        loadPodcastLibrary(repository, canReconcile = true)
-                    } else {
-                        Result.success(emptyList<PodcastItem>()) to Result.success(emptyList<EpisodeItem>())
-                    }
-                if (musicResult.items.isEmpty() && musicResult.uploadedSongs == null && podcastsResult.isFailure &&
-                    episodesResult.isFailure
-                ) {
-                    throw podcastsResult.exceptionOrNull() ?: episodesResult.exceptionOrNull()
-                        ?: IllegalStateException("Library refresh failed")
-                }
+                val podcastsResult = Result.success(emptyList<PodcastItem>())
+                val episodesResult = Result.success(emptyList<EpisodeItem>())
                 val podcasts = podcastsResult.getOrDefault(emptyList())
                 val episodes = episodesResult.getOrDefault(emptyList())
                 if (!isCurrentRefresh()) {
@@ -593,18 +578,13 @@ class LibraryViewModel(
                     return@launch
                 }
                 val completeRefresh = musicResult.complete && podcastsResult.isSuccess && episodesResult.isSuccess
-                if (canReconcile && completeRefresh) {
-                    val allRemoteKeys = (musicItems + podcasts + episodes).mapTo(mutableSetOf(), ::libraryItemKey)
-                    LibraryDeletionTracker.reconcile(allRemoteKeys)
-                }
                 database?.let {
                     synchronizeRemote(
                         it,
                         remote,
                         podcasts,
                         episodes,
-                        reconcile = canReconcile && completeRefresh,
-                        uploadedSongs = musicResult.uploadedSongs.takeIf { canReconcile },
+                        reconcile = false,
                         bookmarkSnapshot = bookmarkSnapshot,
                     )
                 }
@@ -627,20 +607,6 @@ class LibraryViewModel(
                 cachedRemoteAccountKey = accountKey
                 cachedBookmarkSnapshot = bookmarkSnapshot
                 cachedRemoteRevision++
-                if (canReconcile && completeRefresh) {
-                    val trackedKeys =
-                        runCatching {
-                            Json.decodeFromString<Set<String>>(Settings.shared.lastRemoteLibraryItemKeysJson)
-                        }.getOrDefault(emptySet())
-                    reconciliationFilter =
-                        LibraryReconciliationFilter(
-                            accountKey,
-                            trackedKeys,
-                            remote.mapTo(mutableSetOf(), ::libraryItemKey),
-                            scanStartedAt,
-                            bookmarkSnapshot,
-                        )
-                }
                 YtLogger.w(
                     "LibrarySync",
                     "Refresh complete=$completeRefresh music=${musicResult.items.size} " +
@@ -789,9 +755,6 @@ class LibraryViewModel(
         val accountKey = currentLibraryAccountKey()
         val pageId = currentLibraryPageId()
         val albumFilter = Settings.shared.albumFilter
-        val useStoredPlaylists =
-            (Settings.shared.lastLibraryRefreshAccount == accountKey && observedPageId == pageId) ||
-                (!repository.canManagePlaylists() && Settings.shared.innerTubeCookie.isBlank())
 
         fun isCurrentRead() =
             deletionVersion == playlistDeletionVersion && currentLibraryAccountKey() == accountKey && currentLibraryPageId() == pageId
@@ -859,17 +822,7 @@ class LibraryViewModel(
                         )
                     val currentLocal = LibraryBookmarkMutations.filterRemoved(loadedLocal, localReadSnapshot)
                     val reconciled = activeReconciliationFilter?.filter(currentLocal, accountKey) ?: currentLocal
-                    val local =
-                        if (useStoredPlaylists) {
-                            reconciled
-                        } else {
-                            // Stored remote bookmarks have no owner. Only reuse rows confirmed for this account.
-                            val remoteKeys = accountRemoteItems.filterIsInstance<PlaylistItem>().mapTo(mutableSetOf(), ::libraryItemKey)
-                            reconciled.filter { item ->
-                                item !is PlaylistItem || item.isLocal || libraryItemKey(item) in remoteKeys ||
-                                    LibraryBookmarkMutations.choice(libraryItemKey(item)) == true
-                            }
-                        }
+                    val local = reconciled
                     val localKeys = local.mapTo(mutableSetOf(), ::libraryItemKey)
                     val remote =
                         accountRemoteItems.filterNot {
@@ -938,13 +891,8 @@ class LibraryViewModel(
         val dao = database.dao()
         return when (albumFilter) {
             AlbumFilter.LIKED -> {
-                val albums = items.filterIsInstance<AlbumItem>()
-                if (repository.canManagePlaylists()) {
-                    albums
-                } else {
-                    val likedIds = dao.bookmarkedAlbumIds().first().toSet()
-                    albums.filter { it.id in likedIds }
-                }
+                val likedIds = dao.bookmarkedAlbumIds().first().toSet()
+                items.filterIsInstance<AlbumItem>().filter { it.id in likedIds }
             }
 
             AlbumFilter.LIBRARY -> {
@@ -1119,7 +1067,7 @@ class LibraryViewModel(
             }
         val albums =
             if (LocalLibraryCollection.ALBUMS in collections) {
-                dao.albumsLikedByCreateDateAsc(includeSaved = !repository.canManagePlaylists()).first().map { it.toLibraryAlbumItem() }
+                dao.albumsLikedByCreateDateAsc(includeSaved = true).first().map { it.toLibraryAlbumItem() }
             } else {
                 emptyList()
             }
@@ -1236,7 +1184,6 @@ class LibraryViewModel(
         podcasts: List<PodcastItem>,
         episodes: List<EpisodeItem>,
         reconcile: Boolean,
-        uploadedSongs: List<SongItem>? = null,
         bookmarkSnapshot: LibraryBookmarkSnapshot = LibraryBookmarkMutations.capture(),
     ): Unit =
         LibraryBookmarkMutations.withLock {
@@ -1250,7 +1197,6 @@ class LibraryViewModel(
             PodcastLibrary.synchronize(database, podcasts, episodes)
             database.syncRemotePlaylists(items.filterIsInstance<PlaylistItem>(), newerChoices.keys)
             database.syncRemoteLibraryItems(items, now, newerChoices.keys)
-            uploadedSongs?.let { database.synchronizeUploadedSongs(it) }
             if (reconcile) {
                 val librarySongs = dao.songsByCreateDateAsc().first()
                 val uploadedKeys = librarySongs.filter { it.song.isUploaded && !it.song.isLocal }.map { "song:${it.song.id}" }
@@ -1330,34 +1276,6 @@ class LibraryViewModel(
         val error: Boolean = false,
     )
 }
-
-internal suspend fun loadPodcastLibrary(
-    repository: YouTubeRepository,
-    canReconcile: Boolean,
-): Pair<Result<List<PodcastItem>>, Result<List<EpisodeItem>>> =
-    coroutineScope {
-        val podcasts =
-            async {
-                try {
-                    Result.success(if (canReconcile) repository.getLibraryPodcastsForSync() else repository.getLibraryPodcasts())
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    Result.failure(error)
-                }
-            }
-        val episodes =
-            async {
-                try {
-                    Result.success(if (canReconcile) repository.getSavedEpisodesForSync() else repository.getSavedEpisodes())
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    Result.failure(error)
-                }
-            }
-        podcasts.await() to episodes.await()
-    }
 
 internal fun libraryAccountKey(
     dataSyncId: String,

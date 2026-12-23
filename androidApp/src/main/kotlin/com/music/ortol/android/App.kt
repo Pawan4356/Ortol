@@ -54,7 +54,6 @@ import com.music.ortol.shared.db.checkAndroidDatabaseVersion
 import com.music.ortol.shared.db.entities.toSongItem
 import com.music.ortol.shared.download.MissingDownloads
 import com.music.ortol.shared.equalizer.EqualizerProfiles
-import com.music.ortol.shared.playlist.PendingPlaylistAdds
 import com.music.ortol.shared.playback.PlaybackClientStats
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.SongLikeState
@@ -362,7 +361,6 @@ class App :
         get<CoroutineScope>().launch(Dispatchers.IO) { PlaybackClientStats.takeReportOnLaunch() }
         observeWidgetThemeChanges()
         SongMetadataState.bind(get<MusicDatabase>(), get<CoroutineScope>())
-        PendingPlaylistAdds.bind(get<MusicDatabase>(), get<CoroutineScope>())
         get<SongDownloadManager>().observeTrackedPlaylists(get<CoroutineScope>())
         get<CoroutineScope>().launch {
             PlaybackNetworkStateStore.state

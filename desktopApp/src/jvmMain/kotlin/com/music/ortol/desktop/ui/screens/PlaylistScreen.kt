@@ -91,7 +91,6 @@ import com.music.ortol.shared.generated.resources.playlist_removed_from_youtube
 import com.music.ortol.shared.generated.resources.playlist_rename_action
 import com.music.ortol.shared.generated.resources.playlist_unavailable
 import com.music.ortol.shared.generated.resources.playlist_update_failed
-import com.music.ortol.shared.generated.resources.playlist_update_partially_failed
 import com.music.ortol.shared.generated.resources.remove_custom_image
 import com.music.ortol.shared.generated.resources.remove_from_library
 import com.music.ortol.shared.generated.resources.remove_from_playlist
@@ -107,19 +106,16 @@ import com.music.ortol.shared.model.playlistOccurrenceIdentity
 import com.music.ortol.shared.model.playlistOccurrenceKey
 import com.music.ortol.shared.model.sortedForPlaylist
 import com.music.ortol.shared.playback.fromPlaylist
-import com.music.ortol.shared.playlist.PlaylistPartiallyUpdatedException
 import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.settings.HiddenLibraryItems
 import com.music.ortol.shared.settings.SavedPlaylistSongSorting
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.SongMetadataState
 import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.CollectionHeaderNavigation
 import com.music.ortol.shared.ui.components.EmptyPage
 import com.music.ortol.shared.ui.components.LoadingScreen
 import com.music.ortol.shared.ui.components.PlayerMenuAction
-import com.music.ortol.shared.ui.components.PlaylistCoverMethodDialog
 import com.music.ortol.shared.ui.components.PlaylistOrderControls
 import com.music.ortol.shared.ui.components.PopupContent
 import com.music.ortol.shared.ui.components.PopupVisibility
@@ -260,9 +256,7 @@ fun PlaylistScreen(
 
     val isLocal = playlistInfo?.isLocal == true || playlistInfo?.id?.startsWith("LP") == true
     val canRemoveFromLibrary = !isLocal && (PlaylistAlbumState.isPlaylistBookmarked || isEditable)
-    val canEditSingle = playlistInfo?.canEdit == true
-    val canEditMetadata = isEditable && (isLocal || GlobalYouTubeRepository.instance.canManagePlaylists())
-    var showCoverMethodDialog by remember(playlistInfo?.id) { mutableStateOf(false) }
+    val canEditMetadata = isEditable && isLocal
     var editError by remember { mutableStateOf<Throwable?>(null) }
     var coverError by remember { mutableStateOf(false) }
     val editCoverLabel = stringResource(Res.string.edit_playlist_cover)
@@ -292,10 +286,10 @@ fun PlaylistScreen(
             dest.absolutePath
         }.getOrNull()
 
-    fun handleRemoveDesktopCover(uploadToYouTube: Boolean) {
+    fun handleRemoveDesktopCover() {
         val id = playlistInfo?.id ?: return
         val previousCovers = coverFiles(id)
-        PlaylistAlbumState.removeSelectedPlaylistCover(uploadToYouTube) { result ->
+        PlaylistAlbumState.removeSelectedPlaylistCover { result ->
             result.onSuccess {
                 showCoverUpdated()
                 coverScope.launch(Dispatchers.IO) { previousCovers.forEach { val _ = runCatching { it.delete() } } }
@@ -317,15 +311,15 @@ fun PlaylistScreen(
         stagedDesktopCoverRemove = false
     }
 
-    fun applyStagedDesktopCover(uploadToYouTube: Boolean) {
+    fun applyStagedDesktopCover() {
         val info = playlistInfo ?: return
         if (stagedDesktopCoverRemove) {
-            handleRemoveDesktopCover(uploadToYouTube)
+            handleRemoveDesktopCover()
             return
         }
         val bytes = stagedDesktopCoverBytes ?: return
         val previousCovers = coverFiles(info.id)
-        if (!uploadToYouTube) {
+        run {
             coverScope.launch {
                 val path = withContext(Dispatchers.IO) { persistDesktopCoverBytes(bytes, info.id) }
                 if (PlaylistAlbumState.selectedPlaylistId != info.id) {
@@ -349,14 +343,6 @@ fun PlaylistScreen(
                     }
                 }
             }
-        } else {
-            PlaylistAlbumState.uploadSelectedPlaylistCover(bytes) { result ->
-                result.onFailure { coverError = true }
-                result.onSuccess {
-                    showCoverUpdated()
-                    coverScope.launch(Dispatchers.IO) { previousCovers.forEach { val _ = runCatching { it.delete() } } }
-                }
-            }
         }
     }
 
@@ -368,15 +354,9 @@ fun PlaylistScreen(
         showRenameDialog = true
     }
 
-    fun saveDesktopEdit(uploadToYouTube: Boolean? = null) {
+    fun saveDesktopEdit() {
         if (editSaving) return
         val info = playlistInfo ?: return
-        if (uploadToYouTube == null && (stagedDesktopCoverBytes != null || stagedDesktopCoverRemove) &&
-            !info.isLocal && canEditSingle && GlobalYouTubeRepository.instance.canManagePlaylists()
-        ) {
-            showCoverMethodDialog = true
-            return
-        }
         if (canEditMetadata && (editName != info.title || editDescription != info.description.orEmpty())) {
             if (editName.isBlank()) return
             editSaving = true
@@ -384,17 +364,16 @@ fun PlaylistScreen(
             PlaylistAlbumState.updateSelectedPlaylist(editName, editDescription) { result ->
                 editSaving = false
                 val error = result.exceptionOrNull()
-                if (error == null || error is PlaylistPartiallyUpdatedException) {
-                    applyStagedDesktopCover(uploadToYouTube == true)
+                if (error == null) {
+                    applyStagedDesktopCover()
                     clearStagedDesktopCover()
                     showRenameDialog = false
-                    editError = error
                 } else {
                     editFailed = true
                 }
             }
         } else {
-            applyStagedDesktopCover(uploadToYouTube == true)
+            applyStagedDesktopCover()
             clearStagedDesktopCover()
             showRenameDialog = false
         }
@@ -402,7 +381,6 @@ fun PlaylistScreen(
 
     fun cancelDesktopEdit() {
         if (editSaving) return
-        showCoverMethodDialog = false
         clearStagedDesktopCover()
         showRenameDialog = false
     }
@@ -928,16 +906,6 @@ fun PlaylistScreen(
         )
     }
 
-    PopupVisibility(visible = showCoverMethodDialog) {
-        PlaylistCoverMethodDialog(
-            onDismiss = { showCoverMethodDialog = false },
-            onSelect = { uploadToYouTube ->
-                showCoverMethodDialog = false
-                saveDesktopEdit(uploadToYouTube)
-            },
-        )
-    }
-
     PopupContent(editError) { error ->
         AlertDialog(
             onDismissRequest = { editError = null },
@@ -945,15 +913,7 @@ fun PlaylistScreen(
                 TextButton(onClick = { editError = null }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.ok)) }
             },
             text = {
-                Text(
-                    stringResource(
-                        if (error is PlaylistPartiallyUpdatedException) {
-                            Res.string.playlist_update_partially_failed
-                        } else {
-                            Res.string.playlist_update_failed
-                        },
-                    ),
-                )
+                Text(stringResource(Res.string.playlist_update_failed))
             },
         )
     }

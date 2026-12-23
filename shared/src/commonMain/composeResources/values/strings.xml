@@ -286,11 +286,6 @@
     <string name="edit_playlist">Edit playlist</string>
     <!-- Translators: Action label for editing the playlist cover image. -->
     <string name="edit_playlist_cover">Edit playlist cover</string>
-    <string name="playlist_cover_local">Only in Ortol</string>
-    <string name="playlist_cover_local_description">Change the cover on this device without changing YouTube Music.</string>
-    <string name="playlist_cover_youtube">Sync with YouTube Music</string>
-    <!-- Translators: Notice explaining that a YouTube Music account must be verified to change a synced playlist cover. -->
-    <string name="edit_playlist_cover_note">Syncing a playlist cover with YouTube Music requires a Google account verified with a phone number.</string>
     <!-- Translators: Notice that the new playlist cover takes a moment to appear after selecting an image. -->
     <!-- Translators: Action label for choosing a replacement image from the device library. -->
     <string name="choose_from_library">Choose from library</string>
@@ -5033,9 +5028,7 @@
     <string name="skip_all">Skip all</string>
     <string name="copy_error">Copy error</string>
     <string name="playlist_save_stopped">Stopped adding to %1$s. Retry to finish.</string>
-    <string name="playlist_cache_failed">Saved to %1$s on YouTube. Retry to refresh this device.</string>
     <string name="playlist_save_failed">Couldn't add to %1$s</string>
-    <string name="playlist_save_pending">Saved to %1$s. Will sync when online.</string>
     <string name="playlist_save_skipped">Skipped duplicates in %1$s</string>
     <string name="playlist_add_progress">Processed %1$d of %2$d tracks</string>
     <string name="delete_upload">Delete upload</string>
@@ -5195,7 +5188,6 @@
     <string name="metroeq_delete_profile_confirm">Delete the saved profile “%1$s”?</string>
     <string name="metroeq_switch_profile_confirm">Save your changes before switching profiles?</string>
     <string name="metroeq_discard_changes">Discard</string>
-    <string name="playlist_update_partially_failed">Playlist renamed, but the description could not be saved. Try editing the description again.</string>
     <string name="ios_screen_privacy">Hide screen previews and recordings</string>
     <string name="ios_screen_privacy_description">Hide app content in the app switcher and during screen recording or mirroring. iOS still allows screenshots.</string>
     <string name="speed_dial_surprise_action">Open a random item</string>
