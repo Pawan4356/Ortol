@@ -7,29 +7,41 @@
 
 package com.music.ortol.shared.ui.settings
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.deviceconnect.DcSyncState
 import com.music.ortol.shared.deviceconnect.DeviceConnectDirectConnection
 import com.music.ortol.shared.deviceconnect.DeviceConnectManager
 import com.music.ortol.shared.deviceconnect.DeviceConnectPlaybackStatus
+import com.music.ortol.shared.deviceconnect.DeviceConnectQrCode
 import com.music.ortol.shared.deviceconnect.deviceConnectDeviceMetadata
 import com.music.ortol.shared.deviceconnect.deviceConnectPeerStatus
+import com.music.ortol.shared.deviceconnect.deviceConnectQrPayload
 import com.music.ortol.shared.generated.resources.*
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.sync.LibrarySyncStatus
 import com.music.ortol.shared.sync.LibrarySyncStatusStore
 import com.music.ortol.shared.sync.SyncDeletions
+import com.music.ortol.shared.sync.SyncPlaylistChoice
+import com.music.ortol.shared.sync.isSyncable
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
+import org.koin.mp.KoinPlatform
 
 data class DeviceConnectSettingsHost(
     val state: StateFlow<DeviceConnectManager.State>,
@@ -46,6 +58,8 @@ data class DeviceConnectSettingsHost(
     val onForget: (String) -> Unit,
     /** Starts a library sync with a paired device; null hides the Library sync group. */
     val onSyncLibrary: ((String) -> Unit)? = null,
+    /** Opens the camera to scan another device's sync QR code; null where there is no camera scanner. */
+    val onScanQr: (() -> Unit)? = null,
 )
 
 private fun parseServerPort(input: String): Int? {
@@ -207,7 +221,7 @@ internal fun SettingsUiRegistryBuilder.deviceConnectPage(host: DeviceConnectSett
                 ) { host.onForget(device.deviceId) }
             }
         }
-        host.onSyncLibrary?.let { onSync -> librarySyncGroup(state, enabled, pairedIds, onSync) }
+        host.onSyncLibrary?.let { onSync -> librarySyncGroup(state, enabled, pairedIds, onSync, host.onScanQr) }
         group("deviceConnectAdvanced", stringResource(Res.string.advanced), enabled = enabled) {
             custom("deviceConnectDirect", stringResource(Res.string.device_connect_direct_title), enabled = state.serverRunning) {
                 if (enabled) {
@@ -237,6 +251,7 @@ private fun SettingsPageRegistryBuilder.librarySyncGroup(
     enabled: Boolean,
     pairedIds: Set<String>,
     onSync: (String) -> Unit,
+    onScanQr: (() -> Unit)?,
 ) {
     val status by LibrarySyncStatusStore.state.collectAsState()
     val deleted by SyncDeletions.state.collectAsState()
@@ -298,12 +313,25 @@ private fun SettingsPageRegistryBuilder.librarySyncGroup(
             ) { onSync(peer.id) }
         }
         if (state.serverRunning && state.localAddress.isNotBlank()) {
-            action(
+            val payload = deviceConnectQrPayload(state.localAddress, state.serverPort)
+            custom(
                 id = "librarySyncThisDevice",
                 title = stringResource(Res.string.library_sync_this_device, "${state.localAddress}:${state.serverPort}"),
                 description = stringResource(Res.string.library_sync_this_device_hint),
-                enabled = false,
-            ) {}
+            ) {
+                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    DeviceConnectQrCode(payload)
+                }
+            }
+        }
+        if (onScanQr != null) {
+            action(
+                id = "librarySyncScanQr",
+                title = stringResource(Res.string.library_sync_scan_qr),
+                description = stringResource(Res.string.library_sync_scan_qr_description),
+                enabled = state.serverRunning && !running,
+                onClick = onScanQr,
+            )
         }
         action(
             id = "librarySyncDeleted",
@@ -313,6 +341,27 @@ private fun SettingsPageRegistryBuilder.librarySyncGroup(
             confirmationMessage = stringResource(Res.string.library_sync_deleted_items_clear_message),
             enabled = deleted != com.music.ortol.shared.sync.DoNotResync.EMPTY,
         ) { SyncDeletions.clear() }
+    }
+    val database = remember { KoinPlatform.getKoinOrNull()?.getOrNull<MusicDatabase>() }
+    val playlists by remember(database) {
+        database?.dao()?.allPlaylists()?.map { all -> all.filter { it.isSyncable() } } ?: flowOf(emptyList())
+    }.collectAsState(emptyList())
+    val excluded by SyncPlaylistChoice.excluded.collectAsState()
+    if (playlists.isNotEmpty()) {
+        group(
+            "librarySyncPlaylists",
+            stringResource(Res.string.library_sync_playlists_title),
+            description = stringResource(Res.string.library_sync_playlists_description),
+            enabled = enabled,
+        ) {
+            playlists.forEach { playlist ->
+                switch(
+                    id = "librarySyncPlaylist:${playlist.id}",
+                    title = playlist.name,
+                    checked = playlist.id !in excluded,
+                ) { included -> SyncPlaylistChoice.setIncluded(playlist.id, included) }
+            }
+        }
     }
 }
 

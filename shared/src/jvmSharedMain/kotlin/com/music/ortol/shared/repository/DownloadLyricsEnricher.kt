@@ -21,6 +21,8 @@ class DownloadLyricsEnricher(
     private val cachedIds: suspend (List<String>) -> Set<String>,
     private val fetch: suspend (SongItem) -> Unit,
     private val isDownloaded: suspend (String) -> Boolean,
+    /** Songs whose lyrics are saved, found now or already there at [restore]. */
+    private val onSaved: (List<String>) -> Unit = {},
 ) {
     private val jobs = ConcurrentHashMap<String, Job>()
 
@@ -30,6 +32,7 @@ class DownloadLyricsEnricher(
         songs.chunked(500).forEach { batch ->
             val completed = cachedIds(batch.map { it.id })
             batch.filter { it.id !in completed }.forEach(::enqueue)
+            onSaved(batch.map { it.id }.filter { it in completed })
         }
     }
 
@@ -55,7 +58,10 @@ class DownloadLyricsEnricher(
                                 Logger.e(TAG, "Lyrics remain pending for ${song.id}", e)
                                 false
                             }
-                        if (completed) break
+                        if (completed) {
+                            onSaved(listOf(song.id))
+                            break
+                        }
                         delay(retryDelay)
                         retryDelay = (retryDelay * 2).coerceAtMost(3_600_000L)
                     }

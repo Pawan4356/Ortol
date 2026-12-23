@@ -9,6 +9,7 @@
 
 package com.music.ortol.android.ui.screens
 
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,13 +30,20 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import com.music.ortol.android.deviceconnect.AndroidDeviceConnect
 import com.music.ortol.android.playback.LocalPlayerConnection
 import com.music.ortol.android.ui.component.AdaptiveModalBottomSheet
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import com.music.ortol.shared.cast.CastState
+import com.music.ortol.shared.deviceconnect.parseDeviceConnectQr
+import com.music.ortol.shared.generated.resources.Res
+import com.music.ortol.shared.generated.resources.library_sync_scan_qr_invalid
+import com.music.ortol.shared.generated.resources.library_sync_scan_qr_prompt
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.sync.LibrarySync
 import com.music.ortol.shared.ui.components.ConnectedDevicesContent
 import com.music.ortol.shared.ui.components.rememberModalSheetState
 import com.music.ortol.shared.ui.settings.DeviceConnectSettingsHost
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -121,6 +129,19 @@ fun rememberDeviceConnectSettingsHost(): DeviceConnectSettingsHost {
     LaunchedEffect(Settings.shared.deviceConnectEnabled) {
         if (Settings.shared.deviceConnectEnabled) manager.refreshPairingState()
     }
+    val scanPrompt = stringResource(Res.string.library_sync_scan_qr_prompt)
+    val scanInvalid = stringResource(Res.string.library_sync_scan_qr_invalid)
+    // The scanner asks for the camera permission itself.
+    val scanner =
+        rememberLauncherForActivityResult(ScanContract()) { result ->
+            val contents = result.contents ?: return@rememberLauncherForActivityResult
+            val address = parseDeviceConnectQr(contents)
+            if (address != null) {
+                manager.connectDirect(address)
+            } else {
+                Toast.makeText(context, scanInvalid, Toast.LENGTH_SHORT).show()
+            }
+        }
     return DeviceConnectSettingsHost(
         state = manager.state,
         playbackState = manager.remote.state,
@@ -143,5 +164,14 @@ fun rememberDeviceConnectSettingsHost(): DeviceConnectSettingsHost {
         onCancelPairing = manager::rejectPairing,
         onForget = { id -> scope.launch { manager.forget(id) } },
         onSyncLibrary = LibrarySync::syncWith,
+        onScanQr = {
+            scanner.launch(
+                ScanOptions()
+                    .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                    .setPrompt(scanPrompt)
+                    .setBeepEnabled(false)
+                    .setOrientationLocked(false),
+            )
+        },
     )
 }

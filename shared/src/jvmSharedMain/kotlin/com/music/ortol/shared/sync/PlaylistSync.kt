@@ -19,13 +19,11 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** Playlists made on a device (not saved YouTube playlists, not the built-in Liked/Downloaded lists). */
-internal fun PlaylistEntity.isSyncable(): Boolean = browseId == null && isEditable && id.startsWith("LP") && '_' !in id
-
+/** This device's playlists that library sync sends, with the songs in them. */
 internal suspend fun MusicDatabase.localSyncPlaylists(deviceId: String): Pair<List<SyncPlaylist>, List<SongItem>> {
     val songs = LinkedHashMap<String, SongItem>()
     val playlists =
-        dao().allPlaylists().first().filter { it.isSyncable() }.map { entity ->
+        dao().allPlaylists().first().filter { it.isSyncable() && SyncPlaylistChoice.isIncluded(it.id) }.map { entity ->
             val members = dao().playlistSongs(entity.id).first()
             members.forEach { songs.putIfAbsent(it.song.id, it.song.toSongItem()) }
             SyncPlaylist(

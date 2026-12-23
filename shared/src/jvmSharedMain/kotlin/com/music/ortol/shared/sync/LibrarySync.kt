@@ -187,7 +187,7 @@ object LibrarySync {
             val local = buildManifest()
             val remote = fetchManifest(endpoint)
             check(remote.deviceId == peerDeviceId) { "$peerName answered with another device's library" }
-            val plan = planSync(local, remote, SyncDeletions.state.value)
+            val plan = planSync(local, remote, SyncDeletions.state.value) { SyncPlaylistChoice.isIncluded(it.id) }
             status.value = LibrarySyncStatus.Running(peerName, songsTotal = plan.tracksToPull.size, bytesTotal = plan.bytesToPull)
 
             val received = AtomicInteger()

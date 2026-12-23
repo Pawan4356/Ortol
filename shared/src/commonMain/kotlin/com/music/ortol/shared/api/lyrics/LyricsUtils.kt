@@ -60,6 +60,25 @@ object LyricsUtils {
         }
     }
 
+    /**
+     * Lyrics as other players read them from a file's tags: LRC lines when they are timed, plain text when not.
+     * Null when there is nothing to show.
+     */
+    fun embeddableLyrics(raw: String): String? {
+        val lines = parseLyrics(raw).filter { !it.isBackground && it.text.isNotBlank() }
+        if (lines.isEmpty()) return null
+        if (lyricsTimingKind(lines) == LyricsTimingKind.UNSYNCED) return lines.joinToString("\n") { it.text.trim() }
+        return lines.joinToString("\n") { "[${lrcTimestamp(it.time)}]${it.text.trim()}" }
+    }
+
+    private fun lrcTimestamp(timeMs: Long): String {
+        val time = timeMs.coerceAtLeast(0L)
+        val minutes = (time / 60_000L).toString().padStart(2, '0')
+        val seconds = ((time / 1_000L) % 60L).toString().padStart(2, '0')
+        val hundredths = ((time % 1_000L) / 10L).toString().padStart(2, '0')
+        return "$minutes:$seconds.$hundredths"
+    }
+
     fun toPlainText(lines: List<LyricsEntry>): String =
         lines.joinToString("\n") { line ->
             listOfNotNull(line.text, line.backgroundText?.takeIf { it.isNotBlank() }).joinToString("\n")

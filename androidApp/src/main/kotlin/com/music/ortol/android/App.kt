@@ -29,6 +29,7 @@ import coil3.SingletonImageLoader
 import com.music.ortol.android.backup.BackupRestoreManager
 import com.music.ortol.android.deviceconnect.AndroidDeviceConnect
 import com.music.ortol.android.deviceconnect.AndroidSyncLibrary
+import com.music.ortol.android.deviceconnect.LibrarySyncService
 import com.music.ortol.android.di.appModule
 import com.music.ortol.android.locale.AppLocale
 import com.music.ortol.android.onboarding.LegacyInstallMigration
@@ -344,7 +345,12 @@ class App :
     }
 
     private fun startDatabaseDependentServices() {
-        LibrarySync.install(AndroidSyncLibrary(applicationContext, get(), get()), AndroidDeviceConnect.manager, get())
+        LibrarySync.install(
+            AndroidSyncLibrary(applicationContext, get(), get()) { song -> get<SongDownloadManager>().onSyncedDownload(song) },
+            AndroidDeviceConnect.manager,
+            get(),
+        )
+        LibrarySyncService.follow(applicationContext, get())
         MissingDownloads.redownloader = { ids ->
             val database = get<MusicDatabase>()
             get<SongDownloadManager>().downloadAll(ids.mapNotNull { database.dao().getSongById(it)?.toSongItem() })

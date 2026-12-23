@@ -23,6 +23,8 @@ internal class AndroidSyncLibrary(
     context: Context,
     private val audioCacheManager: AudioCacheManager,
     private val database: MusicDatabase,
+    /** Runs after a received song is stored, so its lyrics are saved like a finished download's. */
+    private val onImported: (SongItem) -> Unit = {},
 ) : SyncLocalLibrary {
     override val stateDirectory: File = File(context.filesDir, "library-sync").also { it.mkdirs() }
 
@@ -64,5 +66,5 @@ internal class AndroidSyncLibrary(
         song: SongItem,
         file: File,
         mimeType: String,
-    ): Boolean = audioCacheManager.importSyncedDownload(song, file, mimeType)
+    ): Boolean = audioCacheManager.importSyncedDownload(song, file, mimeType).also { if (it) onImported(song) }
 }

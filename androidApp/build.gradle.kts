@@ -421,6 +421,7 @@ dependencies {
     implementation(project(":shared"))
 
     implementation(libs.activity)
+    implementation(libs.zxing.android.embedded)
     implementation(libs.androidx.exifinterface)
     implementation(libs.lifecycle.process)
     implementation(libs.androidx.work.runtime)

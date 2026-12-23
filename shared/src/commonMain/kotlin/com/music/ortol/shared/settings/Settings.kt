@@ -745,6 +745,9 @@ class Settings(
     /** Library sync's private don't-re-sync list, JSON; see [com.music.ortol.shared.sync.SyncDeletions]. */
     var syncDoNotResync by preference("")
 
+    /** JSON list of playlist ids kept out of library sync; see [com.music.ortol.shared.sync.SyncPlaylistChoice]. */
+    var syncExcludedPlaylists by preference("")
+
     /** JSON list of videoIds whose downloaded files went missing; see MissingDownloads. */
     var missingDownloads by preference("")
     var deviceConnectDeviceId by preference("")

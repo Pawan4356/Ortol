@@ -23,12 +23,14 @@ import com.music.ortol.shared.playback.downloadAudioQuality
 import com.music.ortol.shared.playback.downloadSabrAudio
 import com.music.ortol.shared.playback.resolveInPreferredDownloadFormat
 import com.music.ortol.shared.playback.sponsorblock.SponsorBlockClient
+import com.music.ortol.shared.repository.DownloadLyricsEmbedder
 import com.music.ortol.shared.repository.DownloadLyricsEnricher
 import com.music.ortol.shared.repository.LyricsRepository
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.sync.SyncDeletions
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.SongLikeState
+import com.music.ortol.shared.storage.AudioLyricsTags
 import com.music.ortol.shared.storage.DownloadedPlaylists
 import com.music.ortol.shared.storage.PlaylistDownloadBatch
 import com.music.ortol.shared.storage.PlaylistSubscription
@@ -229,6 +231,15 @@ object DownloadManager {
             },
             fetch = { song -> cacheDownloadLyrics(song) },
             isDownloaded = { songId -> isDownloaded(songId) },
+            onSaved = { ids -> lyricsEmbedder.enqueue(ids) },
+        )
+    }
+    private val lyricsEmbedder by lazy {
+        DownloadLyricsEmbedder(
+            scope,
+            stateFile = File(downloadMetadataFile.parentFile, "lyrics-embedded.tsv"),
+            lyricsFor = { songId -> database?.let { DownloadLyricsEmbedder.savedLyrics(it, songId) } },
+            embed = ::embedDownloadLyrics,
         )
     }
     private val metadataLock = Any()
@@ -428,6 +439,26 @@ object DownloadManager {
             "image/webp" -> ".webp"
             "image/avif" -> ".avif"
             else -> if (isImage) ".jpg" else ".audio"
+        }
+
+    /** Writes saved lyrics into a downloaded file; see DownloadLyricsEmbedder for what the result means. */
+    private suspend fun embedDownloadLyrics(
+        songId: String,
+        lyrics: String,
+    ): Boolean? =
+        withContext(Dispatchers.IO) {
+            val file = getDownloadMetadata(songId)?.let(::availableDownloadAudio) ?: return@withContext null
+            val temp = File(file.parentFile, ".${file.name}.lyrics.tmp")
+            try {
+                when {
+                    !AudioLyricsTags.write(file, temp, lyrics) -> false
+                    // Fails while Windows has the file open for playback; it is tried again on a later start.
+                    !promoteTempFile(temp, file, MIN_AUDIO_BYTES) -> null
+                    else -> true
+                }
+            } finally {
+                temp.delete()
+            }
         }
 
     internal fun promoteTempFile(
@@ -1252,6 +1283,7 @@ object DownloadManager {
             cancelDownloadJobs(ids, activeJobs)
             cancelDownloadJobs(ids, enrichmentJobs)
             lyricsEnricher.cancel(ids)
+            lyricsEmbedder.forget(ids)
             val failed = _downloadedFiles.value.filter { it.songId in ids && !deleteStoredFiles(it) }.mapTo(mutableSetOf()) { it.songId }
             val removed = ids - failed
             SyncDeletions.recordTracks(_downloadedFiles.value.map { it.songId }.filter { it in removed })

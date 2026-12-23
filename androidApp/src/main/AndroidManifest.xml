@@ -222,6 +222,16 @@
             android:exported="false"
             android:process=":potoken" />
 
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="fullSensor"
+            tools:replace="android:screenOrientation" />
+
+        <service
+            android:name="com.music.ortol.android.deviceconnect.LibrarySyncService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <service
             android:name="com.music.ortol.android.playback.DownloadService"
             android:exported="false"

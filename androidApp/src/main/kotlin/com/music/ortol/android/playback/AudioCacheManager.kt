@@ -48,6 +48,7 @@ import com.music.ortol.shared.playback.ffmpeg.SabrInputStream
 import com.music.ortol.shared.playback.findPlaybackHttpStatusCode
 import com.music.ortol.shared.playback.matchesDownloadFormat
 import com.music.ortol.shared.settings.Settings
+import com.music.ortol.shared.storage.AudioLyricsTags
 import com.music.ortol.shared.storage.audioCacheBudget
 import com.music.ortol.shared.sync.SyncDeletions
 import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
@@ -620,6 +621,64 @@ class AudioCacheManager(
                 )
             }
             database.dao().cachedAudio(song.id)?.kind == KIND_DOWNLOAD
+        }
+
+    /**
+     * Writes [lyrics] into a download's file (see DownloadLyricsEmbedder): true when written, false when the file
+     * cannot hold them, null when the download is gone or the write should be tried again later.
+     */
+    internal suspend fun embedLyrics(
+        songId: String,
+        lyrics: String,
+    ): Boolean? =
+        withContext(Dispatchers.IO) {
+            storageLock.song(songId) {
+                val entry = database.dao().cachedAudio(songId)?.takeIf { it.kind == KIND_DOWNLOAD } ?: return@song null
+                val path = entry.filePath
+                if (LegacyAudioFile.fromPath(context, path) != null) return@song false
+                if (isContentUri(path)) {
+                    val work = File(context.cacheDir, "lyrics-tags").also { it.mkdirs() }
+                    val name = songId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+                    val original = File(work, "$name.audio")
+                    val tagged = File(work, "$name.tagged")
+                    try {
+                        val uri = path.toUri()
+                        context.contentResolver.openInputStream(uri)?.use { input -> original.outputStream().use { input.copyTo(it) } }
+                            ?: return@song null
+                        if (!AudioLyricsTags.write(original, tagged, lyrics)) return@song false
+                        try {
+                            context.contentResolver.openOutputStream(uri, "wt")?.use { output -> tagged.inputStream().use { it.copyTo(output) } }
+                                ?: return@song null
+                        } catch (error: Exception) {
+                            // Put the untouched file back so a failed write never leaves a broken download.
+                            runCatching {
+                                context.contentResolver.openOutputStream(uri, "wt")?.use { output ->
+                                    original.inputStream().use { it.copyTo(output) }
+                                }
+                            }
+                            throw error
+                        }
+                        database.dao().upsert(entry.copy(fileSize = tagged.length()))
+                        true
+                    } finally {
+                        original.delete()
+                        tagged.delete()
+                    }
+                } else {
+                    val file = File(path).takeIf(File::isFile) ?: return@song null
+                    val tagged = File(file.parentFile, ".${file.name}.lyrics.tmp")
+                    try {
+                        if (!AudioLyricsTags.write(file, tagged, lyrics)) return@song false
+                        // A rename replaces the file in one step, so a song that is playing keeps reading the old one.
+                        if (!tagged.renameTo(file)) return@song null
+                        database.dao().upsert(entry.copy(fileSize = file.length()))
+                        if (isShared(KIND_DOWNLOAD)) MediaScannerConnection.scanFile(context, arrayOf(path), arrayOf(entry.mimeType), null)
+                        true
+                    } finally {
+                        tagged.delete()
+                    }
+                }
+            }
         }
 
     // A corrupt cached file fails on every play; dropping it lets the next play stream and cache again.

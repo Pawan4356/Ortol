@@ -27,6 +27,7 @@ import com.music.ortol.shared.db.entities.toSongItem
 import com.music.ortol.shared.download.MissingDownloads
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.playback.sponsorblock.SponsorBlockClient
+import com.music.ortol.shared.repository.DownloadLyricsEmbedder
 import com.music.ortol.shared.repository.DownloadLyricsEnricher
 import com.music.ortol.shared.repository.LyricsRepository
 import com.music.ortol.shared.playback.IncompleteAudioDownloadException
@@ -63,6 +64,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.koin.mp.KoinPlatform
 import timber.log.Timber
+import java.io.File
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -90,12 +92,20 @@ class SongDownloadManager(
 
     // Separate from the queue worker so lyric lookups never hold up audio downloads.
     private val lyricsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lyricsEmbedder =
+        DownloadLyricsEmbedder(
+            scope = lyricsScope,
+            stateFile = File(context.filesDir, "lyrics-embedded.tsv"),
+            lyricsFor = { songId -> DownloadLyricsEmbedder.savedLyrics(database, songId) },
+            embed = audioCacheManager::embedLyrics,
+        )
     private val lyricsEnricher =
         DownloadLyricsEnricher(
             scope = lyricsScope,
             cachedIds = { ids -> database.dao().cachedLyricsIds(ids).toSet() },
             fetch = ::cacheDownloadLyrics,
             isDownloaded = { songId -> audioCacheManager.isDownloaded(songId) },
+            onSaved = lyricsEmbedder::enqueue,
         )
 
     init {
@@ -112,6 +122,9 @@ class SongDownloadManager(
             Timber.tag(TAG).w(e, "lyrics remain pending songId=%s", song.id)
         }
     }
+
+    /** Library sync stored [song] from another device: save its lyrics as for a finished download. */
+    internal fun onSyncedDownload(song: SongItem) = lyricsEnricher.enqueue(song)
 
     internal suspend fun flushQueue() {
         queueRestored.await()
@@ -169,13 +182,16 @@ class SongDownloadManager(
 
     suspend fun removeDownload(song: SongItem): Boolean {
         lyricsEnricher.cancel(setOf(song.id))
+        lyricsEmbedder.forget(setOf(song.id))
         cancel(song).join()
         persistence.flush()
         return audioCacheManager.removeDownload(song.id)
     }
 
     suspend fun clearDownloads(): Boolean {
-        SyncDeletions.recordTracks(database.dao().storedDownloadSongs().map { it.id })
+        val stored = database.dao().storedDownloadSongs().map { it.id }
+        SyncDeletions.recordTracks(stored)
+        lyricsEmbedder.forget(stored)
         cancelAll(clearHistory = true).join()
         persistence.flush()
         return audioCacheManager.clearDownloads()
