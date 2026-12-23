@@ -188,11 +188,8 @@ internal object TrackMatcher {
         track: ImportTrack,
         song: SongItem,
     ): Double {
-        val titleScore =
-            maxOf(
-                similarity(normalize(track.title), normalize(song.title)),
-                similarity(baseTitle(track.title), baseTitle(song.title)),
-            )
+        val fullTitleScore = similarity(normalize(track.title), normalize(song.title))
+        val titleScore = maxOf(fullTitleScore, similarity(baseTitle(track.title), baseTitle(song.title)))
         if (titleScore < 0.5) return 0.0
         val songArtists = song.artists.map { normalize(it.name) }
         val wanted = track.artists.map(::normalize)
@@ -220,6 +217,8 @@ internal object TrackMatcher {
             } else {
                 0.6 * titleScore + 0.4 * artistScore
             }
+        // An exact title wins ties, so "Love Story (Taylor's Version)" beats the original recording.
+        if (fullTitleScore == 1.0) total += 0.05
         // Prefer the original over live takes, covers and remixes the source didn't ask for.
         val sourceWords = tokens(normalize(track.title))
         if (tokens(normalize(song.title)).any { it in noiseWords && it !in sourceWords }) total -= 0.2
