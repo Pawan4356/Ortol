@@ -79,7 +79,6 @@ import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.album_link
 import com.music.ortol.shared.generated.resources.artist_link
 import com.music.ortol.shared.generated.resources.playlist_link
-import com.music.ortol.shared.generated.resources.search_history_removal_failed
 import com.music.ortol.shared.generated.resources.share_podcast
 import com.music.ortol.shared.generated.resources.share_song
 import com.music.ortol.shared.generated.resources.unable_to_load_podcast
@@ -161,10 +160,6 @@ fun SearchScreen(
     }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val historyRemovalFailed = stringResource(Res.string.search_history_removal_failed)
-    LaunchedEffect(searchUiState.historyMutationFailures) {
-        if (searchUiState.historyMutationFailures > 0) Toast.makeText(context, historyRemovalFailed, Toast.LENGTH_LONG).show()
-    }
 
     val addToPlaylist = LocalPlaylistAdder.current
     var showSongMenu by remember { mutableStateOf<SongItem?>(null) }

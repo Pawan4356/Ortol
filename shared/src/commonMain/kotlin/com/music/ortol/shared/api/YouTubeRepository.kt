@@ -163,11 +163,6 @@ internal suspend inline fun <reified T> HttpResponse.bodyLimited(maxBytes: Int):
     }
 }
 
-data class YouTubeSearchHistoryEntry(
-    val query: String,
-    val feedbackToken: String?,
-)
-
 data class SongPlayerInformation(
     val title: String? = null,
     val artist: String? = null,
@@ -1585,45 +1580,6 @@ class YouTubeRepository(
     internal val sessionFlow get() = innerTube.sessionFlow
 
     internal fun sessionSnapshot(): InnerTube.SessionSnapshot = innerTube.sessionSnapshot()
-
-    suspend fun getSearchHistory(): List<YouTubeSearchHistoryEntry>? = getSearchHistory(innerTube.sessionSnapshot())
-
-    internal suspend fun getSearchHistory(session: InnerTube.SessionSnapshot): List<YouTubeSearchHistoryEntry>? =
-        withSearchHistorySession(session) { it.getSearchHistory() }
-
-    suspend fun removeSearchHistoryItems(feedbackTokens: List<String>) =
-        removeSearchHistoryItems(feedbackTokens, innerTube.sessionSnapshot())
-
-    internal suspend fun removeSearchHistoryItems(
-        feedbackTokens: List<String>,
-        session: InnerTube.SessionSnapshot,
-    ) = withSearchHistorySession(session) { it.removeSearchHistoryItems(feedbackTokens) }
-
-    private suspend fun <T> withSearchHistorySession(
-        session: InnerTube.SessionSnapshot,
-        block: suspend (YouTubeSearchOperations) -> T,
-    ): T {
-        requireCurrentSession(session)
-        val requestTube = innerTube.createIsolatedSession(true)
-        requestTube.replaceSession(
-            session.cookie,
-            session.visitorData,
-            session.dataSyncId,
-            session.authUser,
-            session.useLoginForBrowse,
-            session.delegatedSessionId,
-        )
-        try {
-            return block(YouTubeSearchOperations(requestTube)).also { requireCurrentSession(session) }
-        } finally {
-            requestTube.close()
-        }
-    }
-
-    suspend fun clearSearchHistory(
-        initialFeedbackTokens: List<String>,
-        onProgress: (Int) -> Unit = {},
-    ) = searchOperations.clearSearchHistory(initialFeedbackTokens, onProgress)
 
     suspend fun searchFiltered(
         query: String,

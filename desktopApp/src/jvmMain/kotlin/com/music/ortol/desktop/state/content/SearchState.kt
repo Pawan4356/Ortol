@@ -13,13 +13,10 @@ import com.music.ortol.desktop.state.app.AppState
 import com.music.ortol.desktop.state.app.DesktopNavigation
 import com.music.ortol.desktop.state.app.UiState
 import com.music.ortol.shared.download.PastedLinkRequests
-import com.music.ortol.shared.generated.resources.Res
-import com.music.ortol.shared.generated.resources.search_history_removal_failed
 import com.music.ortol.shared.model.SearchFilter
 import com.music.ortol.shared.ui.navigation.Screen
 import com.music.ortol.shared.viewmodels.SearchViewModel
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 
 object SearchState {
     private val controller by lazy {
@@ -35,15 +32,7 @@ object SearchState {
 
     init {
         AppState.scope.launch {
-            controller.uiState.collect { state ->
-                val failed = state.historyMutationFailures > uiState.historyMutationFailures
-                uiState = state
-                if (failed) {
-                    AppState.scope.launch {
-                        AppState.snackbarHostState.showSnackbar(getString(Res.string.search_history_removal_failed))
-                    }
-                }
-            }
+            controller.uiState.collect { state -> uiState = state }
         }
     }
 

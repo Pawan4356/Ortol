@@ -12,7 +12,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -28,8 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -39,7 +36,6 @@ import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreProvider
 import coil3.imageLoader
 import com.music.ortol.android.BuildConfig
 import com.music.ortol.android.LocalMiniPlayerBottomInset
-import com.music.ortol.android.R
 import com.music.ortol.android.extensions.findActivity
 import com.music.ortol.android.locale.AppLocale
 import com.music.ortol.android.locale.rememberAppLanguageChoices
@@ -81,7 +77,6 @@ import com.music.ortol.shared.generated.resources.app_font_reset_description
 import com.music.ortol.shared.generated.resources.app_language_system
 import com.music.ortol.shared.generated.resources.calculating
 import com.music.ortol.shared.generated.resources.device_language
-import com.music.ortol.shared.generated.resources.search_history_removal_failed
 import com.music.ortol.shared.generated.resources.settings_storage_summary
 import com.music.ortol.shared.generated.resources.settings_updates_available_description
 import com.music.ortol.shared.generated.resources.updates_no_updates
@@ -101,7 +96,6 @@ import com.music.ortol.shared.ui.settings.SharedSettingsScreen
 import com.music.ortol.shared.ui.settings.settingsHomeSections
 import com.music.ortol.shared.ui.utils.rememberFileSizeFormatter
 import com.music.ortol.shared.viewmodels.PlayerViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -132,11 +126,6 @@ fun SettingsScreen(
     val homeViewModel: HomeViewModel = koinViewModel()
     val homeState by homeViewModel.shared.uiState.collectAsState()
     val searchViewModel: SearchViewModel = koinViewModel()
-    val searchState by searchViewModel.shared.uiState.collectAsState()
-    val historyRemovalFailed = stringResource(Res.string.search_history_removal_failed)
-    LaunchedEffect(searchState.historyMutationFailures) {
-        if (searchState.historyMutationFailures > 0) Toast.makeText(context, historyRemovalFailed, Toast.LENGTH_LONG).show()
-    }
     val scope = rememberCoroutineScope()
     val requireDownloadNotifications = rememberDownloadPermissionGate()
 

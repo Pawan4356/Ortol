@@ -2,16 +2,9 @@ package com.music.ortol.shared.api
 
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
-import com.music.ortol.shared.api.YouTubeResponseParser.feedbackToken
-import com.music.ortol.shared.api.YouTubeResponseParser.findAllObjects
-import com.music.ortol.shared.api.YouTubeResponseParser.findFirstObject
 import com.music.ortol.shared.api.YouTubeResponseParser.parseItem
-import com.music.ortol.shared.api.YouTubeResponseParser.runText
 import com.music.ortol.shared.api.YouTubeSearchParser.parseCardShelfItem
 import com.music.ortol.shared.api.YouTubeSearchParser.parseSearchResponse
-import com.music.ortol.shared.auth.isDelegationInstallationOf
-import com.music.ortol.shared.auth.isVisitorPublicationOf
-import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.model.AlbumItem
 import com.music.ortol.shared.model.AlbumTiny
 import com.music.ortol.shared.model.ArtistItem
@@ -37,9 +30,6 @@ import com.music.ortol.shared.utils.Logger
 import io.ktor.client.request.get
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
@@ -49,15 +39,12 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlin.time.Duration.Companion.milliseconds
 
 internal class YouTubeSearchOperations(
     private val innerTube: InnerTube,
     private val resolveSongAlbum: (suspend (SongItem) -> AlbumTiny?)? = null,
 ) {
     private companion object {
-        const val MAX_SEARCH_HISTORY_CLEAR_PAGES = 100
-        const val MAX_STALE_SEARCH_HISTORY_READS = 5
         const val TOP_RESULT_ALBUM_TIMEOUT_MS = 3_000L
     }
 
@@ -441,120 +428,6 @@ internal class YouTubeSearchOperations(
         } catch (_: Exception) {
             null
         }
-
-    suspend fun getSearchHistory(): List<YouTubeSearchHistoryEntry>? {
-        if (!innerTube.hasSapCookieAuth()) return null
-        return try {
-            val response =
-                innerTube
-                    .getSearchSuggestions(YouTubeClient.WEB_REMIX, input = "", setLogin = true)
-                    .also { check(it.status.isSuccess()) { "Search history read failed with HTTP ${it.status.value}" } }
-                    .bodyLimited<JsonObject>(SMALL_RESPONSE_LIMIT)
-            val currentRenderers = response.findAllObjects("historySuggestionRenderer").map { it to true }
-            val legacyRenderers = response.findAllObjects("searchSuggestionRenderer").map { it to false }
-            (currentRenderers + legacyRenderers)
-                .mapNotNull { (renderer, isHistoryRenderer) ->
-                    val feedbackToken =
-                        renderer["serviceEndpoint"]?.jsonObject.feedbackToken()
-                            ?: renderer["defaultServiceEndpoint"]?.jsonObject.feedbackToken()
-                            ?: renderer["toggledServiceEndpoint"]?.jsonObject.feedbackToken()
-                            ?: renderer
-                                .findFirstObject("feedbackEndpoint")
-                                ?.get("feedbackToken")
-                                ?.jsonPrimitive
-                                ?.contentOrNull
-                    val iconType =
-                        renderer["icon"]
-                            ?.jsonObject
-                            ?.get("iconType")
-                            ?.jsonPrimitive
-                            ?.contentOrNull
-                    if (!isHistoryRenderer && iconType != "HISTORY" && iconType != "SEARCH_HISTORY" && feedbackToken == null) {
-                        return@mapNotNull null
-                    }
-                    val query =
-                        renderer["suggestion"]?.jsonObject.runText()
-                            ?: renderer["navigationEndpoint"]
-                                ?.jsonObject
-                                ?.get("searchEndpoint")
-                                ?.jsonObject
-                                ?.get("query")
-                                ?.jsonPrimitive
-                                ?.contentOrNull
-                    query
-                        ?.trim()
-                        ?.takeIf(String::isNotEmpty)
-                        ?.let { YouTubeSearchHistoryEntry(it, feedbackToken) }
-                }.distinctBy { it.query.lowercase() }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    suspend fun removeSearchHistoryItems(feedbackTokens: List<String>) {
-        val tokens = feedbackTokens.filter(String::isNotBlank).distinct()
-        if (tokens.isEmpty()) return
-        val response = innerTube.feedback(YouTubeClient.WEB_REMIX, tokens)
-        check(response.status.isSuccess()) { "Search history removal failed with HTTP ${response.status.value}" }
-    }
-
-    suspend fun clearSearchHistory(
-        initialFeedbackTokens: List<String>,
-        onProgress: (Int) -> Unit,
-    ) {
-        val session = innerTube.sessionSnapshot()
-        if (!innerTube.hasSapCookieAuth(session)) return
-        val requestTube = innerTube.createIsolatedSession(true)
-        requestTube.replaceSession(
-            session.cookie,
-            session.visitorData,
-            session.dataSyncId,
-            session.authUser,
-            session.useLoginForBrowse,
-            session.delegatedSessionId,
-        )
-
-        suspend fun ensureSession() {
-            currentCoroutineContext().ensureActive()
-            val current = innerTube.sessionSnapshot()
-            if (current != session && !current.isDelegationInstallationOf(session) && !current.isVisitorPublicationOf(session)) {
-                throw CancellationException("InnerTube session changed")
-            }
-        }
-        try {
-            val requestOperations = YouTubeSearchOperations(requestTube)
-            var tokens = initialFeedbackTokens.filter(String::isNotBlank).distinct()
-            val removedTokens = mutableSetOf<String>()
-            var staleReads = 0
-            repeat(MAX_SEARCH_HISTORY_CLEAR_PAGES) {
-                ensureSession()
-                if (tokens.isEmpty()) {
-                    tokens =
-                        checkNotNull(requestOperations.getSearchHistory().also { ensureSession() }) { "Could not load search history" }
-                            .mapNotNull(YouTubeSearchHistoryEntry::feedbackToken)
-                    if (tokens.isEmpty()) return
-                }
-                val pending = tokens.filter { it.isNotBlank() && it !in removedTokens }
-                if (pending.isEmpty()) {
-                    if (++staleReads >= MAX_STALE_SEARCH_HISTORY_READS) error("Search history removal made no progress")
-                } else {
-                    ensureSession()
-                    requestOperations.removeSearchHistoryItems(pending)
-                    ensureSession()
-                    removedTokens += pending
-                    onProgress(removedTokens.size)
-                    staleReads = 0
-                }
-                tokens = emptyList()
-                delay(200.milliseconds)
-            }
-            error("Search history exceeds the clear limit")
-        } finally {
-            requestTube.close()
-        }
-    }
 
     suspend fun searchFiltered(
         query: String,

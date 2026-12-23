@@ -95,8 +95,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.music.ortol.shared.generated.resources.Res
-import com.music.ortol.shared.generated.resources.clearing_search_history
-import com.music.ortol.shared.generated.resources.clearing_search_history_progress
 import com.music.ortol.shared.generated.resources.explicit
 import com.music.ortol.shared.generated.resources.loading
 import com.music.ortol.shared.generated.resources.more_options
@@ -303,7 +301,6 @@ fun SearchContent(
                         SearchEmptyState(
                             recentSearchItems = if (Settings.shared.hideRecentSearches) emptyList() else uiState.recentSearchItems,
                             searchHistory = uiState.searchHistory,
-                            searchHistoryRemovalCount = uiState.searchHistoryRemovalCount,
                             onRecentItemClick = onItemClick,
                             onVideoItemClick = onVideoItemClick,
                             onHistoryItemClick = onHistoryItemClick,
@@ -371,7 +368,6 @@ private fun SearchEnterMotion(
 private fun SearchEmptyState(
     recentSearchItems: List<YTItem>,
     searchHistory: List<String>,
-    searchHistoryRemovalCount: Int?,
     onRecentItemClick: (YTItem) -> Unit,
     onVideoItemClick: (YTItem) -> Unit,
     onHistoryItemClick: (String) -> Unit,
@@ -496,7 +492,7 @@ private fun SearchEmptyState(
             }
         }
 
-        if (searchHistory.isNotEmpty() || searchHistoryRemovalCount != null) {
+        if (searchHistory.isNotEmpty()) {
             item {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Column(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()) {
@@ -504,14 +500,6 @@ private fun SearchEmptyState(
                             title = text.recentSearches,
                             onClearClick = { confirmClearHistory = true },
                             text = text,
-                            progressLabel =
-                                searchHistoryRemovalCount?.let { count ->
-                                    if (count == 0) {
-                                        stringResource(Res.string.clearing_search_history)
-                                    } else {
-                                        stringResource(Res.string.clearing_search_history_progress, count)
-                                    }
-                                },
                         )
                         Spacer(Modifier.height(12.dp))
                         Column(
@@ -588,7 +576,6 @@ private fun RecentSectionTitle(
     title: String,
     onClearClick: () -> Unit,
     text: SearchContentText,
-    progressLabel: String? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
@@ -601,28 +588,13 @@ private fun RecentSectionTitle(
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f),
         )
-        if (progressLabel != null) {
-            ContainedLoadingIndicator(
-                modifier = Modifier.size(48.dp),
-                label = progressLabel,
+        IconButton(onClick = onClearClick, shapes = IconButtonDefaults.shapes()) {
+            Icon(
+                imageVector = OrtolIcons.Default.Close,
+                contentDescription = text.clearSection(title),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        } else {
-            IconButton(onClick = onClearClick, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    imageVector = OrtolIcons.Default.Close,
-                    contentDescription = text.clearSection(title),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
-    }
-    if (progressLabel != null) {
-        Text(
-            text = progressLabel,
-            modifier = Modifier.padding(horizontal = 16.dp).clearAndSetSemantics {},
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
