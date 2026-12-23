@@ -6,7 +6,6 @@ import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
 import com.metrolist.innertubex.models.YouTubeClient
 import com.metrolist.innertubex.models.response.PlayerResponse
 import com.music.ortol.shared.api.YouTubeRepository.PlaybackTrackingSession
-import com.music.ortol.shared.auth.supportedYouTubeAuthCredential
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.youtube.logging.YtLogger
 import io.ktor.http.URLProtocol
@@ -34,12 +33,10 @@ internal class YouTubePlaybackTracking(
     fun isPlaybackTrackingSessionCurrent(playbackSession: PlaybackTrackingSession): Boolean =
         innerTube.sessionSnapshot() == playbackSession.snapshot
 
-    internal fun playbackReportingAccountKey(playbackSession: PlaybackTrackingSession = playbackTrackingSession()): String? {
-        val session = playbackSession.snapshot
-        supportedYouTubeAuthCredential(session.cookie.orEmpty()) ?: return null
-        val identity = session.dataSyncId?.takeIf { it.isNotBlank() } ?: return null
-        return "datasync:$identity:${session.authUser}"
-    }
+    // Reports are anonymous: Ortol never signs in, so no listen belongs to a YouTube account.
+    internal fun playbackReportingAccountKey(
+        @Suppress("UNUSED_PARAMETER") playbackSession: PlaybackTrackingSession = playbackTrackingSession(),
+    ): String? = null
 
     internal suspend fun getPlaybackTracking(
         videoId: String,

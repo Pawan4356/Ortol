@@ -40,7 +40,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -102,63 +101,6 @@ class HomePageParsingTest {
 
             assertNotNull(engine.requestHistory.single().headers[HttpHeaders.Authorization])
             Unit
-        }
-
-    @Test
-    fun signedOutBrowseResponsesRecheckAccountWithoutDiscardingAWorkingSession() =
-        runBlocking {
-            val requests: List<suspend (YouTubeRepository, InnerTube.SessionSnapshot) -> Unit> =
-                listOf(
-                    { repository, _ -> repository.getHomePageData() },
-                    { repository, _ -> repository.getHomeSectionsContinuation("next") },
-                    { repository, _ -> repository.getPlaylistPageData("PLtest") },
-                    { repository, session ->
-                        repository.continuePlaylistPage(
-                            PlaylistPage(
-                                sections = emptyMap(),
-                                pending = listOf(ContinuationBranch("next")),
-                                seen = emptySet(),
-                                session = session,
-                            ),
-                        )
-                    },
-                )
-            for (request in requests) {
-                for (accountStatus in listOf(HttpStatusCode.OK, HttpStatusCode.ServiceUnavailable)) {
-                    val client =
-                        HttpClient(
-                            MockEngine { request ->
-                                val accountMenu = request.url.encodedPath.endsWith("account_menu")
-                                respond(
-                                    if (accountMenu) {
-                                        """{"activeAccountHeaderRenderer":{"accountName":{"runs":[{"text":"Account"}]}}}"""
-                                    } else {
-                                        SIGNED_OUT_HOME_RESPONSE
-                                    },
-                                    status = if (accountMenu) accountStatus else HttpStatusCode.OK,
-                                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                                )
-                            },
-                        ) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
-                    val innerTube =
-                        InnerTube(
-                            client,
-                            retryDelay = {},
-                        ).apply { replaceSession("SAPISID=session", "visitor", "sync", "0", true) }
-                    val repository = YouTubeRepository(innerTube)
-                    val session = innerTube.sessionSnapshot()
-                    try {
-                        assertFailsWith<YouTubeSessionExpiredException> {
-                            request(repository, session)
-                        }
-                        assertEquals(session, innerTube.sessionSnapshot())
-                        assertEquals(if (accountStatus == HttpStatusCode.OK) "Account" else null, repository.lastAccountInfo?.name)
-                    } finally {
-                        innerTube.close()
-                        client.close()
-                    }
-                }
-            }
         }
 
     @Test

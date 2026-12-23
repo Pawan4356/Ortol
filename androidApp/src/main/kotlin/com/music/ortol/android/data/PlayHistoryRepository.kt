@@ -23,7 +23,6 @@ import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.SortDirection
 import com.music.ortol.shared.model.isNonMusicalVideo
 import com.music.ortol.shared.model.isPodcast
-import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -187,9 +186,7 @@ class PlayHistoryRepository(
             song.artists.size,
         )
         // Keep the optional network fetch out of the ordered history writes.
-        if (Settings.shared.useLocalHomeRecommendations) {
-            relatedSongsScope.launch { recordRelatedSongs(song.id) }
-        }
+        relatedSongsScope.launch { recordRelatedSongs(song.id) }
     }
 
     /** Stores the songs YouTube relates to [songId] for history-based Quick picks. */

@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.music.ortol.shared.BuildConfig
 import com.music.ortol.shared.api.lyrics.AiProviderPresets
-import com.music.ortol.shared.auth.hasSupportedYouTubeAuthCookie
 import com.music.ortol.shared.backup.AutoBackupFrequency
 import com.music.ortol.shared.constants.ActiveLyricsAboveArtworkKey
 import com.music.ortol.shared.constants.ActiveLyricsTextPositionKey
@@ -773,9 +772,6 @@ class Settings(
             offlineModePreference = value
             if (this === shared) PlaybackNetworkStateStore.setForcedOffline(value)
         }
-    val useLocalHomeRecommendations: Boolean
-        get() = classicRecommendations || !hasSupportedYouTubeAuthCookie(innerTubeCookie)
-
     var disableLoadMoreWhenRepeatAll by preference(false)
     var preventDuplicateTracksInQueue by preference(false)
     // Always blank: Ortol never signs in to YouTube (see dataSyncId above).

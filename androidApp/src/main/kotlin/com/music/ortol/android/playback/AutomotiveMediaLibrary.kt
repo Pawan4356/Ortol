@@ -14,7 +14,6 @@ import com.music.ortol.android.locale.AppLocale
 import com.music.ortol.android.viewmodels.loadOrderedCachedSongs
 import com.music.ortol.shared.api.PlaylistPage
 import com.music.ortol.shared.api.YouTubeRepository
-import com.music.ortol.shared.auth.hasSupportedYouTubeAuthCookie
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.daos.matchesNormalizedMetadata
 import com.music.ortol.shared.db.entities.CachedAudioEntity
@@ -370,8 +369,8 @@ internal class AutomotiveMediaLibrary(
     private val remoteQueueParents = ConcurrentHashMap<String, AutomotiveSongQueue>()
     private val songQueueParents = ConcurrentHashMap<String, String>()
     private val likedQueueContexts = ConcurrentHashMap<String, AutomotiveSongQueue>()
-    private val signedOutLocalLibrary: Boolean
-        get() = Settings.shared.dataSyncId.isBlank() && !hasSupportedYouTubeAuthCookie(Settings.shared.innerTubeCookie)
+    // Ortol never signs in to YouTube, so the car always shows the local library.
+    private val signedOutLocalLibrary = true
     private var cachedLikeSource = likedQueueSource()
     private var cachedIdentity = currentHomeIdentity()
 

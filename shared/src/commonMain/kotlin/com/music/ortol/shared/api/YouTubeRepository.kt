@@ -5,10 +5,8 @@ import com.metrolist.innertubex.InnerTubeHttpException
 import com.metrolist.innertubex.bodyAsTextLimited
 import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.innertubex.extraction.PlaybackTrackingData
-import com.metrolist.innertubex.models.AccountInfo
 import com.metrolist.innertubex.models.YouTubeClient
 import com.metrolist.innertubex.models.YouTubeDataPage
-import com.metrolist.innertubex.models.response.AccountsListResponse
 import com.metrolist.innertubex.models.response.BrowseResponse
 import com.metrolist.innertubex.models.response.GetQueueResponse
 import com.metrolist.innertubex.models.response.PlayerResponse
@@ -96,9 +94,7 @@ import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
 import com.music.ortol.shared.youtube.playback.StreamResolver
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.isSuccess
-import io.ktor.utils.io.cancel
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
@@ -109,7 +105,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
@@ -129,7 +124,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.resources.getString
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 
 internal const val SMALL_RESPONSE_LIMIT = 2 * 1024 * 1024
 internal const val PLAYER_NEXT_RESPONSE_LIMIT = 4 * 1024 * 1024
@@ -295,109 +289,6 @@ class YouTubeRepository(
         databaseProvider()?.removeUnavailableRemotePlaylist(id)
     }
 
-    var lastAccountInfo: AccountInfo? = null
-
-    fun setCookie(cookie: String?) {
-        innerTube.cookie = cookie
-    }
-
-    suspend fun getAccountInfo(publishExpiredSessionNotice: Boolean = true): AccountInfo? {
-        val requestSession = innerTube.sessionSnapshot()
-
-        fun failed() {
-            if (publishExpiredSessionNotice && innerTube.hasSapCookieAuth(requestSession) &&
-                innerTube.sessionSnapshot() == requestSession
-            ) {
-                YtLogger.w(TAG, "Account details request failed")
-            }
-        }
-        return try {
-            var httpResponse = innerTube.accountMenu(YouTubeClient.WEB_REMIX)
-            requireCurrentSession(requestSession)
-            if (isExpiredYouTubeSessionResponse(
-                    httpResponse.status.value,
-                    innerTube.hasSapCookieAuth(requestSession),
-                    forbiddenExpiresSession = true,
-                )
-            ) {
-                httpResponse.bodyAsChannel().cancel()
-                delay(1.seconds)
-                requireCurrentSession(requestSession)
-                httpResponse = innerTube.accountMenu(YouTubeClient.WEB_REMIX)
-                requireCurrentSession(requestSession)
-                if (isExpiredYouTubeSessionResponse(
-                        httpResponse.status.value,
-                        innerTube.hasSapCookieAuth(requestSession),
-                        forbiddenExpiresSession = true,
-                    )
-                ) {
-                    invalidateExpiredSession(requestSession, publishExpiredSessionNotice)
-                    return null
-                }
-            }
-            YtLogger.w(
-                TAG,
-                "Account menu status=${httpResponse.status.value} authUser=${requestSession.authUser} " +
-                    "hasDataSyncId=${!requestSession.dataSyncId.isNullOrBlank()}",
-            )
-            if (!httpResponse.status.isSuccess()) {
-                failed()
-                return null
-            }
-            val raw = httpResponse.bodyAsTextLimited(SMALL_RESPONSE_LIMIT)
-            if (innerTube.hasSapCookieAuth(requestSession) && repositoryJson.parseToJsonElement(raw).jsonObject.isYouTubeLoggedOut()) {
-                invalidateExpiredSession(requestSession, publishExpiredSessionNotice)
-                return null
-            }
-            val info = withContext(responseDecodeDispatcher) { parseAccountInfoResponse(raw) }
-            if (innerTube.sessionSnapshot() != requestSession) throw CancellationException("YouTube session changed")
-            if (info != null) {
-                lastAccountInfo = info
-            } else {
-                YtLogger.w(TAG, "getAccountInfo: active account details unavailable")
-                failed()
-            }
-            info
-        } catch (e: CancellationException) {
-            if (canRetrySessionRead(requestSession)) return getAccountInfo(publishExpiredSessionNotice)
-            throw e
-        } catch (e: Exception) {
-            YtLogger.e(TAG, "getAccountInfo failed type=${e::class.simpleName}")
-            failed()
-            null
-        }
-    }
-
-    suspend fun getAccountsList(publishExpiredSessionNotice: Boolean = true): List<AccountsListResponse.Account> {
-        var status: Int? = null
-        val requestSession = innerTube.sessionSnapshot()
-        return try {
-            // Use the www channel switcher, as the legacy app does; the Music host left testers with only the active account.
-            val httpResponse = innerTube.accountsList(YouTubeClient.WEB)
-            status = httpResponse.status.value
-            val responseSession = requireVisitorCompatibleSession(requestSession)
-            YtLogger.w(TAG, "Accounts list status=$status")
-            if (!httpResponse.status.isSuccess()) {
-                httpResponse.bodyAsChannel().cancel()
-                if (isExpiredYouTubeSessionResponse(status, innerTube.hasSapCookieAuth(responseSession))) {
-                    invalidateExpiredSession(responseSession, publishExpiredSessionNotice)
-                }
-                return emptyList()
-            }
-            val raw = httpResponse.bodyAsTextLimited(SMALL_RESPONSE_LIMIT)
-            val accounts = withContext(responseDecodeDispatcher) { parseAccountsListResponse(raw) }
-            requireVisitorCompatibleSession(requestSession)
-            YtLogger.w(TAG, "Accounts list status=$status parsed=${accounts.size}")
-            accounts
-        } catch (e: CancellationException) {
-            if (canRetrySessionRead(requestSession)) return getAccountsList(publishExpiredSessionNotice)
-            throw e
-        } catch (error: Exception) {
-            YtLogger.e(TAG, "Accounts list failed status=$status type=${error::class.simpleName}")
-            emptyList()
-        }
-    }
-
     private suspend fun requireVisitorCompatibleSession(requestSession: InnerTube.SessionSnapshot): InnerTube.SessionSnapshot {
         currentCoroutineContext().ensureActive()
         val current = innerTube.sessionSnapshot()
@@ -440,7 +331,6 @@ class YouTubeRepository(
                 invalidateYouTubeSessionIfCurrent(innerTube, expectedSession)
             }
         if (!invalidated) return
-        lastAccountInfo = null
         if (publishExpiredSessionNotice) {
             YtLogger.w(TAG, "YouTube session successfully invalidated; prompting user for re-login")
             YouTubeSessionState.notifyExpiredSession()
@@ -461,7 +351,6 @@ class YouTubeRepository(
                 } catch (error: InnerTubeHttpException) {
                     requireCurrentSession(session)
                     YtLogger.w(TAG, "Account browse endpoint=$endpoint continuation=$continuation status=${error.status.value}")
-                    if (innerTube.hasSapCookieAuth(session) && error.status.value in setOf(401, 403)) getAccountInfo()
                     throw error
                 }
             requireCurrentSession(session)
@@ -471,10 +360,6 @@ class YouTubeRepository(
                     "authenticated=${innerTube.hasSapCookieAuth(session)} authUser=${session.authUser} " +
                     "hasDataSyncId=${!session.dataSyncId.isNullOrBlank()} hl=${session.locale.hl} gl=${session.locale.gl}",
             )
-            if (innerTube.hasSapCookieAuth(session) && response.status.value in setOf(401, 403)) {
-                getAccountInfo()
-                throw IllegalStateException("Account browse rejected: $endpoint HTTP ${response.status.value}")
-            }
             check(response.status.isSuccess()) { "Account browse failed: $endpoint HTTP ${response.status.value}" }
             try {
                 val raw = response.bodyLimited<JsonObject>(FEED_RESPONSE_LIMIT)
@@ -498,7 +383,6 @@ class YouTubeRepository(
 
     private suspend fun recheckRejectedAuthentication(session: InnerTube.SessionSnapshot) {
         requireCurrentSession(session)
-        getAccountInfo()
     }
 
     private val browseOperations = YouTubeBrowseOperations(innerTube, ::recheckRejectedAuthentication)
