@@ -124,32 +124,18 @@ fun LocalPlaylistScreen(type: String) {
 
 @Composable
 private fun LikedPlaylistScreen() {
-    val (songs, hasPartialLikes) = SongLikeState.likedSongsDisplay.collectAsState(SongLikeState.currentLikedSongsDisplay).value
-    val isRefreshing by SongLikeState.isRefreshing.collectAsState()
-
-    if (isRefreshing && songs.isEmpty()) {
-        val loadingNavigator = LocalNavigator.current
-        CollectionHeaderNavigation({ loadingNavigator.goBack() }) { LoadingScreen() }
-    } else {
-        LocalPlaylistLayout(
-            type = "liked",
-            title = stringResource(Res.string.liked_songs_title),
-            subtitle = stringResource(Res.string.liked_songs_subtitle),
-            icon = OrtolIcons.Filled.Favorite,
-            songs = songs,
-            emptyMessage = stringResource(Res.string.liked_songs_empty),
-            emptyHint = stringResource(Res.string.liked_songs_empty_hint),
-            onArtistClick = ArtistState::fetchArtistData,
-            hasMoreSongs = hasPartialLikes,
-            loadCompleteSongs = SongLikeState::awaitCompleteLikes,
-            onReorderSongs =
-                if (hasPartialLikes) {
-                    null
-                } else {
-                    { reordered -> SongLikeState.replaceLikesLocally(reordered, orderCustomized = true) }
-                },
-        )
-    }
+    val songs by SongLikeState.likedSongs.collectAsState()
+    LocalPlaylistLayout(
+        type = "liked",
+        title = stringResource(Res.string.liked_songs_title),
+        subtitle = stringResource(Res.string.liked_songs_subtitle),
+        icon = OrtolIcons.Filled.Favorite,
+        songs = songs,
+        emptyMessage = stringResource(Res.string.liked_songs_empty),
+        emptyHint = stringResource(Res.string.liked_songs_empty_hint),
+        onArtistClick = ArtistState::fetchArtistData,
+        onReorderSongs = { reordered -> SongLikeState.replaceLikesLocally(reordered, orderCustomized = true) },
+    )
 }
 
 @Composable

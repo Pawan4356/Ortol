@@ -23,7 +23,6 @@ import com.music.ortol.shared.model.HomePageData
 import com.music.ortol.shared.model.HomeSection
 import com.music.ortol.shared.model.YTItem
 import com.music.ortol.shared.settings.BlockedContent
-import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.youtube.logging.YtLogger
 import io.ktor.client.request.get
 import io.ktor.http.isSuccess
@@ -56,7 +55,6 @@ internal class YouTubeBrowseOperations(
     ): HomePageData =
         withContext(responseDecodeDispatcher) {
             val session = innerTube.sessionSnapshot()
-            val revision = SongLikeState.voteObservationRevision()
             val httpResponse =
                 innerTube.browse(
                     YouTubeClient.WEB_REMIX,
@@ -66,10 +64,9 @@ internal class YouTubeBrowseOperations(
                 )
             check(httpResponse.status.isSuccess()) { "Home browse failed with HTTP ${httpResponse.status.value}" }
             val response =
-                httpResponse.browseResponseWithVotes(
+                httpResponse.readBrowseResponse(
                     innerTube,
                     session,
-                    revision,
                     setLogin || session.useLoginForBrowse,
                     allowVisitorBootstrap = true,
                     onAuthenticationRejected = onAuthenticationRejected,
@@ -154,7 +151,6 @@ internal class YouTubeBrowseOperations(
         withContext(responseDecodeDispatcher) {
             try {
                 val session = innerTube.sessionSnapshot()
-                val revision = SongLikeState.voteObservationRevision()
                 val setLogin =
                     browseId.startsWith("FEmusic_library") || browseId.startsWith("FEmusic_moods_and_genres") || browseId == "VLSE" ||
                         browseId == "VLRDPN"
@@ -167,10 +163,9 @@ internal class YouTubeBrowseOperations(
                     )
                 check(httpResponse.status.isSuccess()) { "Browse failed with HTTP ${httpResponse.status.value}" }
                 val response =
-                    httpResponse.browseResponseWithVotes(
+                    httpResponse.readBrowseResponse(
                         innerTube,
                         session,
-                        revision,
                         setLogin || session.useLoginForBrowse,
                         onAuthenticationRejected = onAuthenticationRejected,
                     )
@@ -329,7 +324,6 @@ internal class YouTubeBrowseOperations(
         visitorData: String?,
     ): BrowseResponse {
         val session = innerTube.sessionSnapshot()
-        val revision = SongLikeState.voteObservationRevision()
         val response =
             innerTube.browse(
                 YouTubeClient.WEB_REMIX,
@@ -338,10 +332,9 @@ internal class YouTubeBrowseOperations(
                 requestVisitorData = visitorData,
             )
         check(response.status.isSuccess()) { "Browse continuation failed with HTTP ${response.status.value}" }
-        return response.browseResponseWithVotes(
+        return response.readBrowseResponse(
             innerTube,
             session,
-            revision,
             setLogin || session.useLoginForBrowse,
             onAuthenticationRejected = onAuthenticationRejected,
         )

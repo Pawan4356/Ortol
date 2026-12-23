@@ -1,6 +1,5 @@
 package com.music.ortol.shared.state
 
-import com.music.ortol.shared.api.SongVote
 import com.music.ortol.shared.backup.shouldMigrateDatabaseLikes
 import com.music.ortol.shared.constants.DatabaseLikesRecoveryVersionKey
 import com.music.ortol.shared.model.SongItem
@@ -34,8 +33,9 @@ internal fun Settings.recoverDatabaseLikes(
     }
 
     // Recovery seeds the local cache only; a complete YouTube refresh remains authoritative.
-    val votes = Json.decodeFromString<Map<String, SongVote>>(pendingSongVotesJson)
-    val excluded = votes.filterValues { it != SongVote.LIKE }.keys + dislikedSongIds.split(",")
+    // Old installs may still hold unsent unlikes and dislikes; those songs stay out.
+    val votes = Json.decodeFromString<Map<String, String>>(pendingSongVotesJson)
+    val excluded = votes.filterValues { it != "LIKE" }.keys + dislikedSongIds.split(",")
     val ids = existing.mapTo(hashSetOf(), SongItem::id)
     val missing = databaseLikesOldestFirst.asReversed().filter { it.id !in excluded && ids.add(it.id) }
     val recovered = existing + missing

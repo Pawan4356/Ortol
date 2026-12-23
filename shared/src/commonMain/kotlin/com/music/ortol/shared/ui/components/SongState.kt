@@ -13,7 +13,7 @@ import com.music.ortol.shared.state.SongMetadataState
 fun SongLikeState.isLikedAsState(songId: String): Boolean {
     if (songId.isBlank()) return false
     return remember(songId) {
-        derivedStateOf { songId in likedSongIdsState || remotePreviewState?.containsKey(songId) == true }
+        derivedStateOf { songId in likedSongIdsState }
     }.value
 }
 

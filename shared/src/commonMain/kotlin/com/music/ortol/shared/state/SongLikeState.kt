@@ -9,12 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
-import com.music.ortol.shared.api.SongVote
-import com.music.ortol.shared.auth.supportedYouTubeAuthCredential
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.entities.toSongItem
-import com.music.ortol.shared.deviceconnect.DeviceCrypto
-import com.music.ortol.shared.deviceconnect.toBase64
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.moveSelection
 import com.music.ortol.shared.settings.BlockedContent
@@ -40,13 +36,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 
 object SongLikeState {
@@ -62,27 +54,9 @@ object SongLikeState {
     private val _likedSongsFlow = MutableStateFlow(loadLikedSongs())
     private val _likedSongRecency = MutableStateFlow<List<String>>(loadLikedSongRecency())
     val likedSongRecency: StateFlow<List<String>> = _likedSongRecency.asStateFlow()
-    private val mutableRemotePreview = MutableStateFlow<Map<String, SongItem>?>(null)
-    internal val remotePreview: StateFlow<Map<String, SongItem>?> = mutableRemotePreview.asStateFlow()
-    internal var remotePreviewState by mutableStateOf<Map<String, SongItem>?>(null)
-        private set
-    val hasPartialLikes: Boolean get() = remotePreview.value != null
-    val likedSongsForDisplay: List<SongItem> get() = currentLikedSongsDisplay.songs
-    val currentLikedSongsDisplay: LikedSongsDisplay
-        get() {
-            // Preview first: a refresh publishes its songs before clearing the preview, so a race yields partial = true.
-            val preview = remotePreview.value
-            return toLikedSongsDisplay(likedSongs.value, preview)
-        }
-
-    private val _isRefreshing = MutableStateFlow<Boolean>(false)
-    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
-    private val voteSyncMutex = Mutex()
-    private var importVoteChanges: MutableSet<String>? = null
+    val likedSongsForDisplay: List<SongItem> get() = likedSongs.value
     private var importOwner = Any()
-    private val voteRevision = atomic(0L)
     private val remoteSyncGate = ReentrantLock()
-    private val remoteSyncGeneration = LatestCallGate()
     private val persistenceGate = ReentrantLock()
     private val persistenceRevision = atomic(0L)
     private var customOrdersSettings: Settings? = null
@@ -100,15 +74,7 @@ object SongLikeState {
     internal var likedSongIdsState by mutableStateOf(_likedSongIds.value)
         private set
 
-    val likedSongIdsForDisplay: Flow<Set<String>> =
-        combine(likedSongIds, remotePreview) { ids, preview -> ids + preview.orEmpty().keys }.distinctUntilChanged()
-    val likedSongsDisplay: Flow<LikedSongsDisplay> =
-        combine(likedSongs, remotePreview, ::toLikedSongsDisplay).distinctUntilChanged()
-
-    private fun toLikedSongsDisplay(
-        songs: List<SongItem>,
-        preview: Map<String, SongItem>?,
-    ) = LikedSongsDisplay(preview?.let { (songs + it.values).distinctBy(SongItem::id) } ?: songs, preview != null)
+    val likedSongIdsForDisplay: Flow<Set<String>> = likedSongIds
 
     private val _dislikedSongIds = MutableStateFlow<Set<String>>(loadDislikedSongIds())
     val dislikedSongIds: StateFlow<Set<String>> = _dislikedSongIds.asStateFlow()
@@ -116,11 +82,6 @@ object SongLikeState {
         private set
 
     private val dislikedSongIdsLock = SynchronizedObject()
-
-    private fun setRemotePreview(preview: Map<String, SongItem>?) {
-        mutableRemotePreview.value = preview
-        Snapshot.withMutableSnapshot { remotePreviewState = preview }
-    }
 
     private fun setLikedSongIds(ids: Set<String>) {
         _likedSongIds.value = ids
@@ -168,9 +129,6 @@ object SongLikeState {
 
     fun refreshFromSettings() =
         remoteSyncGate.withLock {
-            remoteSyncGeneration.begin()
-            setRemotePreview(null)
-            voteRevision.incrementAndGet()
             persistenceGate.withLock {
                 persistenceRevision.incrementAndGet()
                 customOrdersSettings = null
@@ -221,144 +179,15 @@ object SongLikeState {
     private fun savedCustomOrder(account: String): List<String>? =
         if (account in customOrderUpdates) customOrderUpdates[account]?.map(SongItem::id) else loadCustomOrders()[account]
 
-    private fun cookieOrderAccount(
-        cookie: String,
-        authUser: String,
-    ): String? =
-        supportedYouTubeAuthCredential(cookie)?.let { credential ->
-            val identity =
-                DeviceCrypto
-                    .hmacSha256(credential.encodeToByteArray(), LIKED_ORDER_ACCOUNT_LABEL.encodeToByteArray())
-                    .toBase64()
-            "$identity|$authUser"
-        }
-
+    // Likes are kept per order account. Without sign-in it is the signed-out library, and an install
+    // that was signed in before accounts were removed moves to the offline copy of that account.
     private fun currentOrderAccount(settings: Settings = Settings.shared): String {
-        val authUser = settings.innerTubeAuthUser
-        val dataSyncId = settings.dataSyncId
-        if (dataSyncId.isNotBlank()) return "$dataSyncId|$authUser"
         val previous = settings.likedSongsOrderAccount
-        if (settings.credentialsPending && previous.isNotBlank()) return previous
-        // A cookie-only login cannot claim the last account's offline edits until discovery identifies the channel.
-        if (previous.startsWith(OFFLINE_ACCOUNT)) return previous
-        cookieOrderAccount(settings.innerTubeCookie, authUser)?.let { return it }
         return when {
-            previous.isBlank() -> "signed-out|$authUser"
+            previous.isBlank() -> "signed-out|${settings.innerTubeAuthUser}"
             previous.startsWith("signed-out|") -> previous
             else -> OFFLINE_ACCOUNT + previous
         }
-    }
-
-    private fun isVerifiedPersonalSession(
-        settings: Settings,
-        account: String,
-    ): Boolean {
-        val dataSyncId = settings.dataSyncId
-        return dataSyncId.isNotBlank() &&
-            settings.delegatedSessionId.isEmpty() &&
-            settings.delegatedSessionDataSyncId == dataSyncId &&
-            account == "$dataSyncId|${settings.innerTubeAuthUser}"
-    }
-
-    private fun isUnverifiedCookieIdentityTransition(
-        settings: Settings,
-        previous: String,
-        current: String,
-    ): Boolean {
-        val dataSyncId = settings.dataSyncId
-        if (dataSyncId.isBlank() || settings.delegatedSessionDataSyncId == dataSyncId) return false
-        if (current != "$dataSyncId|${settings.innerTubeAuthUser}") return false
-        val oldAccount = cookieOrderAccount(settings.innerTubeCookie, settings.innerTubeAuthUser) ?: return false
-        return previous.removePrefix(OFFLINE_ACCOUNT) == oldAccount && previous != current
-    }
-
-    private fun migrateCookieOrderState(
-        settings: Settings,
-        oldAccount: String,
-        newAccount: String,
-    ) {
-        customOrdersCache = null
-        val orders = loadCustomOrders().toMutableMap()
-        val offlineAccount = OFFLINE_ACCOUNT + oldAccount
-        val migratedOrder = savedCustomOrder(oldAccount)
-        val existingNewOrder = savedCustomOrder(newAccount)
-        val hasFinalOrder =
-            when {
-                settings.likedSongsOrderAccount == offlineAccount && settings.likedSongsOrderCustomized -> {
-                    orders[newAccount] = mergeOfflineOrder(existingNewOrder ?: migratedOrder.orEmpty(), _likedSongsFlow.value)
-                    true
-                }
-
-                existingNewOrder != null -> {
-                    orders[newAccount] = existingNewOrder
-                    updateLikedSongs(_likedSongsFlow.value.applyCustomOrder(existingNewOrder))
-                    true
-                }
-
-                migratedOrder != null -> {
-                    orders[newAccount] = migratedOrder
-                    true
-                }
-
-                settings.likedSongsOrderAccount == oldAccount && settings.likedSongsOrderCustomized -> {
-                    orders[newAccount] = _likedSongsFlow.value.map(SongItem::id)
-                    true
-                }
-
-                else -> {
-                    orders.remove(newAccount)
-                    false
-                }
-            }
-        // Keep the source identity until the likes snapshot is written so a failed migration can retry.
-        val stagedOrdersJson = Json.encodeToString(orders)
-        val songsJson = Json.encodeToString(_likedSongsFlow.value)
-        val recencyJson = Json.encodeToString(likedSongRecency.value)
-        val songIds = _likedSongsFlow.value.joinToString(",", transform = SongItem::id)
-        persistenceGate.withLock {
-            persistenceRevision.incrementAndGet()
-            settings.likedSongsCustomOrdersJson = stagedOrdersJson
-            settings.likedSongsJson = songsJson
-            settings.likedSongsRecencyJson = recencyJson
-            settings.likedSongIds = songIds
-            settings.likedSongsOrderCustomized = hasFinalOrder
-            settings.likedSongsOrderAccount = newAccount
-        }
-        val cleanedOrders = orders - oldAccount - offlineAccount
-        if (cleanedOrders.size != orders.size) {
-            val cleanedOrdersJson = Json.encodeToString(cleanedOrders)
-            persistenceGate.withLock {
-                persistenceRevision.incrementAndGet()
-                settings.likedSongsCustomOrdersJson = cleanedOrdersJson
-            }
-        }
-        customOrdersCache = cleanedOrders
-        customOrderUpdates = customOrderUpdates - oldAccount - offlineAccount - newAccount
-        enqueueSnapshot()
-    }
-
-    private fun pendingCookieOrderSourceAccount(
-        settings: Settings,
-        previous: String,
-        current: String,
-    ): String? {
-        if (!isVerifiedPersonalSession(settings, current)) return null
-        val oldAccount = cookieOrderAccount(settings.innerTubeCookie, settings.innerTubeAuthUser) ?: return null
-        if (oldAccount == current) return null
-        if (previous.removePrefix(OFFLINE_ACCOUNT) == oldAccount) return oldAccount
-        if (previous != current) return null
-        val orders = loadCustomOrders()
-        return oldAccount.takeIf { it in orders || OFFLINE_ACCOUNT + it in orders }
-    }
-
-    private fun tryCompleteCookieOrderMigration(
-        settings: Settings,
-        previous: String,
-        current: String,
-    ): Boolean {
-        val oldAccount = pendingCookieOrderSourceAccount(settings, previous, current) ?: return false
-        migrateCookieOrderState(settings, oldAccount, current)
-        return true
     }
 
     fun activateCurrentAccount(): String =
@@ -380,73 +209,22 @@ object SongLikeState {
             }
             return false
         }
-        if (tryCompleteCookieOrderMigration(settings, previous, current) ||
-            previous == current ||
-            isUnverifiedCookieIdentityTransition(settings, previous, current)
-        ) {
-            return false
-        }
-
-        val signingOut = current == OFFLINE_ACCOUNT + previous
-        val returning = previous == OFFLINE_ACCOUNT + current
-        val guest = previous.startsWith("signed-out|") && !previous.startsWith(OFFLINE_ACCOUNT)
-        // Imports follow the same library through first login, sign-out and verified account discovery.
-        if (!signingOut && !returning && !guest) importOwner = Any()
-        val songs = _likedSongsFlow.value
+        if (previous == current) return false
+        // Leaving a signed-in account keeps only the songs that are also saved on this device.
         val retained =
-            when {
-                signingOut -> songs.filter { it.isLocal || it.libraryAddedAt != null || SongMetadataState.isInLibrary(it) }
-                returning || guest -> songs
-                else -> songs.filter(SongItem::isLocal)
-            }
-        val votes =
-            when {
-                signingOut || returning -> pendingVotes() - songs.filter(SongItem::isLocal).map(SongItem::id).toSet()
-                guest -> retained.filterNot(SongItem::isLocal).associate { it.id to SongVote.LIKE }
-                else -> emptyMap()
-            }
-        remoteSyncGeneration.begin()
-        setRemotePreview(null)
-        savePendingVotes(votes)
-        voteRevision.incrementAndGet()
+            _likedSongsFlow.value.filter { it.isLocal || it.libraryAddedAt != null || SongMetadataState.isInLibrary(it) }
         customOrdersCache = null
-        val savedOrder = savedCustomOrder(current)
-        val offlineOrder =
-            if (returning && settings.likedSongsOrderCustomized) {
-                val merged = mergeOfflineOrder(savedOrder.orEmpty(), retained)
-                (loadCustomOrders() - previous) + (current to merged)
-            } else {
-                null
-            }
-        val customized = !signingOut && (savedOrder != null || ((returning || guest) && settings.likedSongsOrderCustomized))
         updateLikedSongs(retained)
         persistenceGate.withLock {
             persistenceRevision.incrementAndGet()
             settings.likedSongsJson = Json.encodeToString(_likedSongsFlow.value)
             settings.likedSongsRecencyJson = Json.encodeToString(likedSongRecency.value)
             settings.likedSongIds = _likedSongsFlow.value.joinToString(",", transform = SongItem::id)
-            if (offlineOrder != null) {
-                settings.likedSongsCustomOrdersJson = Json.encodeToString(offlineOrder)
-                customOrdersCache = offlineOrder
-                customOrderUpdates = customOrderUpdates - previous - current
-            }
-            settings.likedSongsOrderCustomized = customized
+            settings.likedSongsOrderCustomized = false
             settings.likedSongsOrderAccount = current
         }
-        if (guest && savedOrder == null) saveLikedSongs() else enqueueSnapshot()
+        enqueueSnapshot()
         return true
-    }
-
-    private fun mergeOfflineOrder(
-        saved: List<String>,
-        retained: List<SongItem>,
-    ): List<String> {
-        // Refill the visible slots in their edited order, keeping remote-only songs in place.
-        val visible = retained.map(SongItem::id)
-        val remaining = visible.toMutableSet()
-        val slots = saved.map { id -> if (remaining.remove(id)) null else id }
-        var index = remaining.size
-        return visible.take(index) + slots.map { it ?: visible[index++] }
     }
 
     private fun saveLikedSongs() {
@@ -483,10 +261,7 @@ object SongLikeState {
             }
             val ordersJson = Json.encodeToString(orders)
             persistenceGate.withLock {
-                val currentAccount = currentOrderAccount(snapshot.settings)
-                val accountMatches =
-                    currentAccount == snapshot.account ||
-                        isUnverifiedCookieIdentityTransition(snapshot.settings, snapshot.account, currentAccount)
+                val accountMatches = currentOrderAccount(snapshot.settings) == snapshot.account
                 if (persistenceRevision.value != snapshot.revision || Settings.shared !== snapshot.settings ||
                     snapshot.settings.likedSongsOrderAccount != snapshot.account ||
                     !accountMatches
@@ -530,7 +305,7 @@ object SongLikeState {
     }
 
     fun isLiked(songId: String): Boolean =
-        songId.isNotBlank() && (songId in likedSongIds.value || remotePreview.value?.containsKey(songId) == true)
+        songId.isNotBlank() && songId in likedSongIds.value
 
     fun isDisliked(songId: String): Boolean = songId.isNotBlank() && songId in dislikedSongIds.value
 
@@ -539,7 +314,6 @@ object SongLikeState {
         orderCustomized: Boolean? = null,
     ) = remoteSyncGate.withLock {
         activateOrderAccount()
-        voteRevision.incrementAndGet()
         Settings.shared.likedSongsOrderCustomized = orderCustomized ?: Settings.shared.likedSongsOrderCustomized
         updateLikedSongs(songs.distinctBy(SongItem::id))
         saveLikedSongs()
@@ -579,7 +353,6 @@ object SongLikeState {
 
             updateLikedSongs(currentList)
             saveLikedSongs()
-            if (!song.isLocal) syncLike(song.id, liked)
             if (liked) _newLikes.tryEmit(likedSong)
             return liked
         }
@@ -596,19 +369,8 @@ object SongLikeState {
             updateLikedSongs(added.asReversed() + _likedSongsFlow.value, ids)
             added.forEach { removeDislike(it.id, sync = false) }
             saveLikedSongs()
-            queueVotes(added.filterNot(SongItem::isLocal).associate { it.id to SongVote.LIKE })
             scope.launch { added.forEach { _newLikes.emit(it) } }
             added.size
-        }
-
-    internal suspend fun <T> withImportVoteSync(block: suspend () -> T): T =
-        voteSyncMutex.withLock {
-            remoteSyncGate.withLock { importVoteChanges = mutableSetOf() }
-            try {
-                block()
-            } finally {
-                remoteSyncGate.withLock { importVoteChanges = null }
-            }
         }
 
     internal fun captureLikeImporter(): (List<SongItem>) -> Unit {
@@ -626,19 +388,15 @@ object SongLikeState {
     ) = remoteSyncGate.withLock {
         activateOrderAccount()
         if (owner !== importOwner) return@withLock
-        val acknowledged = songs.filterNot { importVoteChanges?.contains(it.id) == true }
         val currentList = _likedSongsFlow.value.toMutableList()
         val existingIds = currentList.mapTo(HashSet()) { it.id }
-        val toAdd = acknowledged.filter { existingIds.add(it.id) }
+        val toAdd = songs.filter { existingIds.add(it.id) }
         if (toAdd.isNotEmpty()) {
-            voteRevision.incrementAndGet()
             currentList.addAll(toAdd)
             updateLikedSongs(currentList, existingIds)
             toAdd.forEach { removeDislike(it.id, sync = false) }
             saveLikedSongs()
         }
-        val votes = acknowledged.filterNot(SongItem::isLocal).associate { it.id to SongVote.LIKE }
-        if (votes.isNotEmpty()) queueVotes(votes, sync = false)
     }
 
     fun removeLike(songId: String): Boolean = removeLikes(listOf(songId)) > 0
@@ -651,7 +409,6 @@ object SongLikeState {
             if (removed.isEmpty()) return 0
             updateLikedSongs(_likedSongsFlow.value.filterNot { it.id in ids })
             saveLikedSongs()
-            queueVotes(removed.filterNot(SongItem::isLocal).associate { it.id to SongVote.INDIFFERENT })
             removed.size
         }
 
@@ -667,7 +424,6 @@ object SongLikeState {
             updateDislikedSongIds { it + song.id }
             saveDislikedSongIds()
             BlockedContent.rememberDislikedSong(song)
-            if (!song.isLocal) syncDislike(song.id, disliked = true)
             ContentUndoHints.request(ContentUndoPage.BLOCKED_SONGS)
             return true
         }
@@ -690,91 +446,9 @@ object SongLikeState {
             updateDislikedSongIds { it - songId }
             saveDislikedSongIds()
             BlockedContent.unblockSong(songId)
-            if (sync) syncDislike(songId, disliked = false)
             true
         }
-
-    internal fun voteObservationRevision(): Long = voteRevision.value
-
-    internal fun reconcileRemoteVotes(
-        votes: Map<String, SongVote>,
-        revision: Long,
-        dislikedSongs: Map<String, SongItem> = emptyMap(),
-    ) = remoteSyncGate.withLock {
-        if (votes.isEmpty() || voteRevision.value != revision || currentOrderAccount().startsWith(OFFLINE_ACCOUNT)) return@withLock
-        val previousDislikedSongIds = dislikedSongIds.value
-        val pending = pendingVotes().toMutableMap()
-        votes.forEach { (id, vote) ->
-            if (pending[id] != null && pending[id] != vote) return@forEach
-            if (pending[id] == SongVote.DISLIKE) pending.remove(id)
-            when (vote) {
-                SongVote.DISLIKE -> {
-                    updateDislikedSongIds { it + id }
-                    if (BlockedContent.songs().none { it.id == id && it.title != id }) {
-                        (_likedSongsFlow.value.firstOrNull { it.id == id } ?: dislikedSongs[id])
-                            ?.let(BlockedContent::rememberDislikedSong)
-                    }
-                    updateLikedSongs(_likedSongsFlow.value.filterNot { it.id == id })
-                }
-
-                SongVote.INDIFFERENT -> {
-                    removeDislike(id, sync = false)
-                    updateLikedSongs(_likedSongsFlow.value.filterNot { it.id == id })
-                }
-
-                SongVote.LIKE -> {
-                    removeDislike(id, sync = false)
-                }
-            }
-        }
-        savePendingVotes(pending)
-        saveLikedSongs()
-        saveDislikedSongIds()
-        if (dislikedSongIds.value != previousDislikedSongIds) BlockedContent.contentFiltersChanged()
-    }
-
-    private fun pendingVotes(): Map<String, SongVote> =
-        runCatching { Json.decodeFromString<Map<String, SongVote>>(Settings.shared.pendingSongVotesJson) }.getOrDefault(emptyMap())
-
-    private fun savePendingVotes(votes: Map<String, SongVote>) {
-        Settings.shared.pendingSongVotesJson = Json.encodeToString(votes)
-    }
-
-    private fun syncLike(
-        songId: String,
-        liked: Boolean,
-    ) = queueVote(songId, if (liked) SongVote.LIKE else SongVote.INDIFFERENT)
-
-    private fun syncDislike(
-        songId: String,
-        disliked: Boolean,
-    ) = queueVote(songId, if (disliked) SongVote.DISLIKE else SongVote.INDIFFERENT)
-
-    private fun queueVote(
-        songId: String,
-        vote: SongVote,
-    ) = queueVotes(mapOf(songId to vote))
-
-    private fun queueVotes(
-        votes: Map<String, SongVote>,
-        sync: Boolean = true,
-    ) {
-        if (votes.isEmpty()) return
-        remoteSyncGate.withLock {
-            importVoteChanges?.addAll(votes.keys)
-            voteRevision.incrementAndGet()
-            setRemotePreview(
-                mutableRemotePreview.value?.filterKeys { votes[it].let { vote -> vote == null || vote == SongVote.LIKE } },
-            )
-            savePendingVotes(pendingVotes() + votes)
-        }
-    }
 }
-
-data class LikedSongsDisplay(
-    val songs: List<SongItem>,
-    val partial: Boolean,
-)
 
 internal data class SongLikeSnapshot(
     val settings: Settings,
@@ -811,25 +485,6 @@ internal class SongLikeSnapshotWriter(
 
     fun submit(snapshot: SongLikeSnapshot): CompletableDeferred<Unit> =
         PendingWrite(snapshot).also { pending.trySend(it).getOrThrow() }.completion
-}
-
-internal class LatestCallGate {
-    private val generation = atomic(0L)
-
-    fun begin(): Long = generation.incrementAndGet()
-
-    fun isCurrent(candidate: Long): Boolean = generation.value == candidate
-}
-
-private const val LIKED_ORDER_ACCOUNT_LABEL = "ortol-liked-order-v1/account"
-
-private fun List<SongItem>.applyCustomOrder(order: List<String>?): List<SongItem> {
-    if (order == null) return distinctBy(SongItem::id)
-    val remote = distinctBy(SongItem::id)
-    val byId = remote.associateBy(SongItem::id)
-    val ordered = order.mapNotNull(byId::get)
-    val orderedIds = ordered.mapTo(mutableSetOf(), SongItem::id)
-    return remote.filterNot { it.id in orderedIds } + ordered
 }
 
 fun moveLikedSong(

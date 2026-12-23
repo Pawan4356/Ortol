@@ -87,7 +87,6 @@ import com.music.ortol.shared.model.toSongItem
 import com.music.ortol.shared.playlist.LibraryDeletionTracker
 import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.state.youTubeLanguage
 import com.music.ortol.shared.utils.Logger
 import com.music.ortol.shared.youtube.logging.YtLogger
@@ -95,7 +94,6 @@ import com.music.ortol.shared.youtube.playback.PlaybackEventKind
 import com.music.ortol.shared.youtube.playback.PlaybackEventLog
 import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
 import com.music.ortol.shared.youtube.playback.StreamResolver
-import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
@@ -177,11 +175,6 @@ data class SongWatchInformation(
     val viewCount: Long? = null,
     val uploadDate: String? = null,
     val description: String? = null,
-)
-
-internal data class SongVoteBatchResult(
-    val authenticated: Boolean,
-    val succeededIds: List<String>,
 )
 
 data class LibraryItemsResult(
@@ -458,7 +451,6 @@ class YouTubeRepository(
         session: InnerTube.SessionSnapshot,
         endpoint: String,
         continuation: Boolean = false,
-        voteRevision: Long = SongLikeState.voteObservationRevision(),
         request: suspend () -> HttpResponse,
     ): BrowseResponse =
         withContext(responseDecodeDispatcher) {
@@ -491,7 +483,6 @@ class YouTubeRepository(
                     recheckRejectedAuthentication(session)
                     throw YouTubeSessionExpiredException()
                 }
-                if (innerTube.hasSapCookieAuth(session)) reconcileSongVotes(raw, voteRevision)
                 repositoryJson.decodeFromJsonElement<BrowseResponse>(raw)
             } catch (error: CancellationException) {
                 throw error
@@ -552,10 +543,9 @@ class YouTubeRepository(
         includeRecommendations: Boolean = true,
         missingContentsIsEmpty: Boolean = false,
     ): PaginationResult<YTItem> {
-        val voteRevision = SongLikeState.voteObservationRevision()
         requireCurrentSession(requestSession)
         val firstResponse =
-            readAccountBrowse(requestSession, browseId, voteRevision = voteRevision) {
+            readAccountBrowse(requestSession, browseId) {
                 innerTube.browse(YouTubeClient.WEB_REMIX, browseId = browseId, params = params, setLogin = true)
             }
         if (firstResponse.contents == null && missingContentsIsEmpty) return PaginationResult(emptyList(), complete = true)
@@ -566,10 +556,9 @@ class YouTubeRepository(
             initial = ParsedPage(first.sections.values.flatten(), first.continuation, first.continuationAmbiguous),
             maxRequests = Int.MAX_VALUE,
         ) { continuation ->
-            val continuationRevision = SongLikeState.voteObservationRevision()
             requireCurrentSession(requestSession)
             val nextResponse =
-                readAccountBrowse(requestSession, browseId, continuation = true, voteRevision = continuationRevision) {
+                readAccountBrowse(requestSession, browseId, continuation = true) {
                     innerTube.browse(YouTubeClient.WEB_REMIX, continuation = continuation, setLogin = true)
                 }
             val next = parseBrowseResponse(nextResponse, includeRecommendations = includeRecommendations)
@@ -659,7 +648,6 @@ class YouTubeRepository(
         applyContentFilters: Boolean = true,
     ): PlaylistPage {
         val id = playlistId.toPlaylistBrowseId()
-        val voteRevision = SongLikeState.voteObservationRevision()
         val requestSession = innerTube.sessionSnapshot()
         val membershipSnapshot = if (applyContentFilters) null else playlistMembership.snapshot(requestSession, playlistId)
         if (!PlaybackNetworkStateStore.current.connected) {
@@ -691,10 +679,9 @@ class YouTubeRepository(
             }
             check(httpResponse.status.isSuccess()) { "Playlist browse failed with HTTP ${httpResponse.status.value}" }
             val response =
-                httpResponse.browseResponseWithVotes(
+                httpResponse.readBrowseResponse(
                     innerTube,
                     requestSession,
-                    voteRevision,
                     onAuthenticationRejected = ::recheckRejectedAuthentication,
                 )
             val parsed = parseBrowseResponse(response, classifyPlaylistSuggestions = true)
@@ -903,7 +890,6 @@ class YouTubeRepository(
 
     private suspend fun loadUnfilteredPlaylistPage(page: PlaylistPage): PlaylistPage {
         val branch = page.pending.firstOrNull() ?: return page
-        val voteRevision = SongLikeState.voteObservationRevision()
         requireCurrentSession(page.session)
         val response =
             try {
@@ -924,10 +910,9 @@ class YouTubeRepository(
         check(response.status.isSuccess()) { "Playlist continuation failed with HTTP ${response.status.value}" }
         val parsed =
             parseBrowseResponse(
-                response.browseResponseWithVotes(
+                response.readBrowseResponse(
                     innerTube,
                     page.session,
-                    voteRevision,
                     onAuthenticationRejected = ::recheckRejectedAuthentication,
                 ),
                 classifyPlaylistSuggestions = true,
@@ -1688,78 +1673,6 @@ class YouTubeRepository(
         }
     }
 
-    internal fun songVoteSession(): InnerTube.SessionSnapshot = innerTube.sessionSnapshot()
-
-    internal suspend fun sendSongVote(
-        videoId: String,
-        vote: SongVote,
-        requestSession: InnerTube.SessionSnapshot,
-    ): Boolean =
-        runSongVote(requestSession) { session ->
-            when (vote) {
-                SongVote.LIKE -> innerTube.likeVideo(YouTubeClient.WEB_REMIX, videoId, session)
-                SongVote.DISLIKE -> innerTube.dislikeVideo(YouTubeClient.WEB_REMIX, videoId, session)
-                SongVote.INDIFFERENT -> innerTube.unlikeVideo(YouTubeClient.WEB_REMIX, videoId, session)
-            }
-        }
-
-    internal suspend fun likeVideos(
-        videoIds: List<String>,
-        requestSession: InnerTube.SessionSnapshot?,
-        onLiked: suspend (String) -> Unit = {},
-    ): SongVoteBatchResult {
-        if (requestSession == null || !innerTube.hasSapCookieAuth(requestSession)) {
-            return SongVoteBatchResult(
-                authenticated = false,
-                succeededIds = emptyList(),
-            )
-        }
-        val succeeded = mutableListOf<String>()
-        videoIds.forEach { videoId ->
-            val success =
-                try {
-                    sendSongVote(videoId, SongVote.LIKE, requestSession)
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Exception) {
-                    false
-                }
-            if (success) {
-                onLiked(videoId)
-                succeeded += videoId
-            }
-        }
-        return SongVoteBatchResult(authenticated = true, succeededIds = succeeded)
-    }
-
-    private suspend fun runSongVote(request: suspend (InnerTube.SessionSnapshot) -> HttpResponse): Boolean =
-        runSongVote(innerTube.sessionSnapshot(), request)
-
-    private suspend fun runSongVote(
-        requestSession: InnerTube.SessionSnapshot,
-        request: suspend (InnerTube.SessionSnapshot) -> HttpResponse,
-    ): Boolean {
-        if (!innerTube.hasSapCookieAuth(requestSession)) return false
-        if (innerTube.sessionSnapshot() != requestSession) throw CancellationException("YouTube session changed")
-        val response =
-            try {
-                request(requestSession)
-            } catch (error: ResponseException) {
-                if (isExpiredYouTubeSessionResponse(error.response.status.value, hasAuthenticatedSession = true)) {
-                    invalidateExpiredSession(requestSession)
-                    return false
-                }
-                throw error
-            }
-        if (innerTube.sessionSnapshot() != requestSession) throw CancellationException("YouTube session changed")
-        if (isExpiredYouTubeSessionResponse(response.status.value, hasAuthenticatedSession = true)) {
-            invalidateExpiredSession(requestSession)
-            return false
-        }
-        check(response.status.isSuccess()) { "Song vote failed with HTTP ${response.status.value}" }
-        return true
-    }
-
     private val playbackTracking = YouTubePlaybackTracking(innerTube)
 
     suspend fun getPlaybackTrackingUrl(
@@ -2090,7 +2003,6 @@ class YouTubeRepository(
         continuation: String? = null,
         session: InnerTube.SessionSnapshot = innerTube.sessionSnapshot(),
     ): JsonObject {
-        val voteRevision = SongLikeState.voteObservationRevision()
         val key = NextRequestKey(session, videoId, playlistId, params, continuation)
         while (true) {
             val request = CompletableDeferred<JsonObject>()
@@ -2119,9 +2031,6 @@ class YouTubeRepository(
                 check(response.status.isSuccess()) { "Next request failed with HTTP ${response.status.value}" }
                 val body = response.bodyLimited<JsonObject>(PLAYER_NEXT_RESPONSE_LIMIT)
                 requireCurrentSession(session)
-                if (session.useLoginForBrowse && innerTube.hasSapCookieAuth(session)) {
-                    reconcileSongVotes(body, voteRevision)
-                }
                 cacheCounterpartsFromNext(session.generation, body)
                 return body.also(request::complete)
             } catch (error: Throwable) {

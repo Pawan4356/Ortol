@@ -371,7 +371,6 @@ fun AutoPlaylistScreen(
     fun playbackReady() = playbackValues != null && (playbackSort == null || playbackSort == playlistSort)
 
     val likedSongRecency by SongLikeState.likedSongRecency.collectAsState()
-    val isRefreshingLikes by SongLikeState.isRefreshing.collectAsState()
 
     fun presentationInput() =
         AutoPlaylistPresentationInput(
@@ -1027,7 +1026,7 @@ fun AutoPlaylistScreen(
                     },
                 )
 
-                if (isLoading || (isLikedCollection && songs.isEmpty() && isRefreshingLikes)) {
+                if (isLoading) {
                     Box(
                         modifier =
                             Modifier
