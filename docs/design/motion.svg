@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 260" width="960" height="260">
+<rect width="100%" height="100%" rx="32" fill="#0F1326"/>
+<text x="40" y="56" fill="#fff" font-size="22" font-weight="700" font-family="Inter, Roboto, system-ui, sans-serif">Staggered entrance · 24dp rise, 0.96→1 scale, fade, +70ms per item</text>
+<rect x="40" y="125" width="130" height="110" rx="24" fill="#6750A4" opacity="0.25"/>
+<text x="105" y="238" fill="#9A97A8" font-size="13" text-anchor="middle" font-family="Inter, Roboto, system-ui, sans-serif">0 ms</text>
+<rect x="190" y="120" width="130" height="110" rx="24" fill="#6750A4" opacity="0.40"/>
+<text x="255" y="238" fill="#9A97A8" font-size="13" text-anchor="middle" font-family="Inter, Roboto, system-ui, sans-serif">70 ms</text>
+<rect x="340" y="115" width="130" height="110" rx="24" fill="#6750A4" opacity="0.55"/>
+<text x="405" y="238" fill="#9A97A8" font-size="13" text-anchor="middle" font-family="Inter, Roboto, system-ui, sans-serif">140 ms</text>
+<rect x="490" y="110" width="130" height="110" rx="24" fill="#6750A4" opacity="0.70"/>
+<text x="555" y="238" fill="#9A97A8" font-size="13" text-anchor="middle" font-family="Inter, Roboto, system-ui, sans-serif">210 ms</text>
+<rect x="640" y="105" width="130" height="110" rx="24" fill="#6750A4" opacity="0.85"/>
+<text x="705" y="238" fill="#9A97A8" font-size="13" text-anchor="middle" font-family="Inter, Roboto, system-ui, sans-serif">280 ms</text>
+<rect x="790" y="100" width="130" height="110" rx="24" fill="#6750A4" opacity="1.00"/>
+<text x="855" y="238" fill="#9A97A8" font-size="13" text-anchor="middle" font-family="Inter, Roboto, system-ui, sans-serif">350 ms</text>
+</svg>
