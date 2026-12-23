@@ -32,8 +32,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermission
-import java.security.SecureRandom
-import java.util.Base64
 import java.util.Properties
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -41,9 +39,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.prefs.Preferences
-import javax.crypto.Cipher
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.SecretKeySpec
 import com.russhwolf.settings.Settings as MultiplatformSettings
 
 private const val APP_DIR_NAME = "ortol"
@@ -55,7 +50,6 @@ private const val MAC_KEYCHAIN_KEY_ACCOUNT = "desktop-secrets"
 private const val MAC_LEGACY_KEYCHAIN_SERVICE = "com.music.ortol.desktop"
 private const val MAC_SECRET_KEY_BYTES = 32
 private const val MAC_GCM_NONCE_BYTES = 12
-private val MAC_ENCRYPTED_FILE_MAGIC = byteArrayOf(0x4d, 0x4c, 0x53, 0x4b, 0x31)
 private const val LEGACY_PREFERENCES_MIGRATED = "desktopLegacyPreferencesMigrated"
 private const val LEGACY_SECRET_CLEANUP_V2 = "desktopLegacySecretCleanupV2"
 private const val AUTO_CACHE_DEFAULT_MIGRATION = "desktopAutoCacheDefaultEnabledV1"
@@ -136,11 +130,6 @@ internal actual fun defaultMultiplatformSettings(): MultiplatformSettings {
 
                 OsUtil.isLinux -> {
                     LinuxSecretServiceStore(secretsFile)
-                }
-
-                OsUtil.isMac -> {
-                    runCatching { MacOsKeychainSecretStore(secretsFile) }
-                        .getOrElse { UnavailableSecretStore(secretsFile, it) { MacOsKeychainSecretStore(secretsFile) } }
                 }
 
                 else -> {
@@ -413,7 +402,6 @@ internal class DesktopFileSettings(
             val recovered =
                 when (val current = secretStore) {
                     is LinuxSecretServiceStore -> current
-                    is UnavailableSecretStore -> current.recover() ?: return false
                     else -> return null
                 }
             secretStore = recovered
@@ -646,80 +634,6 @@ internal interface SecretStore {
     fun flush()
 
     fun asMutableMap(): MutableMap<String, String>
-}
-
-internal class UnavailableSecretStore(
-    private val legacyFile: File,
-    cause: Throwable,
-    private val recoverStore: (() -> SecretStore)? = null,
-) : SecretStore {
-    internal val isPending: Boolean get() = recoverStore != null
-
-    internal fun recover(): SecretStore? =
-        runCatching {
-            val recovered = recoverStore?.invoke() ?: return null
-            properties.forEach { (key, value) -> recovered.put(key.toString(), value.toString()) }
-            recovered.flush()
-            recovered
-        }.getOrNull()
-
-    private val encryptedFilePresent =
-        legacyFile.exists() &&
-            legacyFile.length() > 0L &&
-            legacyFile.inputStream().use { input ->
-                val prefix = ByteArray(MAC_ENCRYPTED_FILE_MAGIC.size)
-                input.read(prefix) == prefix.size && prefix.contentEquals(MAC_ENCRYPTED_FILE_MAGIC)
-            }
-    private val properties = if (encryptedFilePresent) Properties() else loadProperties(legacyFile)
-
-    init {
-        System.err.println(
-            "Ortol secure credential storage is unavailable; using an owner-only local fallback: ${cause.javaClass.simpleName}",
-        )
-    }
-
-    override fun get(key: String): String? = properties.getProperty(key)
-
-    override fun put(
-        key: String,
-        value: String,
-    ) {
-        properties.setProperty(key, value)
-    }
-
-    override fun remove(key: String) {
-        properties.remove(key)
-    }
-
-    override fun hasKey(key: String): Boolean = properties.containsKey(key)
-
-    override fun clear() {
-        properties.clear()
-    }
-
-    override fun keys(): Set<String> = properties.stringPropertyNames()
-
-    override fun flush() {
-        if (encryptedFilePresent) {
-            val recoveredStore =
-                runCatching { MacOsKeychainSecretStore(legacyFile) }
-                    .getOrElse {
-                        throw IllegalStateException(
-                            "Ortol could not persist credentials while macOS Keychain is unavailable",
-                            it,
-                        )
-                    }
-            properties.forEach { (key, value) -> recoveredStore.put(key.toString(), value.toString()) }
-            recoveredStore.flush()
-            return
-        }
-        ensureFileExists(legacyFile)
-        restrictToOwner(legacyFile, false)
-        atomicStore(legacyFile, properties, "Ortol desktop secrets")
-        restrictToOwner(legacyFile, false)
-    }
-
-    override fun asMutableMap(): MutableMap<String, String> = properties.asMutableStringMap()
 }
 
 internal class LinuxSecretServiceStore(
@@ -1002,184 +916,6 @@ internal class LinuxSecretServiceStore(
     }
 }
 
-internal class MacOsKeychainSecretStore(
-    private val file: File,
-    private val runCommand: (List<String>) -> CredentialCommandResult = { runCredentialCommand(it) },
-) : SecretStore {
-    private val properties = Properties()
-    private val encryptionKey = loadOrCreateEncryptionKey()
-
-    init {
-        var shouldMigrate = false
-        if (file.exists() && file.length() > 0L) {
-            val bytes = file.readBytes()
-            if (bytes.startsWith(MAC_ENCRYPTED_FILE_MAGIC)) {
-                try {
-                    decrypt(bytes).inputStream().use { properties.load(it) }
-                } catch (error: Exception) {
-                    preserveUnreadableSecrets(file, error, "macOS")
-                    properties.clear()
-                }
-            } else {
-                readProperties(file)?.let {
-                    properties.putAll(it)
-                    shouldMigrate = true
-                }
-            }
-        }
-
-        // The legacy entry belongs to the installed copy; a portable copy must not import or delete it.
-        val ownsLegacyEntry = PortableMode.directory == null
-        val legacyPayload =
-            if (ownsLegacyEntry) {
-                runSecurity(
-                    "find-generic-password",
-                    "-a",
-                    "desktop-secrets",
-                    "-s",
-                    MAC_LEGACY_KEYCHAIN_SERVICE,
-                    "-w",
-                    allowMissing = true,
-                )
-            } else {
-                null
-            }
-        if (!legacyPayload.isNullOrBlank()) {
-            val legacy = Properties()
-            parseKeychainPayload(legacyPayload).byteInputStream().use { legacy.load(it) }
-            legacy.forEach { (key, value) -> if (!properties.containsKey(key)) properties[key] = value }
-            shouldMigrate = true
-        }
-
-        if (shouldMigrate) {
-            flush()
-            if (ownsLegacyEntry) {
-                runSecurity(
-                    "delete-generic-password",
-                    "-a",
-                    "desktop-secrets",
-                    "-s",
-                    MAC_LEGACY_KEYCHAIN_SERVICE,
-                    allowMissing = true,
-                )
-            }
-        }
-    }
-
-    override fun get(key: String): String? = properties.getProperty(key)
-
-    override fun put(
-        key: String,
-        value: String,
-    ) {
-        properties.setProperty(key, value)
-    }
-
-    override fun remove(key: String) {
-        properties.remove(key)
-    }
-
-    override fun hasKey(key: String): Boolean = properties.containsKey(key)
-
-    override fun clear() {
-        properties.clear()
-    }
-
-    override fun keys(): Set<String> = properties.stringPropertyNames()
-
-    override fun asMutableMap(): MutableMap<String, String> = properties.asMutableStringMap()
-
-    override fun flush() {
-        val payload =
-            ByteArrayOutputStream().use { output ->
-                properties.store(output, "Ortol desktop secrets")
-                output.toString(StandardCharsets.UTF_8)
-            }
-        atomicWrite(file, encrypt(payload.toByteArray(StandardCharsets.UTF_8)))
-    }
-
-    private fun loadOrCreateEncryptionKey(): ByteArray {
-        val stored =
-            runSecurity(
-                "find-generic-password",
-                "-a",
-                MAC_KEYCHAIN_KEY_ACCOUNT,
-                "-s",
-                MAC_KEYCHAIN_KEY_SERVICE,
-                "-w",
-                allowMissing = true,
-            )
-        if (!stored.isNullOrBlank()) {
-            return Base64.getDecoder().decode(stored).also {
-                check(it.size == MAC_SECRET_KEY_BYTES) { "Invalid macOS secrets encryption key" }
-            }
-        }
-
-        val generated = ByteArray(MAC_SECRET_KEY_BYTES).also(SecureRandom()::nextBytes)
-        runSecurity(
-            "add-generic-password",
-            "-U",
-            "-a",
-            MAC_KEYCHAIN_KEY_ACCOUNT,
-            "-s",
-            MAC_KEYCHAIN_KEY_SERVICE,
-            "-w",
-            Base64.getEncoder().encodeToString(generated),
-        )
-        return generated
-    }
-
-    private fun encrypt(input: ByteArray): ByteArray {
-        val nonce = ByteArray(MAC_GCM_NONCE_BYTES).also(SecureRandom()::nextBytes)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(encryptionKey, "AES"), GCMParameterSpec(128, nonce))
-        return MAC_ENCRYPTED_FILE_MAGIC + nonce + cipher.doFinal(input)
-    }
-
-    private fun decrypt(input: ByteArray): ByteArray {
-        check(input.startsWith(MAC_ENCRYPTED_FILE_MAGIC)) { "Invalid macOS secrets file" }
-        val nonceStart = MAC_ENCRYPTED_FILE_MAGIC.size
-        val payloadStart = nonceStart + MAC_GCM_NONCE_BYTES
-        check(input.size > payloadStart) { "Truncated macOS secrets file" }
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(
-            Cipher.DECRYPT_MODE,
-            SecretKeySpec(encryptionKey, "AES"),
-            GCMParameterSpec(128, input.copyOfRange(nonceStart, payloadStart)),
-        )
-        return cipher.doFinal(input.copyOfRange(payloadStart, input.size))
-    }
-
-    private fun parseKeychainPayload(output: String): String {
-        val trimmed = output.trim()
-        return if (trimmed.matches(Regex("^[0-9a-fA-F]+$")) && trimmed.length % 2 == 0) {
-            try {
-                val bytes = ByteArray(trimmed.length / 2)
-                for (i in bytes.indices) {
-                    bytes[i] = trimmed.substring(i * 2, i * 2 + 2).toInt(16).toByte()
-                }
-                String(bytes, StandardCharsets.UTF_8)
-            } catch (_: Exception) {
-                trimmed
-            }
-        } else {
-            trimmed
-        }
-    }
-
-    private fun runSecurity(
-        vararg args: String,
-        allowMissing: Boolean = false,
-    ): String? {
-        val (exit, output) = runCommand(listOf("security") + args)
-        if (exit == 0) return output.trimEnd()
-        if (allowMissing && exit == 44) return null
-        throw IllegalStateException("macOS Keychain command failed ($exit)")
-    }
-}
-
-private fun ByteArray.startsWith(prefix: ByteArray): Boolean =
-    size >= prefix.size && prefix.indices.all { index -> this[index] == prefix[index] }
 
 internal class WindowsEncryptedSecretStore(
     private val file: File,
@@ -1273,7 +1009,6 @@ private val SecretStore.recoveryPending: Boolean
     get() =
         when (this) {
             is LinuxSecretServiceStore -> isPending
-            is UnavailableSecretStore -> isPending
             else -> false
         }
 
