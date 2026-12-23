@@ -18,8 +18,6 @@ import com.music.ortol.shared.generated.resources.clear_recent_searches_question
 import com.music.ortol.shared.generated.resources.clear_search_history
 import com.music.ortol.shared.generated.resources.clear_section
 import com.music.ortol.shared.generated.resources.collection_sort_most_played
-import com.music.ortol.shared.generated.resources.collection_sort_newest
-import com.music.ortol.shared.generated.resources.collection_sort_oldest
 import com.music.ortol.shared.generated.resources.delete
 import com.music.ortol.shared.generated.resources.delete_all_recent_from_searches_question
 import com.music.ortol.shared.generated.resources.delete_all_recent_searches_question
@@ -55,7 +53,6 @@ import com.music.ortol.shared.generated.resources.more_options
 import com.music.ortol.shared.generated.resources.most_viewed_videos
 import com.music.ortol.shared.generated.resources.my_top_100
 import com.music.ortol.shared.generated.resources.n_track
-import com.music.ortol.shared.generated.resources.new_label
 import com.music.ortol.shared.generated.resources.new_releases
 import com.music.ortol.shared.generated.resources.other_versions
 import com.music.ortol.shared.generated.resources.play
@@ -231,8 +228,7 @@ fun localizedHiddenLibraryItem(item: HiddenLibraryItem): HiddenLibraryItem =
     }
 
 @Composable
-fun libraryAutoPlaylists(hasNewUploads: Boolean = false): List<LibraryAutoPlaylist> {
-    val newLabel = stringResource(Res.string.new_label)
+fun libraryAutoPlaylists(): List<LibraryAutoPlaylist> {
     val playlists =
         buildList {
             if (Settings.shared.showLikedPlaylist) {
@@ -276,18 +272,6 @@ fun libraryAutoPlaylists(hasNewUploads: Boolean = false): List<LibraryAutoPlayli
                         title,
                         subtitle,
                         OrtolIcons.Outlined.Cached,
-                    ),
-                )
-            }
-            if (Settings.shared.showUploadedPlaylist) {
-                val (title, subtitle) = checkNotNull(libraryAutoPlaylistLabels("uploaded"))
-                add(
-                    LibraryAutoPlaylist(
-                        "uploaded",
-                        title,
-                        subtitle,
-                        OrtolIcons.Outlined.CloudUpload,
-                        badge = newLabel.takeIf { hasNewUploads },
                     ),
                 )
             }

@@ -26,7 +26,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,15 +45,11 @@ import com.music.ortol.desktop.ui.components.PlaylistContextMenu
 import com.music.ortol.desktop.ui.components.SongContextMenu
 import com.music.ortol.desktop.ui.components.SongSwipeActions
 import com.music.ortol.desktop.utils.AppLogger
-import com.music.ortol.desktop.utils.pickDesktopFiles
-import com.music.ortol.shared.api.YouTubeRepository
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.collectionPlayCounts
 import com.music.ortol.shared.db.entities.Song
 import com.music.ortol.shared.db.entities.toSongItem
 import com.music.ortol.shared.db.entities.withStoredDownloadMetadata
-import com.music.ortol.shared.db.refreshUploadedSongs
-import com.music.ortol.shared.db.synchronizeUploadedSongs
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.cached_songs_empty
 import com.music.ortol.shared.generated.resources.cached_songs_empty_hint
@@ -70,21 +65,15 @@ import com.music.ortol.shared.generated.resources.liked_songs_empty
 import com.music.ortol.shared.generated.resources.liked_songs_empty_hint
 import com.music.ortol.shared.generated.resources.liked_songs_subtitle
 import com.music.ortol.shared.generated.resources.liked_songs_title
-import com.music.ortol.shared.generated.resources.local_file
 import com.music.ortol.shared.generated.resources.remove
 import com.music.ortol.shared.generated.resources.top_playlist_empty
 import com.music.ortol.shared.generated.resources.top_playlist_empty_hint
 import com.music.ortol.shared.generated.resources.top_playlist_subtitle
 import com.music.ortol.shared.generated.resources.top_playlist_title
 import com.music.ortol.shared.generated.resources.try_again
-import com.music.ortol.shared.generated.resources.upload_action
-import com.music.ortol.shared.generated.resources.upload_failed
-import com.music.ortol.shared.generated.resources.uploaded_song_to_youtube_music
 import com.music.ortol.shared.generated.resources.uploaded_songs_empty
-import com.music.ortol.shared.generated.resources.uploaded_songs_empty_hint
 import com.music.ortol.shared.generated.resources.uploaded_songs_subtitle
 import com.music.ortol.shared.generated.resources.uploaded_songs_title
-import com.music.ortol.shared.generated.resources.uploading_action
 import com.music.ortol.shared.model.ArtistTiny
 import com.music.ortol.shared.model.CollectionMeta
 import com.music.ortol.shared.model.CollectionSort
@@ -103,14 +92,12 @@ import com.music.ortol.shared.ui.components.EmptyPage
 import com.music.ortol.shared.ui.components.LoadingScreen
 import com.music.ortol.shared.ui.components.PlayerMenuAction
 import com.music.ortol.shared.ui.icons.OrtolIcons
-import com.music.ortol.shared.ui.localizedErrorMessage
 import com.music.ortol.shared.ui.menu.cursorContextMenu
 import com.music.ortol.shared.ui.menu.rememberCursorContextMenuState
 import com.music.ortol.shared.ui.navigation.LocalNavigator
 import com.music.ortol.shared.ui.screens.StoredPlaylistContent
 import com.music.ortol.shared.ui.screens.rememberPendingCollectionPlayState
 import com.music.ortol.shared.ui.utils.rememberFileSizeFormatter
-import io.ktor.utils.io.jvm.javaio.toByteReadChannel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
@@ -118,8 +105,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -287,41 +272,19 @@ private fun CachedPlaylistScreen() {
     )
 }
 
+// Uploads made with a YouTube account in older versions stay readable here; nothing new can be uploaded.
 @Composable
 private fun UploadedPlaylistScreen() {
     val database = remember { GlobalContext.get().get<MusicDatabase>() }
-    val scope = rememberCoroutineScope()
-    val uploaded = stringResource(Res.string.uploaded_song_to_youtube_music)
-    val pickerFailed = stringResource(Res.string.upload_failed)
-    val fileFilterLabel = stringResource(Res.string.local_file)
-    var songs by remember { mutableStateOf<List<SongItem>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
-    var pendingUploads by remember { mutableIntStateOf(0) }
-    val uploadQueue = remember { Mutex() }
-    var loadFailed by remember { mutableStateOf(false) }
-
-    suspend fun refresh(force: Boolean = true) {
-        isLoading = songs.isEmpty()
-        loadFailed = false
-        try {
-            withContext(Dispatchers.IO) { database.refreshUploadedSongs(GlobalYouTubeRepository.instance, force = force) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            loadFailed = true
-        } finally {
-            isLoading = false
-        }
-    }
+    var songs by remember { mutableStateOf<List<SongItem>?>(null) }
 
     LaunchedEffect(Unit) {
-        launch { refresh(force = false) }
         database.dao().uploadedSongsByNameAsc().collect { stored ->
             songs = stored.map { it.toSongItem() }
-            if (stored.isNotEmpty()) isLoading = false
         }
     }
-    if (isLoading) {
+    val loaded = songs
+    if (loaded == null) {
         val loadingNavigator = LocalNavigator.current
         CollectionHeaderNavigation({ loadingNavigator.goBack() }) { LoadingScreen() }
         return
@@ -332,62 +295,9 @@ private fun UploadedPlaylistScreen() {
         title = stringResource(Res.string.uploaded_songs_title),
         subtitle = stringResource(Res.string.uploaded_songs_subtitle),
         icon = OrtolIcons.Outlined.CloudUpload,
-        songs = songs,
-        emptyMessage = stringResource(if (loadFailed) Res.string.error_occurred else Res.string.uploaded_songs_empty),
-        emptyHint = if (loadFailed) "" else stringResource(Res.string.uploaded_songs_empty_hint),
-        onEmptyRetry =
-            if (loadFailed) {
-                {
-                    scope.launch { refresh() }
-                }
-            } else {
-                null
-            },
-        headerActionLabel = stringResource(if (pendingUploads > 0) Res.string.uploading_action else Res.string.upload_action),
-        headerActionIcon = OrtolIcons.Outlined.CloudUpload,
-        isHeaderActionLoading = pendingUploads > 0,
-        onHeaderAction = {
-            scope.launch {
-                val files =
-                    try {
-                        pickDesktopFiles(fileFilterLabel, YouTubeRepository.SUPPORTED_UPLOAD_EXTENSIONS.toList())
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (_: Exception) {
-                        AppState.snackbarHostState.showSnackbar(pickerFailed)
-                        return@launch
-                    }
-                pendingUploads += files.size
-                // Picked files upload one at a time; picking again while uploading adds to the queue.
-                files.forEach { file ->
-                    scope.launch {
-                        val result =
-                            try {
-                                uploadQueue.withLock {
-                                    withContext(Dispatchers.IO) {
-                                        GlobalYouTubeRepository.instance.uploadSong(file.name, file.length()) {
-                                            file.inputStream().toByteReadChannel(Dispatchers.IO)
-                                        }
-                                    }
-                                }
-                            } finally {
-                                pendingUploads--
-                            }
-                        if (!result.success) {
-                            AppState.snackbarHostState.showSnackbar(result.localizedErrorMessage())
-                            return@launch
-                        }
-                        val knownIds = songs.mapTo(mutableSetOf()) { it.id }
-                        launch { AppState.snackbarHostState.showSnackbar(uploaded) }
-                        GlobalYouTubeRepository.instance.awaitProcessedUpload(knownIds) {
-                            val processed = it
-                            scope.launch { database.synchronizeUploadedSongs(processed) }
-                            loadFailed = false
-                        }
-                    }
-                }
-            }
-        },
+        songs = loaded,
+        emptyMessage = stringResource(Res.string.uploaded_songs_empty),
+        emptyHint = "",
     )
 }
 

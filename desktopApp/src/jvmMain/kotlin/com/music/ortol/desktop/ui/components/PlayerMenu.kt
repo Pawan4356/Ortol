@@ -18,16 +18,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -48,19 +45,13 @@ import com.music.ortol.desktop.state.content.PlaylistAlbumState
 import com.music.ortol.desktop.state.playback.LyricsState
 import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.shared.api.lyrics.LyricsUtils
-import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.add_romanization_below_lyrics
-import com.music.ortol.shared.generated.resources.ai_translation
-import com.music.ortol.shared.generated.resources.automatic_mode
-import com.music.ortol.shared.generated.resources.cancel
 import com.music.ortol.shared.generated.resources.copy
 import com.music.ortol.shared.generated.resources.details
 import com.music.ortol.shared.generated.resources.display_gaps_between_sections
 import com.music.ortol.shared.generated.resources.edit
-import com.music.ortol.shared.generated.resources.edit_lyrics
 import com.music.ortol.shared.generated.resources.edit_song_description
-import com.music.ortol.shared.generated.resources.equalizer
 import com.music.ortol.shared.generated.resources.exit_fullscreen
 import com.music.ortol.shared.generated.resources.follow_agent_positioning_hints
 import com.music.ortol.shared.generated.resources.fullscreen
@@ -71,13 +62,11 @@ import com.music.ortol.shared.generated.resources.lyrics_respect_agent_positioni
 import com.music.ortol.shared.generated.resources.lyrics_romanization_show_original
 import com.music.ortol.shared.generated.resources.lyrics_romanization_show_original_description
 import com.music.ortol.shared.generated.resources.lyrics_show_translations
-import com.music.ortol.shared.generated.resources.manual_translate_this_track
 import com.music.ortol.shared.generated.resources.no_provider_results_found
 import com.music.ortol.shared.generated.resources.no_track_playing
 import com.music.ortol.shared.generated.resources.playback_speed
 import com.music.ortol.shared.generated.resources.refetch
 import com.music.ortol.shared.generated.resources.romanize_track
-import com.music.ortol.shared.generated.resources.save
 import com.music.ortol.shared.generated.resources.search
 import com.music.ortol.shared.generated.resources.select_to_cancel
 import com.music.ortol.shared.generated.resources.show_interval_indicator
@@ -115,13 +104,11 @@ import com.music.ortol.shared.ui.menu.artistNavigationMenuAction
 import com.music.ortol.shared.ui.menu.blockArtistMenuAction
 import com.music.ortol.shared.ui.menu.dislikeMenuAction
 import com.music.ortol.shared.ui.menu.equalizerMenuAction
-import com.music.ortol.shared.ui.menu.rememberDeleteUploadAction
 import com.music.ortol.shared.ui.menu.songPrimaryActions
 import com.music.ortol.shared.ui.menu.tempoPitchMenuAction
 import com.music.ortol.shared.ui.playback.LocalPlaybackController
 import com.music.ortol.shared.utils.ShareUrls
 import org.jetbrains.compose.resources.stringResource
-import org.koin.core.context.GlobalContext
 
 @Composable
 fun LyricsActionsMenuCard(
@@ -505,10 +492,6 @@ fun PlayerMenuPanel(
             onDismiss = { editingSong = null },
         )
     }
-    val deleteUploadAction =
-        currentTrack?.takeIf { expanded }?.let {
-            rememberDeleteUploadAction(it, remember { GlobalContext.get().get<MusicDatabase>() }, onDismiss)
-        }
     val artistAction = artistNavigationMenuAction(currentTrack?.artists.orEmpty(), ArtistState::fetchArtistData, onDismiss)
     var showTempoPitch by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
@@ -586,7 +569,6 @@ fun PlayerMenuPanel(
                     ),
                 ),
                 listOfNotNull(
-                    deleteUploadAction,
                     currentTrack?.let { track ->
                         PlayerMenuAction(
                             OrtolIcons.Outlined.Edit,

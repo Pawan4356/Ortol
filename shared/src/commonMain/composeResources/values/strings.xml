@@ -1201,8 +1201,6 @@
     <string name="appearance_show_downloaded_playlist">"Downloaded" playlist</string>
     <!-- Translators: Imperative action label for show top playlist in the Appearance settings. -->
     <string name="appearance_show_top_playlist">"Top" playlist</string>
-    <!-- Translators: Confirmation message about show uploaded playlist in the Appearance settings. -->
-    <string name="appearance_show_uploaded_playlist">"Uploaded" playlist</string>
     <!-- Translators: Imperative action label for show cached playlist in the Appearance settings. -->
     <string name="appearance_show_cached_playlist">"Cached" playlist</string>
 
@@ -2796,8 +2794,6 @@
     <string name="unlock_queue">Unlock queue</string>
     <!-- Translators: Imperative action label for upload in the playlist screen. -->
     <string name="upload">Upload</string>
-    <!-- Translators: Confirmation message about uploaded song to YouTube music in the playlist screen. -->
-    <string name="uploaded_song_to_youtube_music">Uploaded song to YouTube Music</string>
     <!-- Translators: Imperative action label for use search text in the Home and browse screens. -->
     <string name="use_search_text">Use search text</string>
     <!-- Translators: Imperative action label for use suggestion in the Home and browse screens. -->
@@ -3441,10 +3437,6 @@
     <string name="restore_confirm_message">This will restore your app data from the backup.</string>
 
     <!-- Upload songs -->
-    <!-- Translators: Progress or status message for uploading in the playlist screen. -->
-    <string name="uploading">Uploading…</string>
-    <!-- Translators: Error message about upload in the song upload. -->
-    <string name="upload_failed">Upload failed</string>
 
     <!-- Temporary onboarding design lab -->
     <!-- Translators: Label for tagline in the onboarding. -->
@@ -4505,12 +4497,6 @@
     <string name="uploaded_songs_subtitle">Songs you\u0027ve uploaded to YouTube Music</string>
     <!-- Translators: Empty-state message for uploaded songs empty in the playlist screen. -->
     <string name="uploaded_songs_empty">No uploaded songs</string>
-    <!-- Translators: Empty-state guidance for uploaded songs in the playlist screen. -->
-    <string name="uploaded_songs_empty_hint">Songs you upload to YouTube Music will appear here.</string>
-    <!-- Translators: Imperative action label for upload in the song upload. -->
-    <string name="upload_action">Upload</string>
-    <!-- Translators: Progress or status message for uploading in the playlist screen. -->
-    <string name="uploading_action">Uploading</string>
     <!-- Translators: Error message about failed simple in the song upload. -->
     <!-- Translators: Label for menu in the downloaded and cached songs. -->
     <string name="menu">Menu</string>
@@ -5052,12 +5038,6 @@
     <string name="playlist_save_pending">Saved to %1$s. Will sync when online.</string>
     <string name="playlist_save_skipped">Skipped duplicates in %1$s</string>
     <string name="playlist_add_progress">Processed %1$d of %2$d tracks</string>
-    <string name="upload_sign_in_required">Sign in to YouTube Music before uploading songs.</string>
-    <string name="upload_unsupported_type">YouTube Music does not support this file format. Convert it to MP3, M4A, WMA, FLAC, or OGG before uploading. Ogg Opus files (.opus) are also supported.</string>
-    <string name="upload_empty_file">The selected file is empty or its size is unavailable.</string>
-    <string name="upload_too_large">YouTube Music uploads must be smaller than 300 MB.</string>
-    <string name="upload_http_error">Upload failed (%1$d).</string>
-    <string name="upload_already_exists">This song is already in your YouTube Music uploads.</string>
     <string name="delete_upload">Delete upload</string>
     <string name="delete_upload_question">Delete this upload from YouTube Music?</string>
     <string name="like_all">Like all</string>

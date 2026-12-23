@@ -161,13 +161,6 @@ internal fun SettingsUiRegistryBuilder.registerContentSettings(host: SharedSetti
                 settings.showTopPlaylist = it
             }
             switch(
-                "showUploaded",
-                stringResource(Res.string.appearance_show_uploaded_playlist),
-                checked = settings.showUploadedPlaylist,
-            ) {
-                settings.showUploadedPlaylist = it
-            }
-            switch(
                 "showCached",
                 stringResource(Res.string.appearance_show_cached_playlist),
                 checked = settings.showCachedPlaylist,

@@ -94,7 +94,6 @@ import com.music.ortol.shared.api.playlistSongs
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.entities.toSongItem
 import com.music.ortol.shared.db.isHistoryPlaylistId
-import com.music.ortol.shared.db.refreshUploadedSongs
 import com.music.ortol.shared.download.PastedLinkRequests
 import com.music.ortol.shared.download.findYouTubeLink
 import com.music.ortol.shared.generated.resources.Res
@@ -136,7 +135,6 @@ import com.music.ortol.shared.settings.initialLibraryFilter
 import com.music.ortol.shared.state.AlbumLikeState
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.SongLikeState
-import com.music.ortol.shared.state.UploadNotificationState
 import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.ChipShelf
 import com.music.ortol.shared.ui.components.FabMenuPopup
@@ -295,9 +293,8 @@ fun LibraryScreen(
     val hiddenItemKeys = remember(hiddenItemVersion, contentFilterVersion) { HiddenLibraryItems.keys() }
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
     val topPadding = tabContentTopPadding()
-    val hasNewUploads by UploadNotificationState.hasNewUploads.collectAsStateWithLifecycle()
     val moreOptionsLabel = stringResource(Res.string.more_options)
-    val autoPlaylists = libraryAutoPlaylists(hasNewUploads)
+    val autoPlaylists = libraryAutoPlaylists()
 
     fun share(
         url: String,
@@ -390,15 +387,11 @@ fun LibraryScreen(
                 }
 
                 "uploaded" -> {
-                    runCatching {
-                        database.refreshUploadedSongs(GlobalYouTubeRepository.instance)
-                    }.getOrElse {
-                        database
-                            .dao()
-                            .uploadedSongsByNameAsc()
-                            .first()
-                            .map { it.toSongItem() }
-                    }
+                    database
+                        .dao()
+                        .uploadedSongsByNameAsc()
+                        .first()
+                        .map { it.toSongItem() }
                 }
 
                 else -> {
@@ -557,10 +550,7 @@ fun LibraryScreen(
                     onPlaySongs = { songs, index -> playerConnection?.playQueue(songs, index) },
                     currentSongId = currentSong?.id,
                     isPlaying = isPlaying,
-                    onAutoPlaylistClick = {
-                        if (it == "uploaded") UploadNotificationState.markSeen()
-                        onNavigateToAutoPlaylist?.invoke(it)
-                    },
+                    onAutoPlaylistClick = { onNavigateToAutoPlaylist?.invoke(it) },
                     onPlayAlbum = { album ->
                         withSongs(album) { songs ->
                             playerConnection?.playQueue(songs, queueTitle = album.title, finite = true)

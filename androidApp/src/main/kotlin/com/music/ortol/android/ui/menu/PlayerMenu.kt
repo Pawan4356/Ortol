@@ -114,7 +114,6 @@ import com.music.ortol.shared.ui.menu.artistNavigationMenuAction
 import com.music.ortol.shared.ui.menu.blockArtistMenuAction
 import com.music.ortol.shared.ui.menu.dislikeMenuAction
 import com.music.ortol.shared.ui.menu.equalizerMenuAction
-import com.music.ortol.shared.ui.menu.rememberDeleteUploadAction
 import com.music.ortol.shared.ui.menu.songPrimaryActions
 import com.music.ortol.shared.ui.menu.tempoPitchMenuAction
 import com.music.ortol.shared.ui.navigation.NavigationBackHandler
@@ -165,7 +164,6 @@ fun PlayerMenu(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val database: MusicDatabase = koinInject()
-    val deleteUploadAction = currentSong?.toSongItem()?.let { rememberDeleteUploadAction(it, database, onDismiss) }
     val downloadManager: SongDownloadManager = koinInject()
     val audioCacheManager: AudioCacheManager = koinInject()
     val requireDownloadNotifications = rememberDownloadPermissionGate()
@@ -389,10 +387,6 @@ fun PlayerMenu(
                                             onAltShare = { playerViewModel.copySongLink() },
                                         ),
                                 )
-                            }
-
-                            deleteUploadAction?.let { action ->
-                                item { PlayerMenuActionGroup(actions = listOf(action)) }
                             }
 
                             item {

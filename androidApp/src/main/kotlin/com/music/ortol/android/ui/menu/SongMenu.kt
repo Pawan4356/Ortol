@@ -42,7 +42,6 @@ import com.music.ortol.shared.ui.menu.EditSongDialog
 import com.music.ortol.shared.ui.menu.LocalContextMenuAnchor
 import com.music.ortol.shared.ui.menu.MediaDownloadState
 import com.music.ortol.shared.ui.menu.MediaMenuSheetContent
-import com.music.ortol.shared.ui.menu.rememberDeleteUploadAction
 import com.music.ortol.shared.ui.menu.songMediaMenuModel
 import com.music.ortol.shared.utils.ShareUrls
 import kotlinx.coroutines.Dispatchers
@@ -108,7 +107,6 @@ fun SongMenu(
     val model =
         songMediaMenuModel(
             song = song,
-            deleteUploadAction = rememberDeleteUploadAction(song, database, onDismiss),
             onDismiss = { if (!downloadAction.isConfirming()) onDismiss() },
             isLiked = isLiked,
             isDisliked = SongLikeState.isDislikedAsState(song.id),

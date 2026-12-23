@@ -1900,16 +1900,11 @@ internal class AutomotiveMediaLibrary(
             }
 
             AutomotiveAutoPlaylist.UPLOADED -> {
-                val remote =
-                    runCatching { repository.getLibraryUploadSongs(limit = 500) }
-                        .getOrDefault(emptyList())
-                remote.ifEmpty {
-                    database
-                        .dao()
-                        .uploadedSongsByNameAsc()
-                        .first()
-                        .map { it.toSongItem() }
-                }
+                database
+                    .dao()
+                    .uploadedSongsByNameAsc()
+                    .first()
+                    .map { it.toSongItem() }
             }
 
             AutomotiveAutoPlaylist.PODCASTS -> {

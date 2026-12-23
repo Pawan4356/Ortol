@@ -46,7 +46,6 @@ import com.music.ortol.shared.generated.resources.pin_to_speed_dial
 import com.music.ortol.shared.generated.resources.play
 import com.music.ortol.shared.generated.resources.play_next
 import com.music.ortol.shared.generated.resources.play_oldest_first
-import com.music.ortol.shared.generated.resources.remove
 import com.music.ortol.shared.generated.resources.remove_all_downloads
 import com.music.ortol.shared.generated.resources.remove_download
 import com.music.ortol.shared.generated.resources.remove_from_library
@@ -210,7 +209,6 @@ fun songMediaMenuModel(
     onShowDetails: (() -> Unit)? = null,
     isPlayerMenu: Boolean = false,
     entryActions: List<PlayerMenuAction> = emptyList(),
-    deleteUploadAction: PlayerMenuAction? = null,
     showLibraryAction: Boolean = true,
 ): MediaMenuModel {
     val unlikeLabel = stringResource(Res.string.unlike)
@@ -312,7 +310,6 @@ fun songMediaMenuModel(
                     dislikeMenuAction(isDisliked, onDismiss, onDislike),
                     blockArtistMenuAction(onDismiss, onBlockArtist),
                     download.takeUnless { isPlayerMenu },
-                    deleteUploadAction,
                     onEdit?.let {
                         PlayerMenuAction(
                             OrtolIcons.Outlined.Edit,

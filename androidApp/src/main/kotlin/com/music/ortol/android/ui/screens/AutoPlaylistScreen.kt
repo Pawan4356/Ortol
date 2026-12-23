@@ -10,12 +10,7 @@
 
 package com.music.ortol.android.ui.screens
 
-import android.content.Context
-import android.net.Uri
-import android.provider.OpenableColumns
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -57,7 +51,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.music.ortol.android.LocalMiniPlayerBottomInset
 import com.music.ortol.android.LocalPlaylistAdder
@@ -70,7 +63,6 @@ import com.music.ortol.android.ui.download.rememberDownloadPermissionGate
 import com.music.ortol.android.ui.menu.CollectionExportDialog
 import com.music.ortol.android.ui.menu.PlaylistMenu
 import com.music.ortol.android.ui.menu.SongMenu
-import com.music.ortol.android.utils.launchSafely
 import com.music.ortol.android.viewmodels.AutoPlaylistPresentationInput
 import com.music.ortol.android.viewmodels.prepareAutoPlaylistSongs
 import com.music.ortol.android.viewmodels.withSongSorting
@@ -80,8 +72,6 @@ import com.music.ortol.shared.db.entities.CachedAudioEntity
 import com.music.ortol.shared.db.entities.KIND_CACHE
 import com.music.ortol.shared.db.entities.KIND_DOWNLOAD
 import com.music.ortol.shared.db.entities.toSongItem
-import com.music.ortol.shared.db.refreshUploadedSongs
-import com.music.ortol.shared.db.synchronizeUploadedSongs
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.back
 import com.music.ortol.shared.generated.resources.cached_playlist
@@ -107,11 +97,7 @@ import com.music.ortol.shared.generated.resources.stored_remove_all_downloads_ti
 import com.music.ortol.shared.generated.resources.stored_remove_all_message
 import com.music.ortol.shared.generated.resources.stored_remove_selected_message
 import com.music.ortol.shared.generated.resources.stored_remove_selected_title
-import com.music.ortol.shared.generated.resources.upload
-import com.music.ortol.shared.generated.resources.upload_failed
 import com.music.ortol.shared.generated.resources.uploaded_playlist_name
-import com.music.ortol.shared.generated.resources.uploaded_song_to_youtube_music
-import com.music.ortol.shared.generated.resources.uploading
 import com.music.ortol.shared.model.BuiltinPlaylist
 import com.music.ortol.shared.model.CollectionMeta
 import com.music.ortol.shared.model.CollectionSort
@@ -136,7 +122,6 @@ import com.music.ortol.shared.settings.HiddenLibraryItems
 import com.music.ortol.shared.settings.SavedPlaylistCollectionSorting
 import com.music.ortol.shared.settings.SavedPlaylistSongSorting
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.settings.displayName
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.state.SongMetadataState
@@ -154,7 +139,6 @@ import com.music.ortol.shared.ui.components.libraryCover
 import com.music.ortol.shared.ui.components.rememberDownloadPlaylistFilter
 import com.music.ortol.shared.ui.components.topPlaylistOrderControlsText
 import com.music.ortol.shared.ui.icons.OrtolIcons
-import com.music.ortol.shared.ui.localizedErrorMessage
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
 import com.music.ortol.shared.ui.screens.PlaylistContent
 import com.music.ortol.shared.ui.screens.collectionFilterBarText
@@ -162,8 +146,6 @@ import com.music.ortol.shared.ui.screens.playlistContentText
 import com.music.ortol.shared.ui.screens.playlistOrderControlsText
 import com.music.ortol.shared.ui.selection.rememberSelectionState
 import com.music.ortol.shared.ui.components.focusOutline
-import io.ktor.utils.io.jvm.javaio.toByteReadChannel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -171,8 +153,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
@@ -223,9 +203,6 @@ fun AutoPlaylistScreen(
 
     var songs by remember { mutableStateOf<List<SongItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
-    var pendingUploads by remember { mutableIntStateOf(0) }
-    val isUploading = pendingUploads > 0
-    val uploadQueue = remember { Mutex() }
     var showClearConfirmation by remember { mutableStateOf(false) }
     var showCollectionMenu by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
@@ -523,64 +500,6 @@ fun AutoPlaylistScreen(
         selection.retain(songs.map { it.id })
     }
 
-    suspend fun loadUploadedSongs() {
-        try {
-            database.refreshUploadedSongs(GlobalYouTubeRepository.instance)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            Toast.makeText(context, getString(Res.string.upload_failed), Toast.LENGTH_LONG).show()
-        }
-    }
-
-    val uploadLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
-            pendingUploads += uris.size
-            // Picked files upload one at a time; picking again while uploading adds to the queue.
-            uris.forEach { uri ->
-                scope.launch {
-                    try {
-                        val result =
-                            uploadQueue.withLock {
-                                withContext(Dispatchers.IO) {
-                                    val fileName = context.displayName(uri) ?: uri.lastPathSegment?.substringAfterLast('/') ?: "upload"
-                                    val contentLength = context.contentLength(uri) ?: 0L
-                                    GlobalYouTubeRepository.instance.uploadSong(fileName, contentLength) {
-                                        requireNotNull(context.contentResolver.openInputStream(uri)).toByteReadChannel(Dispatchers.IO)
-                                    }
-                                }
-                            }
-                        if (result.success) {
-                            Toast.makeText(context, getString(Res.string.uploaded_song_to_youtube_music), Toast.LENGTH_SHORT).show()
-                            if (currentType == "uploaded") {
-                                val knownIds = songs.mapTo(mutableSetOf()) { it.id }
-                                scope.launch {
-                                    GlobalYouTubeRepository.instance.awaitProcessedUpload(knownIds) { processed ->
-                                        if (currentType == "uploaded") {
-                                            scope.launch { database.synchronizeUploadedSongs(processed) }
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            Toast
-                                .makeText(
-                                    context,
-                                    result.localizedErrorMessage(),
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Toast.makeText(context, getString(Res.string.upload_failed), Toast.LENGTH_LONG).show()
-                    } finally {
-                        pendingUploads--
-                    }
-                }
-            }
-        }
-
     LaunchedEffect(currentType, topPeriod.takeIf { currentType == "top100" }) {
         isLoading = true
         selection.exit()
@@ -650,16 +569,10 @@ fun AutoPlaylistScreen(
             }
 
             "uploaded" -> {
-                launch {
-                    try {
-                        loadUploadedSongs()
-                    } finally {
-                        isLoading = false
-                    }
-                }
+                // Uploads made with a YouTube account in older versions stay readable here.
                 database.dao().uploadedSongsByNameAsc().collect { stored ->
                     songs = stored.map { it.toSongItem() }
-                    if (stored.isNotEmpty()) isLoading = false
+                    isLoading = false
                 }
                 return@LaunchedEffect
             }
@@ -758,7 +671,6 @@ fun AutoPlaylistScreen(
 
     var userRefreshing by remember { mutableStateOf(false) }
     val pullToRefreshState = rememberPullToRefreshState()
-    val uploadingDescription = stringResource(Res.string.uploading)
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -795,17 +707,6 @@ fun AutoPlaylistScreen(
                                     ({ showClearConfirmation = true })
                                 }
 
-                                "uploaded" -> {
-                                    (
-                                        {
-                                            uploadLauncher.launchSafely(
-                                                context,
-                                                arrayOf("audio/*", "application/ogg", "application/octet-stream"),
-                                            )
-                                        }
-                                    )
-                                }
-
                                 else -> {
                                     null
                                 }
@@ -825,29 +726,18 @@ fun AutoPlaylistScreen(
                                 onClick = action,
                                 shapes = IconButtonDefaults.shapes(),
                             ) {
-                                if (currentType == "uploaded" && isUploading) {
-                                    LoadingIndicator(
-                                        modifier =
-                                            Modifier
-                                                .size(24.dp)
-                                                .semantics { contentDescription = uploadingDescription },
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector =
-                                            when (currentType) {
-                                                "downloaded", "cached" -> OrtolIcons.Outlined.Delete
-                                                "uploaded" -> OrtolIcons.Outlined.CloudUpload
-                                                else -> OrtolIcons.Default.MoreVert
-                                            },
-                                        contentDescription =
-                                            when (currentType) {
-                                                "downloaded", "cached" -> stringResource(Res.string.stored_clear_collection)
-                                                "uploaded" -> stringResource(Res.string.upload)
-                                                else -> stringResource(Res.string.more_actions)
-                                            },
-                                    )
-                                }
+                                Icon(
+                                    imageVector =
+                                        when (currentType) {
+                                            "downloaded", "cached" -> OrtolIcons.Outlined.Delete
+                                            else -> OrtolIcons.Default.MoreVert
+                                        },
+                                    contentDescription =
+                                        when (currentType) {
+                                            "downloaded", "cached" -> stringResource(Res.string.stored_clear_collection)
+                                            else -> stringResource(Res.string.more_actions)
+                                        },
+                                )
                             }
                         }
                     },
@@ -1340,13 +1230,3 @@ fun AutoPlaylistScreen(
         )
     }
 }
-
-private fun Context.displayName(uri: Uri): String? =
-    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-        if (cursor.moveToFirst()) cursor.getString(0) else null
-    }
-
-private fun Context.contentLength(uri: Uri): Long? =
-    contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
-        if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0).takeIf { it >= 0L } else null
-    }

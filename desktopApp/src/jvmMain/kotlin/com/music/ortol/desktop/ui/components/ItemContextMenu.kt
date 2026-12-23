@@ -6,75 +6,25 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.music.ortol.desktop.ui.components
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isShiftPressed
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import com.music.ortol.desktop.state.app.AppState
 import com.music.ortol.desktop.state.content.ArtistState
 import com.music.ortol.desktop.state.content.HomeState
@@ -96,13 +46,11 @@ import com.music.ortol.shared.db.loadAndCachePlaylist
 import com.music.ortol.shared.db.refreshHistoryPlaylist
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.action_download
-import com.music.ortol.shared.generated.resources.action_like
 import com.music.ortol.shared.generated.resources.add_to_playlist
 import com.music.ortol.shared.generated.resources.add_to_queue
 import com.music.ortol.shared.generated.resources.cancel
 import com.music.ortol.shared.generated.resources.delete_downloaded_audio
 import com.music.ortol.shared.generated.resources.delete_playlist
-import com.music.ortol.shared.generated.resources.dislike_song
 import com.music.ortol.shared.generated.resources.downloading_percent
 import com.music.ortol.shared.generated.resources.error_unknown
 import com.music.ortol.shared.generated.resources.export_collection
@@ -112,34 +60,22 @@ import com.music.ortol.shared.generated.resources.export_format_m3u
 import com.music.ortol.shared.generated.resources.export_format_m3u_description
 import com.music.ortol.shared.generated.resources.hide_from_library
 import com.music.ortol.shared.generated.resources.make_available_offline
-import com.music.ortol.shared.generated.resources.move_down
-import com.music.ortol.shared.generated.resources.move_up
 import com.music.ortol.shared.generated.resources.percent_symbol
 import com.music.ortol.shared.generated.resources.pin_to_speed_dial
 import com.music.ortol.shared.generated.resources.play
 import com.music.ortol.shared.generated.resources.play_next
 import com.music.ortol.shared.generated.resources.remove
-import com.music.ortol.shared.generated.resources.remove_dislike
 import com.music.ortol.shared.generated.resources.remove_download
 import com.music.ortol.shared.generated.resources.remove_from_playlist
 import com.music.ortol.shared.generated.resources.remove_from_saved_episodes
-import com.music.ortol.shared.generated.resources.remove_from_saved_podcasts
 import com.music.ortol.shared.generated.resources.rename
 import com.music.ortol.shared.generated.resources.save
 import com.music.ortol.shared.generated.resources.save_episode
-import com.music.ortol.shared.generated.resources.save_podcast
-import com.music.ortol.shared.generated.resources.select_songs
 import com.music.ortol.shared.generated.resources.share
 import com.music.ortol.shared.generated.resources.shuffle
-import com.music.ortol.shared.generated.resources.start_radio
 import com.music.ortol.shared.generated.resources.stored_remove_selected_message
 import com.music.ortol.shared.generated.resources.stored_remove_selected_title
-import com.music.ortol.shared.generated.resources.subscribe
-import com.music.ortol.shared.generated.resources.unlike
 import com.music.ortol.shared.generated.resources.unpin_from_speed_dial
-import com.music.ortol.shared.generated.resources.unsubscribe
-import com.music.ortol.shared.generated.resources.view_album
-import com.music.ortol.shared.generated.resources.view_artist
 import com.music.ortol.shared.generated.resources.view_podcast
 import com.music.ortol.shared.model.AlbumItem
 import com.music.ortol.shared.model.ArtistItem
@@ -152,7 +88,6 @@ import com.music.ortol.shared.model.PodcastItem
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.YTItem
 import com.music.ortol.shared.model.presentCollectionWithPlayCounts
-import com.music.ortol.shared.model.previewThumbnailUrl
 import com.music.ortol.shared.model.speedDialItemId
 import com.music.ortol.shared.model.toSongItem
 import com.music.ortol.shared.playback.fromPlaylist
@@ -166,12 +101,10 @@ import com.music.ortol.shared.ui.components.Material3MenuItemData
 import com.music.ortol.shared.ui.components.PlayerMenuAction
 import com.music.ortol.shared.ui.components.PopupContent
 import com.music.ortol.shared.ui.components.PopupVisibility
-import com.music.ortol.shared.ui.components.images.AsyncImage
 import com.music.ortol.shared.ui.components.isDislikedAsState
 import com.music.ortol.shared.ui.components.isLikedAsState
 import com.music.ortol.shared.ui.components.localizedBuiltinPlaylist
 import com.music.ortol.shared.ui.icons.OrtolIcons
-import com.music.ortol.shared.ui.menu.CursorContextMenuState
 import com.music.ortol.shared.ui.menu.CursorDropdownMenu
 import com.music.ortol.shared.ui.menu.ExpressiveMenuActionGroup
 import com.music.ortol.shared.ui.menu.MediaContextMenu
@@ -180,17 +113,13 @@ import com.music.ortol.shared.ui.menu.MediaMenuModel
 import com.music.ortol.shared.ui.menu.MediaMenuPlaybackActions
 import com.music.ortol.shared.ui.menu.albumMediaMenuModel
 import com.music.ortol.shared.ui.menu.artistMediaMenuModel
-import com.music.ortol.shared.ui.menu.cursorContextMenu
 import com.music.ortol.shared.ui.menu.loadMediaItemSongs
 import com.music.ortol.shared.ui.menu.playlistMediaMenuModel
 import com.music.ortol.shared.ui.menu.podcastMediaMenuModel
-import com.music.ortol.shared.ui.menu.rememberCursorContextMenuState
-import com.music.ortol.shared.ui.menu.rememberDeleteUploadAction
 import com.music.ortol.shared.ui.menu.songMediaMenuModel
 import com.music.ortol.shared.ui.playback.LocalPlaybackController
 import com.music.ortol.shared.ui.playback.PlaybackController
 import com.music.ortol.shared.ui.screens.PendingCollectionPlayState
-import com.music.ortol.shared.ui.theme.ComponentShapes
 import com.music.ortol.shared.utils.CollectionExportFormat
 import com.music.ortol.shared.utils.ShareUrls
 import kotlinx.coroutines.CancellationException
@@ -289,8 +218,6 @@ fun SongContextMenu(
 ) {
     var showDetails by remember(song.id) { mutableStateOf(false) }
     var showEditDialog by remember(song.id) { mutableStateOf(false) }
-    val deleteUploadAction =
-        if (expanded) rememberDeleteUploadAction(song, remember { GlobalContext.get().get<MusicDatabase>() }, onDismiss) else null
     if (showEditDialog) {
         SongMetadataEditorDialog(
             song = song,
@@ -316,7 +243,6 @@ fun SongContextMenu(
         val queueSong = song.fromPlaylist(queuePlaylistId)
         songMediaMenuModel(
             song = song,
-            deleteUploadAction = deleteUploadAction,
             onDismiss = onDismiss,
             isLiked = isLiked,
             isDisliked = isDisliked,
@@ -1091,7 +1017,7 @@ private suspend fun loadMediaSongs(
                 }
 
                 "uploaded" -> {
-                    GlobalYouTubeRepository.instance.getLibraryUploadSongs(limit = 500)
+                    dao.uploadedSongsByNameAsc().first().map { it.localSongItem() }
                 }
 
                 "cached" -> {

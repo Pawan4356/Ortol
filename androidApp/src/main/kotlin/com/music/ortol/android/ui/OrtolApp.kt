@@ -264,7 +264,6 @@ import com.music.ortol.shared.settings.defaultOpenTabRoot
 import com.music.ortol.shared.settings.defaultOpenTabScreen
 import com.music.ortol.shared.state.GlobalYouTube
 import com.music.ortol.shared.state.GlobalYouTubeRepository
-import com.music.ortol.shared.state.UploadNotificationState
 import com.music.ortol.shared.state.applyContentRegion
 import com.music.ortol.shared.ui.YouTubeSyncSnackbar
 import com.music.ortol.shared.ui.components.AlertDialog
@@ -380,12 +379,6 @@ fun OrtolApp(
     val coroutineScope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         AnonymousYouTubeSession.restore()
-    }
-
-    LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
-            val _ = runCatching { UploadNotificationState.refreshOnAppOpen(GlobalYouTubeRepository.instance) }
-        }
     }
 
     val systemJvmLocale = AppLocale.systemLocale(context)

@@ -115,33 +115,6 @@ class HomePageParsingTest {
             }
         }
 
-    @Test
-    fun repeatedUploadContinuationFailsWithoutLoopingOrReturningPartialSuccess() =
-        runBlocking {
-            var calls = 0
-            val client =
-                HttpClient(
-                    MockEngine {
-                        calls++
-                        val shelf = """{"contents":[],"continuations":[{"nextContinuationData":{"continuation":"repeat"}}]}"""
-                        val body =
-                            if (calls == 1) {
-                                """{"contents":{"sectionListRenderer":{"contents":[{"musicShelfRenderer":$shelf}]}}}"""
-                            } else {
-                                """{"continuationContents":{"musicShelfContinuation":$shelf}}"""
-                            }
-                        respond(body, headers = headersOf(HttpHeaders.ContentType, "application/json"))
-                    },
-                ) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
-            try {
-                val repository = YouTubeRepository(InnerTube(client, retryDelay = {}).apply { cookie = "SAPISID=session" })
-                assertTrue(repository.getLibraryUploadSongsResult(limit = null).isFailure)
-                assertEquals(2, calls)
-            } finally {
-                client.close()
-            }
-        }
-
     @BeforeTest
     fun setUp() {
         Settings.replaceSharedForTest(Settings(MapSettings()))
@@ -208,7 +181,6 @@ class HomePageParsingTest {
                     { repository, _ -> repository.getHomePageData() },
                     { repository, _ -> repository.getHomeSectionsContinuation("next") },
                     { repository, _ -> repository.getPlaylistPageData("PLtest") },
-                    { repository, _ -> val _ = repository.getLibraryUploadSongsResult().getOrThrow() },
                     { repository, session ->
                         repository.continuePlaylistPage(
                             PlaylistPage(
@@ -574,40 +546,6 @@ class HomePageParsingTest {
                 val repository = YouTubeRepository(InnerTube(client, retryDelay = {}).apply { cookie = "SAPISID=session" })
                 assertTrue(repository.getCompleteLibraryItemsResult().complete)
                 assertEquals(5, started.size)
-            } finally {
-                client.close()
-            }
-        }
-
-    @Test
-    fun directUploadShelfContinuationKeepsPaging() =
-        runBlocking {
-            var calls = 0
-            val client =
-                HttpClient(
-                    MockEngine {
-                        calls++
-                        val shelf =
-                            if (calls <
-                                3
-                            ) {
-                                """{"contents":[],"continuations":[{"nextContinuationData":{"continuation":"page-$calls"}}]}"""
-                            } else {
-                                """{"contents":[]}"""
-                            }
-                        val body =
-                            if (calls == 1) {
-                                """{"contents":{"sectionListRenderer":{"contents":[{"musicShelfRenderer":$shelf}]}}}"""
-                            } else {
-                                """{"continuationContents":{"musicShelfContinuation":$shelf}}"""
-                            }
-                        respond(body, headers = headersOf(HttpHeaders.ContentType, "application/json"))
-                    },
-                ) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
-            try {
-                val repository = YouTubeRepository(InnerTube(client, retryDelay = {}).apply { cookie = "SAPISID=session" })
-                repository.getLibraryUploadSongs(limit = null)
-                assertEquals(3, calls)
             } finally {
                 client.close()
             }
