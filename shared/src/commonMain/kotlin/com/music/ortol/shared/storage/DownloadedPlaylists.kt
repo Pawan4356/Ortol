@@ -167,10 +167,9 @@ object DownloadedPlaylists {
         enqueue: PlaylistDownloadBatch,
     ): Boolean =
         try {
-            val refreshed = subscription.id != "LM" || SongLikeState.refreshLikesFromRemote(force = true)
             val songs = songs(subscription.id, database, subscription = subscription)
             if (subscription.isActive) enqueue(subscription, songs)
-            refreshed
+            true
         } catch (_: CancellationException) {
             // A session change can cancel a single request while the playlist observer is still active.
             currentCoroutineContext().ensureActive()

@@ -669,7 +669,6 @@ fun AutoPlaylistScreen(
         )
     }
 
-    var userRefreshing by remember { mutableStateOf(false) }
     val pullToRefreshState = rememberPullToRefreshState()
 
     Scaffold(
@@ -747,24 +746,14 @@ fun AutoPlaylistScreen(
         },
     ) { paddingValues ->
         PullToRefreshBox(
-            isRefreshing = userRefreshing,
-            onRefresh = {
-                if (isLikedCollection && !userRefreshing) {
-                    userRefreshing = true
-                    scope.launch {
-                        try {
-                            SongLikeState.refreshLikesFromRemote(force = true)
-                        } finally {
-                            userRefreshing = false
-                        }
-                    }
-                }
-            },
+            isRefreshing = false,
+            // Likes are local, so there is nothing to pull from YouTube.
+            onRefresh = {},
             state = pullToRefreshState,
             indicator = {
                 RefreshIndicator(
                     state = pullToRefreshState,
-                    isRefreshing = userRefreshing,
+                    isRefreshing = false,
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
             },
@@ -1038,7 +1027,7 @@ fun AutoPlaylistScreen(
                     },
                 )
 
-                if (isLoading || (isLikedCollection && songs.isEmpty() && isRefreshingLikes && !userRefreshing)) {
+                if (isLoading || (isLikedCollection && songs.isEmpty() && isRefreshingLikes)) {
                     Box(
                         modifier =
                             Modifier

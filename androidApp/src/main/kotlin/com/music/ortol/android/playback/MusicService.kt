@@ -3852,10 +3852,6 @@ class MusicService :
             automotiveRootBrowsableOnly[browser] = browsableOnly
             automotiveRootChildrenLimit[browser] =
                 params?.extras?.getInt(MediaConstants.EXTRAS_KEY_ROOT_CHILDREN_LIMIT, 4)?.takeIf { it > 0 } ?: 4
-            serviceScope.launch {
-                (application as App).startup.await()
-                automotiveLibrary.refreshLikedSongs()
-            }
             PlaybackEventLog.info(
                 PlaybackEventKind.PLAYER,
                 "Automotive library root requested.",
