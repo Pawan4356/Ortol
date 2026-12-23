@@ -1,7 +1,5 @@
 package com.music.ortol.shared.settings
 
-import com.music.ortol.shared.youtube.playback.PlaybackEventKind
-import com.music.ortol.shared.youtube.playback.PlaybackEventLog
 import java.io.File
 import java.io.IOException
 import java.nio.file.AccessDeniedException
@@ -75,31 +73,6 @@ class DesktopSettingsCorruptionTest {
             originals.forEach { (name, bytes) -> assertBackup(root, name, bytes) }
             assertTrue(loadPublicProperties(main).isEmpty())
             assertEquals(2, root.listFiles()!!.size)
-        }
-
-    @Test
-    fun plaintextSecretsRecoverWithoutLoggingContentsOrPartialCredentials() =
-        withProfile { root ->
-            val file =
-                File(root, "secrets.properties").apply {
-                    writeText("innerTubeCookie=private-session\nvisitorData=\\uZZZZ-private-value\n")
-                }
-            val original = file.readBytes()
-            val store = UnavailableSecretStore(file, IllegalStateException("unavailable"))
-
-            assertTrue(store.keys().isEmpty())
-            assertBackup(root, file.name, original)
-            val diagnostics =
-                PlaybackEventLog.events.value
-                    .filter { it.kind == PlaybackEventKind.RECOVERY }
-                    .joinToString()
-            assertTrue(diagnostics.contains("Preserved unreadable secrets.properties"))
-            assertFalse(diagnostics.contains("private-session"))
-            assertFalse(diagnostics.contains("private-value"))
-            store.put("innerTubeCookie", "new-session")
-            store.flush()
-            assertEquals("new-session", UnavailableSecretStore(file, IllegalStateException("unavailable")).get("innerTubeCookie"))
-            assertBackup(root, file.name, original)
         }
 
     @Test

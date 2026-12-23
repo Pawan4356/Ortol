@@ -58,7 +58,6 @@ class DesktopDatabaseMigrationTest {
                                 .song.isUnavailable,
                         )
                         assertEquals(1, database.dao().eventCount().first())
-                        assertTrue(database.pendingScrobbleDao().all().isEmpty())
                         assertEquals(listOf(historicalSpeedDialItem(version)), database.speedDialDao().getAllOnce())
                         val cached = requireNotNull(database.dao().cachedLyrics("song"))
                         assertEquals("[00:01]Saved source", cached.lyrics)

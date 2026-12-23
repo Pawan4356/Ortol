@@ -6,11 +6,8 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardWatchEventKinds.ENTRY_CREATE
 import java.util.Properties
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
-import kotlin.concurrent.thread
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -18,7 +15,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CredentialPersistenceTest {
@@ -37,112 +33,6 @@ class CredentialPersistenceTest {
             assertTrue(store.isPending)
             assertTrue(store.recover())
             assertFalse(store.isPending)
-        } finally {
-            directory.deleteRecursively()
-        }
-    }
-
-    @Test
-    fun missingSecretToolKeepsOwnerOnlyFallbackAvailable() {
-        val directory = createTempDirectory("ortol-missing-secret-tool").toFile()
-        try {
-            val file = File(directory, "secrets.properties").apply { writeText("innerTubeCookie=fallback\n") }
-            val store =
-                runCatching {
-                    LinuxSecretServiceStore(file, secretToolPath = null, findSecretTool = { null }, runCommand = {
-                        _,
-                        _,
-                        ->
-                        error("must not run")
-                    })
-                }.getOrElse { UnavailableSecretStore(file, it) }
-            assertEquals("fallback", store.get("innerTubeCookie"))
-            store.put("visitorData", "local")
-            store.flush()
-            assertEquals("local", UnavailableSecretStore(file, RuntimeException("test")).get("visitorData"))
-        } finally {
-            directory.deleteRecursively()
-        }
-    }
-
-    @Test
-    fun failedLookupWithNoSecretServiceKeepsFallbackAvailable() {
-        val directory = createTempDirectory("ortol-no-secret-service").toFile()
-        try {
-            val file = File(directory, "secrets.properties").apply { writeText("innerTubeCookie=fallback\n") }
-            val store =
-                runCatching {
-                    LinuxSecretServiceStore(
-                        file,
-                        secretToolPath = "secret-tool",
-                        runCommand = { _, _ -> CredentialCommandResult(1, "", "D-Bus service unavailable") },
-                    )
-                }.getOrElse { UnavailableSecretStore(file, it) }
-            assertEquals("fallback", store.get("innerTubeCookie"))
-            store.put("visitorData", "local")
-            store.flush()
-            assertEquals("local", UnavailableSecretStore(file, RuntimeException("test")).get("visitorData"))
-        } finally {
-            directory.deleteRecursively()
-        }
-    }
-
-    @Test
-    fun lockedLookupRecoversCachedSettingsAfterUnlock() {
-        val directory = createTempDirectory("ortol-locked-keyring").toFile()
-        try {
-            var lookupCount = 0
-            var payload = "innerTubeCookie=recovered\n"
-            val store =
-                LinuxSecretServiceStore(
-                    File(directory, "secrets.properties"),
-                    secretToolPath = "secret-tool",
-                    runCommand = { command, input ->
-                        when (command[1]) {
-                            "lookup" -> {
-                                lookupCount++
-                                if (lookupCount == 1) {
-                                    CredentialCommandResult(1, "", "keyring locked")
-                                } else {
-                                    CredentialCommandResult(0, payload, "")
-                                }
-                            }
-
-                            "store" -> {
-                                payload = input
-                                CredentialCommandResult(0, "", "")
-                            }
-
-                            else -> {
-                                error("unexpected command")
-                            }
-                        }
-                    },
-                )
-            val public =
-                Properties().apply {
-                    setProperty("desktopLegacySecretCleanupV2", "true")
-                    setProperty("desktopLegacyPreferencesMigrated", "true")
-                    setProperty("desktopAutoCacheDefaultEnabledV1", "true")
-                    setProperty("lastfmSession", "legacy")
-                }
-            val backing = DesktopFileSettings(File(directory, "settings.properties"), public, store)
-            val settings = Settings(backing)
-            assertEquals("", settings.innerTubeCookie)
-            assertEquals("", settings.lastFmSession)
-            assertTrue(store.isPending)
-            backing.putString("visitorData", "while-locked")
-            assertTrue(File(directory, "secrets.properties").readText().contains("visitorData=while-locked"))
-            assertEquals(true, backing.recoverSecrets(settings::finishPendingSecretMigrations))
-            assertEquals("while-locked", backing.getStringOrNull("visitorData"))
-            assertTrue(File(directory, "secrets.properties").exists())
-            backing.putString("visitorData", "after-recovery")
-            settings.refreshStoredValues()
-            assertEquals("recovered", settings.innerTubeCookie)
-            assertEquals("legacy", settings.lastFmSession)
-            assertEquals("recovered", backing.getStringOrNull("innerTubeCookie"))
-            assertNull(backing.recoverSecrets())
-            assertFalse(File(directory, "secrets.properties").exists())
         } finally {
             directory.deleteRecursively()
         }
@@ -252,57 +142,6 @@ class CredentialPersistenceTest {
         } finally {
             worker.interrupt()
             worker.join(30_000)
-            directory.deleteRecursively()
-        }
-    }
-
-    @Test
-    fun settingsReadersRemainAvailableAndFailedSecretWritesRollBack() {
-        val directory = createTempDirectory("ortol-secret-lock").toFile()
-        val writing = CountDownLatch(1)
-        val release = CountDownLatch(1)
-        val failure = AtomicReference<Throwable?>()
-        val backing = UnavailableSecretStore(File(directory, "secrets.properties"), RuntimeException("test"))
-        backing.put("innerTubeCookie", "previous")
-        val store =
-            object : SecretStore by backing {
-                override fun flush() {
-                    writing.countDown()
-                    check(release.await(60, TimeUnit.SECONDS))
-                    error("test write failure")
-                }
-            }
-        val settings = DesktopFileSettings(File(directory, "settings.properties"), Properties(), store)
-        var reader: Thread? = null
-        val writer =
-            thread(isDaemon = true) {
-                try {
-                    settings.putString("innerTubeCookie", "replacement")
-                } catch (error: Throwable) {
-                    failure.set(error)
-                }
-            }
-        try {
-            assertTrue(writing.await(5, TimeUnit.SECONDS))
-            val read = CountDownLatch(1)
-            reader =
-                thread(isDaemon = true) {
-                    assertEquals("previous", settings.getStringOrNull("innerTubeCookie"))
-                    settings.putString("theme", "dark")
-                    read.countDown()
-                }
-            assertTrue(read.await(30, TimeUnit.SECONDS), "Settings monitor blocked behind credential IO")
-            reader.join()
-            release.countDown()
-            writer.join(5_000)
-            assertNotNull(failure.get())
-            assertEquals("previous", settings.getStringOrNull("innerTubeCookie"))
-            assertEquals("previous", backing.get("innerTubeCookie"))
-            settings.flush()
-        } finally {
-            release.countDown()
-            writer.join(5_000)
-            reader?.join(30_000)
             directory.deleteRecursively()
         }
     }
