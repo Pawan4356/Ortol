@@ -1,7 +1,6 @@
 package com.music.ortol.shared.api
 
 import com.metrolist.innertubex.InnerTube
-import com.music.ortol.shared.auth.YouTubeSyncState
 import com.music.ortol.shared.model.AlbumItem
 import com.music.ortol.shared.model.ArtistItem
 import com.music.ortol.shared.model.BrowseItem
@@ -28,13 +27,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -51,70 +47,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class HomePageParsingTest {
-    @Test
-    fun missingLibraryPlaylistCountComesFromDetailHeader() =
-        runBlocking {
-            val requested = mutableListOf<String>()
-            val client =
-                HttpClient(
-                    MockEngine { request ->
-                        val browseId =
-                            Json
-                                .parseToJsonElement((request.body as TextContent).text)
-                                .jsonObject["browseId"]!!
-                                .jsonPrimitive.content
-                        requested += browseId
-                        respond(
-                            """{"header":{"musicDetailHeaderRenderer":{"title":{"simpleText":"Shared"},"subtitle":{"runs":[{"text":"Original creator"}]},"secondSubtitle":{"runs":[{"text":"42 songs"}]}}}}""",
-                            headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                        )
-                    },
-                ) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
-            try {
-                val repository = YouTubeRepository(InnerTube(client, retryDelay = {}))
-                val missing = PlaylistItem("VLPLmissing", "Shared", null)
-                val known = PlaylistItem("VLPLknown", "Known", null, songCount = "5 songs")
-                val resolved = repository.resolveMissingPlaylistCounts(listOf(missing, known)).filterIsInstance<PlaylistItem>()
-                assertEquals("42 songs", resolved[0].songCount)
-                assertEquals("Original creator", resolved[0].author)
-                assertEquals(known, resolved[1])
-                assertEquals(listOf("VLPLmissing"), requested)
-                val published = mutableListOf<PlaylistItem>()
-                assertEquals(resolved, repository.resolveMissingPlaylistCounts(listOf(missing, known)) { published += it })
-                assertEquals(listOf(resolved.first()), published)
-                assertEquals(listOf("VLPLmissing"), requested)
-            } finally {
-                client.close()
-            }
-        }
-
-    @Test
-    fun unresolvedPlaylistCountIsCachedUntilSourceCountChanges() =
-        runBlocking {
-            var requests = 0
-            val client =
-                HttpClient(
-                    MockEngine {
-                        requests++
-                        respond(
-                            """{"header":{"musicDetailHeaderRenderer":{"title":{"simpleText":"Shared"},
-                        "secondSubtitle":{"runs":[{"text":"1.2K songs"}]}}}}""",
-                            headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                        )
-                    },
-                ) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
-            try {
-                val repository = YouTubeRepository(InnerTube(client, retryDelay = {}))
-                val playlist = PlaylistItem("VLPLmissing", "Shared", null)
-                repeat(2) { assertEquals(listOf(playlist), repository.resolveMissingPlaylistCounts(listOf(playlist))) }
-                assertEquals(1, requests)
-                repository.resolveMissingPlaylistCounts(listOf(playlist.copy(songCount = "2K songs")))
-                assertEquals(2, requests)
-            } finally {
-                client.close()
-            }
-        }
-
     @BeforeTest
     fun setUp() {
         Settings.replaceSharedForTest(Settings(MapSettings()))
@@ -123,7 +55,6 @@ class HomePageParsingTest {
     @AfterTest
     fun tearDown() {
         Settings.replaceSharedForTest(null)
-        YouTubeSyncState.clear()
     }
 
     @Test
@@ -359,46 +290,6 @@ class HomePageParsingTest {
         }
 
     @Test
-    fun completeLibraryResolvesPlaylistEditability() =
-        runBlocking {
-            val result = repository(PLAYLIST_LIBRARY_RESPONSE, authenticated = true).getCompleteLibraryItemsResult()
-
-            assertTrue(result.complete)
-            val playlist = result.items.single { it.id == "VLPL_user" }
-            assertTrue(assertIs<PlaylistItem>(playlist).isEditable)
-        }
-
-    @Test
-    fun failedEditabilityLookupKeepsTheLibraryComplete() =
-        runBlocking {
-            val engine =
-                MockEngine { request ->
-                    val browseId =
-                        Json
-                            .parseToJsonElement(
-                                (request.body as TextContent).text,
-                            ).jsonObject["browseId"]
-                            ?.jsonPrimitive
-                            ?.content
-                    respond(
-                        PLAYLIST_LIBRARY_RESPONSE,
-                        if (browseId == "VLPL_user") HttpStatusCode.InternalServerError else HttpStatusCode.OK,
-                        headersOf(HttpHeaders.ContentType, "application/json"),
-                    )
-                }
-            val client = HttpClient(engine) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
-            try {
-                val repository = YouTubeRepository(InnerTube(client, retryDelay = {}).apply { cookie = "SAPISID=session" })
-                val result = repository.getCompleteLibraryItemsResult()
-                assertTrue(result.complete)
-                assertEquals(setOf("VLPL_user"), result.unresolvedPlaylistEditabilityIds)
-                assertTrue(result.items.any { it.id == "VLPL_user" })
-            } finally {
-                client.close()
-            }
-        }
-
-    @Test
     fun ordinaryPlaylistHeaderDoesNotClaimEditability() =
         runBlocking {
             val engine =
@@ -432,63 +323,6 @@ class HomePageParsingTest {
         }
 
     @Test
-    fun homeAndLibraryShareRequestsAndCacheConfirmedOwnership() =
-        runTest {
-            val playlistStarted = CompletableDeferred<Unit>()
-            val releasePlaylist = CompletableDeferred<Unit>()
-            val engine =
-                MockEngine { request ->
-                    val body = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
-                    val browseId = body["browseId"]?.jsonPrimitive?.content
-                    if (browseId == "FEmusic_liked_playlists") {
-                        playlistStarted.complete(Unit)
-                        releasePlaylist.await()
-                    }
-                    respond(
-                        content =
-                            if (browseId in setOf("FEmusic_liked_playlists", "VLPL_user")) {
-                                PLAYLIST_LIBRARY_RESPONSE
-                            } else {
-                                """{"contents":{"sectionListRenderer":{"contents":[]}}}"""
-                            },
-                        headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                    )
-                }
-            val client =
-                HttpClient(engine) {
-                    install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
-                }
-            try {
-                val innerTube = InnerTube(client, retryDelay = {}).apply { cookie = "SAPISID=session" }
-                val repository = YouTubeRepository(innerTube)
-                val library = async { repository.getCompleteLibraryItemsResult() }
-                playlistStarted.await()
-                val home = async(start = CoroutineStart.UNDISPATCHED) { repository.getUserPlaylistsResult() }
-                releasePlaylist.complete(Unit)
-                assertTrue(library.await().complete)
-                val playlists = home.await()
-                assertTrue(playlists.complete)
-                assertTrue(assertIs<PlaylistItem>(playlists.items.single()).isEditable)
-
-                fun requestsFor(browseId: String) =
-                    engine.requestHistory.count {
-                        Json
-                            .parseToJsonElement((it.body as TextContent).text)
-                            .jsonObject["browseId"]
-                            ?.jsonPrimitive
-                            ?.content == browseId
-                    }
-                assertEquals(1, requestsFor("FEmusic_liked_playlists"))
-                assertEquals(1, requestsFor("VLPL_user"))
-                assertTrue(repository.getUserPlaylistsResult().complete)
-                assertEquals(2, requestsFor("FEmusic_liked_playlists"))
-                assertEquals(1, requestsFor("VLPL_user"))
-            } finally {
-                client.close()
-            }
-        }
-
-    @Test
     fun cancelledPlaylistOwnerDoesNotCancelItsWaiter() =
         runTest {
             val started = CompletableDeferred<Unit>()
@@ -514,74 +348,6 @@ class HomePageParsingTest {
                 assertTrue(waiter.await().complete)
             } finally {
                 client.close()
-            }
-        }
-
-    @Test
-    fun independentLibraryFeedsStartBeforeAnyCompletes() =
-        runTest {
-            val started = mutableSetOf<String>()
-            val mutex = Mutex()
-            val allStarted = CompletableDeferred<Unit>()
-            val client =
-                HttpClient(
-                    MockEngine { request ->
-                        val id =
-                            Json
-                                .parseToJsonElement((request.body as TextContent).text)
-                                .jsonObject["browseId"]!!
-                                .jsonPrimitive.content
-                        mutex.withLock {
-                            started += id
-                            if (started.size == 4) allStarted.complete(Unit)
-                        }
-                        allStarted.await()
-                        respond(
-                            """{"contents":{"sectionListRenderer":{"contents":[]}}}""",
-                            headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                        )
-                    },
-                ) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
-            try {
-                val repository = YouTubeRepository(InnerTube(client, retryDelay = {}).apply { cookie = "SAPISID=session" })
-                assertTrue(repository.getCompleteLibraryItemsResult().complete)
-                assertEquals(4, started.size)
-            } finally {
-                client.close()
-            }
-        }
-
-    @Test
-    fun libraryOwnershipLookupRejectsAccountChanges() =
-        runBlocking {
-            for (completeLibrary in listOf(false, true)) {
-                lateinit var innerTube: InnerTube
-                val client =
-                    HttpClient(
-                        MockEngine { request ->
-                            val body = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
-                            if (body["browseId"]?.jsonPrimitive?.content == "VLPL_user") {
-                                innerTube.cookie = "SAPISID=next-session"
-                            }
-                            respond(
-                                content = PLAYLIST_LIBRARY_RESPONSE,
-                                status = HttpStatusCode.OK,
-                                headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                            )
-                        },
-                    ) {
-                        install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
-                    }
-                try {
-                    innerTube = InnerTube(client, retryDelay = {}).apply { cookie = "SAPISID=first-session" }
-                    val repository = YouTubeRepository(innerTube)
-                    assertFailsWith<CancellationException> {
-                        if (completeLibrary) repository.getCompleteLibraryItemsResult() else repository.getUserPlaylists()
-                    }
-                    assertEquals("SAPISID=next-session", innerTube.cookie)
-                } finally {
-                    client.close()
-                }
             }
         }
 

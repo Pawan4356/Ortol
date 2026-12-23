@@ -37,7 +37,6 @@ import com.music.ortol.shared.api.musicvideo.MusicVideoCounterpart
 import com.music.ortol.shared.api.musicvideo.parseAllMusicVideoCounterparts
 import com.music.ortol.shared.api.musicvideo.parseMusicVideoCounterpart
 import com.music.ortol.shared.auth.YouTubeSessionState
-import com.music.ortol.shared.auth.YouTubeSyncState
 import com.music.ortol.shared.auth.invalidateYouTubeSession
 import com.music.ortol.shared.auth.invalidateYouTubeSessionIfCurrent
 import com.music.ortol.shared.auth.isDelegationInstallationOf
@@ -71,7 +70,6 @@ import com.music.ortol.shared.model.HomeSection
 import com.music.ortol.shared.model.MUSIC_VIDEO_TYPE_LIVE
 import com.music.ortol.shared.model.MUSIC_VIDEO_TYPE_VIDEO
 import com.music.ortol.shared.model.PlaylistItem
-import com.music.ortol.shared.model.PodcastItem
 import com.music.ortol.shared.model.PodcastPage
 import com.music.ortol.shared.model.RadioQueuePage
 import com.music.ortol.shared.model.SearchFilter
@@ -85,7 +83,6 @@ import com.music.ortol.shared.model.isEditablePlaylistId
 import com.music.ortol.shared.model.isLiveType
 import com.music.ortol.shared.model.isPodcast
 import com.music.ortol.shared.model.isVideoSong
-import com.music.ortol.shared.model.parseDisplayCount
 import com.music.ortol.shared.model.toSongItem
 import com.music.ortol.shared.playlist.LibraryDeletionTracker
 import com.music.ortol.shared.settings.BlockedContent
@@ -318,7 +315,7 @@ class YouTubeRepository(
             if (publishExpiredSessionNotice && innerTube.hasSapCookieAuth(requestSession) &&
                 innerTube.sessionSnapshot() == requestSession
             ) {
-                YouTubeSyncState.failed("account") { if (innerTube.sessionSnapshot() == requestSession) getAccountInfo() }
+                YtLogger.w(TAG, "Account details request failed")
             }
         }
         return try {
@@ -363,7 +360,6 @@ class YouTubeRepository(
             if (innerTube.sessionSnapshot() != requestSession) throw CancellationException("YouTube session changed")
             if (info != null) {
                 lastAccountInfo = info
-                if (publishExpiredSessionNotice) YouTubeSyncState.succeeded("account")
             } else {
                 YtLogger.w(TAG, "getAccountInfo: active account details unavailable")
                 failed()
@@ -548,75 +544,6 @@ class YouTubeRepository(
         setLogin: Boolean = innerTube.useLoginForBrowse,
         visitorData: String? = null,
     ): YouTubeDataPage<YTItem> = browseOperations.getBrowseShelfContinuation(token, setLogin, visitorData)
-
-    suspend fun getCompleteLibraryItemsResult(force: Boolean = true): LibraryItemsResult {
-        val requestSession = innerTube.sessionSnapshot()
-        if (!innerTube.hasSapCookieAuth(requestSession)) return LibraryItemsResult(emptyList(), complete = true)
-        val results =
-            coroutineScope {
-                listOf(
-                    "FEmusic_liked_videos",
-                    "FEmusic_liked_albums",
-                    "FEmusic_library_corpus_artists",
-                    "FEmusic_liked_playlists",
-                ).map { browseId ->
-                    async {
-                        try {
-                            Result.success(
-                                if (browseId == "FEmusic_liked_playlists") {
-                                    getPlaylistLibraryResult(requestSession)
-                                } else {
-                                    getAllBrowseItems(browseId, requestSession = requestSession, includeRecommendations = false).let {
-                                        LibraryItemsResult(it.items, it.complete)
-                                    }
-                                },
-                            )
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            YtLogger.e(TAG, "Library sync endpoint=$browseId failed type=${e::class.simpleName}")
-                            Result.failure(e)
-                        }
-                    }
-                }.awaitAll()
-            }
-        requireCurrentSession(requestSession)
-        val unresolvedPlaylistEditabilityIds =
-            results.flatMap { it.getOrNull()?.unresolvedPlaylistEditabilityIds.orEmpty() }.toMutableSet()
-        val resolvedPlaylists =
-            results
-                .last()
-                .getOrNull()
-                ?.items
-                .orEmpty()
-                .associateBy { it.id }
-        val items =
-            results.flatMap { it.getOrNull()?.items.orEmpty() }.distinctBy { it.id }.map { item ->
-                resolvedPlaylists[item.id] ?: if (item is PlaylistItem && item.isUserPlaylist()) {
-                    item
-                        .withResolvedEditability(requestSession)
-                        .also {
-                            if (!it.resolved) unresolvedPlaylistEditabilityIds += item.id
-                        }.playlist
-                } else {
-                    item
-                }
-            }
-        requireCurrentSession(requestSession)
-        val uploadedSongs =
-            results
-                .first()
-                .getOrNull()
-                ?.items
-                ?.filterIsInstance<SongItem>()
-        val uploadedIds = uploadedSongs?.mapTo(mutableSetOf()) { it.id }
-        return LibraryItemsResult(
-            items = items.filterNot { it is SongItem && it.isUploaded && uploadedIds != null && it.id !in uploadedIds },
-            complete = results.all { it.getOrNull()?.complete == true },
-            unresolvedPlaylistEditabilityIds = unresolvedPlaylistEditabilityIds,
-            uploadedSongs = uploadedSongs,
-        )
-    }
 
     private suspend fun getAllBrowseItems(
         browseId: String,
@@ -1227,29 +1154,6 @@ class YouTubeRepository(
         }
     }
 
-    suspend fun getLibraryPodcasts(limit: Int? = 100): List<PodcastItem> =
-        try {
-            if (!innerTube.hasSapCookieAuth() || limit == 0) return emptyList()
-            val page =
-                getBrowseItems("FEmusic_library_non_music_audio_list")
-                    .filterIsInstance<PodcastItem>()
-                    .distinctBy { it.id }
-            if (limit == null) page else page.take(limit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            emptyList()
-        }
-
-    suspend fun getLibraryPodcastsForSync(): List<PodcastItem> {
-        require(innerTube.hasSapCookieAuth()) { "YouTube Music sign-in is required" }
-        val result = getAllBrowseItems("FEmusic_library_non_music_audio_list", includeRecommendations = false)
-        check(result.complete) { "Podcast library pagination ended before the final page" }
-        return result.items
-            .filterIsInstance<PodcastItem>()
-            .distinctBy { it.id }
-    }
-
     suspend fun getSavedEpisodes(limit: Int? = 100): List<EpisodeItem> =
         try {
             val items =
@@ -1263,21 +1167,6 @@ class YouTubeRepository(
         } catch (_: Exception) {
             emptyList()
         }
-
-    suspend fun getSavedEpisodesForSync(): List<EpisodeItem> {
-        require(innerTube.hasSapCookieAuth()) { "YouTube Music sign-in is required" }
-        // YouTube omits contents for an empty Episodes for later list.
-        val result = getAllBrowseItems("VLSE", includeRecommendations = false, missingContentsIsEmpty = true)
-        check(result.complete) { "Saved episode pagination ended before the final page" }
-        return result.items
-            .mapNotNull { item ->
-                when (item) {
-                    is EpisodeItem -> item.copy(saved = true)
-                    is SongItem -> item.toEpisodeItem().copy(saved = true)
-                    else -> null
-                }
-            }.distinctBy { it.id }
-    }
 
     suspend fun markEpisodePlayed(
         feedbackToken: String,
@@ -1942,56 +1831,6 @@ class YouTubeRepository(
     )
 
     private val playlistCounts = mutableMapOf<Pair<InnerTube.SessionSnapshot, String>, CachedPlaylistCount>()
-
-    suspend fun resolveMissingPlaylistCounts(
-        items: List<YTItem>,
-        onResolved: suspend (PlaylistItem) -> Unit = {},
-    ): List<YTItem> =
-        coroutineScope {
-            val requestSession = innerTube.sessionSnapshot()
-            val now = Clock.System.now().toEpochMilliseconds()
-            synchronized(playlistLibraryLock) {
-                playlistCounts.entries.removeAll { it.key.first != requestSession || now - it.value.resolvedAt >= 5 * 60_000L }
-            }
-            items.chunked(PLAYLIST_EDITABILITY_CONCURRENCY).flatMap { batch ->
-                batch
-                    .map { item ->
-                        async {
-                            if (item !is PlaylistItem || parseDisplayCount(item.songCount) != null) return@async item
-                            val key = requestSession to item.id
-                            val cached =
-                                synchronized(playlistLibraryLock) { playlistCounts[key] }
-                                    ?.takeIf { it.sourceCount == item.songCount }
-                            val resolved =
-                                cached ?: try {
-                                    requireCurrentSession(requestSession)
-                                    val detail =
-                                        getPlaylistPageData(item.id, applyContentFilters = false)
-                                            .sections["header"]
-                                            ?.firstOrNull() as? PlaylistItem
-                                    requireCurrentSession(requestSession)
-                                    CachedPlaylistCount(
-                                        now,
-                                        item.songCount,
-                                        detail?.songCount?.takeIf { parseDisplayCount(it) != null },
-                                        detail?.author,
-                                    ).also { synchronized(playlistLibraryLock) { playlistCounts[key] = it } }
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (_: Exception) {
-                                    null
-                                }
-                            item.copy(songCount = resolved?.count ?: item.songCount, author = item.author ?: resolved?.author)
-                        }
-                    }.awaitAll()
-                    .also { resolved ->
-                        requireCurrentSession(requestSession)
-                        resolved.zip(batch).forEach { (item, original) ->
-                            if (item is PlaylistItem && item != original) onResolved(item)
-                        }
-                    }
-            }
-        }
 
     suspend fun getUserPlaylistsResult(): LibraryItemsResult {
         val session = innerTube.sessionSnapshot()

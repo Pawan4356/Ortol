@@ -17,7 +17,6 @@ object YouTubeSessionState {
     val showExpiredSessionNotice: StateFlow<Boolean> = _showExpiredSessionNotice.asStateFlow()
 
     internal fun notifyExpiredSession() {
-        YouTubeSyncState.clear()
         _showExpiredSessionNotice.value = true
     }
 
@@ -53,7 +52,6 @@ fun InnerTube.SessionSnapshot.isVisitorPublicationOf(previous: InnerTube.Session
         previous.copy(visitorData = visitorData, generation = generation) == this
 
 internal fun invalidateYouTubeSession(innerTube: InnerTube) {
-    YouTubeSyncState.clear()
     clearStoredYouTubeSession()
     innerTube.replaceSession(
         cookie = null,

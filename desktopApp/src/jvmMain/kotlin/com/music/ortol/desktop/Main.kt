@@ -221,7 +221,6 @@ import com.music.ortol.shared.state.SongMetadataState
 import com.music.ortol.shared.state.applyContentRegion
 import com.music.ortol.shared.state.coreModule
 import com.music.ortol.shared.sync.LibrarySync
-import com.music.ortol.shared.ui.YouTubeSyncSnackbar
 import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.Dialog
 import com.music.ortol.shared.ui.components.HomeLoadingPlaceholder
@@ -606,7 +605,6 @@ private fun DesktopWindowScope.AppContent(
             PopupVisibility(visible = UiState.showSettings, onFullyVisible = { settingsFullyVisible = it }) {
                 SettingsOverlay(colorScheme)
             }
-            YouTubeSyncSnackbar(AppState.snackbarHostState)
             val snackbarScheme = rememberUpdatedState(colorScheme)
             PlaylistSaveFeedback(AppState.snackbarHostState)
             PlaylistSnackbarHost(AppState.snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter)) { data ->

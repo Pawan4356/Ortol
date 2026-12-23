@@ -265,7 +265,6 @@ import com.music.ortol.shared.settings.defaultOpenTabScreen
 import com.music.ortol.shared.state.GlobalYouTube
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.applyContentRegion
-import com.music.ortol.shared.ui.YouTubeSyncSnackbar
 import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.BottomSheet
 import com.music.ortol.shared.ui.components.DISMISSED_ANCHOR
@@ -620,7 +619,6 @@ fun OrtolApp(
         val snackbarHostState = remember { SnackbarHostState() }
         HiddenHomeItemsSnackbar(snackbarHostState)
         UnavailableSongSnackbar(snackbarHostState)
-        YouTubeSyncSnackbar(snackbarHostState)
         LyricsTranslationSnackbar(snackbarHostState, playerViewModel.lyricsTranslationFailures)
         PlaylistSaveFeedback(snackbarHostState)
         val addToPlaylist = rememberSongsPlaylistAdder(database)

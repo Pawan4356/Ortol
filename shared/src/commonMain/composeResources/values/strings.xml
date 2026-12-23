@@ -5435,7 +5435,6 @@
     <string name="settings_resume_prompt_summary">Applies only if playback was active when the app was closed</string>
     <string name="settings_player_layout_summary">Change the arrangement of artwork and playback controls</string>
     <string name="settings_filter_q_summary">Q controls the width or resonance of the selected filter</string>
-    <string name="youtube_sync_failed">Could not sync with YouTube Music. Check your connection or sign in again.</string>
     <string name="playlist_picker_library_order">Library order</string>
     <string name="ai_translation_failed">AI translation failed</string>
     <string name="ai_translation_failed_privacy">AI translation blocked by privacy settings</string>

@@ -4,6 +4,11 @@ import com.metrolist.innertubex.InnerTube
 import com.music.ortol.shared.api.YouTubeRepository
 import com.music.ortol.shared.db.entities.PlaylistEntity
 import com.music.ortol.shared.model.PlaylistItem
+import com.music.ortol.shared.model.canEdit
+import com.music.ortol.shared.model.parseDisplayCount
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.playlist.LibraryDeletionTracker
 import com.music.ortol.shared.settings.Settings
@@ -243,4 +248,50 @@ class PlaylistMembershipRepairTest {
 
     private fun row(occurrence: String) =
         """{"musicResponsiveListItemRenderer":{"flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Song"}]}}}],"playlistItemData":{"videoId":"song","playlistSetVideoId":"$occurrence"}}}"""
+}
+
+// Seeds saved YouTube playlist rows the way the removed account library sync did.
+private suspend fun MusicDatabase.syncRemotePlaylists(
+    remotePlaylists: Iterable<PlaylistItem>,
+    preserveBookmarkKeys: Set<String> = emptySet(),
+) = withDatabaseTransaction {
+    val dao = dao()
+    val now = Clock.System.now().toLocalDateTime(TimeZone.UTC)
+    remotePlaylists.forEach { item ->
+        if (LibraryDeletionTracker.isDeleted(item)) return@forEach
+        val existingPlaylists = dao.findRemotePlaylistEntities(item.id)
+        for (existing in existingPlaylists.ifEmpty { listOf(null) }) {
+            val bookmark =
+                if ("playlist:${item.id.removePrefix("VL")}" in
+                    preserveBookmarkKeys
+                ) {
+                    existing?.bookmarkedAt
+                } else {
+                    existing?.bookmarkedAt ?: now
+                }
+            dao.upsert(
+                existing?.copy(
+                    name = item.title,
+                    browseId = item.id.removePrefix("VL"),
+                    thumbnailUrl = item.thumbnail ?: existing.thumbnailUrl,
+                    remoteSongCount = parseDisplayCount(item.songCount) ?: existing.remoteSongCount,
+                    playEndpointParams = item.playEndpointParams ?: existing.playEndpointParams,
+                    radioEndpointParams = item.radioEndpointParams ?: existing.radioEndpointParams,
+                    isEditable = item.canEdit,
+                    description = item.description ?: existing.description,
+                    bookmarkedAt = bookmark,
+                ) ?: PlaylistEntity(
+                    name = item.title,
+                    browseId = item.id.removePrefix("VL"),
+                    thumbnailUrl = item.thumbnail,
+                    remoteSongCount = parseDisplayCount(item.songCount),
+                    playEndpointParams = item.playEndpointParams,
+                    radioEndpointParams = item.radioEndpointParams,
+                    isEditable = item.canEdit,
+                    description = item.description,
+                    bookmarkedAt = bookmark,
+                ),
+            )
+        }
+    }
 }

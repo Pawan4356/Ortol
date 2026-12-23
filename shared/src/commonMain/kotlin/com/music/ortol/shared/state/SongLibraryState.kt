@@ -4,7 +4,6 @@ import com.metrolist.innertubex.models.YouTubeClient
 import com.music.ortol.shared.api.SMALL_RESPONSE_LIMIT
 import com.music.ortol.shared.api.YouTubeResponseParser.isLibraryFeedbackProcessed
 import com.music.ortol.shared.api.bodyLimited
-import com.music.ortol.shared.auth.YouTubeSyncState
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.syncRemoteLibraryItems
 import com.music.ortol.shared.db.withDatabaseTransaction
@@ -85,18 +84,11 @@ object SongLibraryState {
                     }
                     requireCurrentSession()
                     LibraryBookmarkMutations.record(snapshot.accountKey, "song:${song.id}", saved)
-                    YouTubeSyncState.succeeded("song-library:${song.id}")
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 YtLogger.e(TAG, "Could not update the library", e)
-                if (innerTube.sessionSnapshot() == snapshot.session) {
-                    YouTubeSyncState.failed("song-library:${song.id}") {
-                        requireCurrentSession()
-                        setInLibrary(song, saved, snapshot)
-                    }
-                }
             } finally {
                 inFlight.update { it - song.id }
             }
