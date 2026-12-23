@@ -1,3 +1,24 @@
+---v1.0.0
+# Ortol 1.0.0
+The first Ortol release: an offline-first music player built from Metrolist, with no account and no tracking.
+
+## Highlights
+- Download songs from a pasted or shared YouTube or YouTube Music link, as Opus or AAC, tagged with cover art and lyrics
+- Import Spotify playlists from Exportify CSV files, with pause, resume and background progress
+- Magic shuffle: off, shuffle, then magic, which mixes in recommendations while you're online
+- Two-way library sync between your devices over Wi-Fi, with no cloud
+- Offline mode that keeps the app off the network completely
+
+## Also new
+- Home built from your own library, plus Wrapped made from local plays
+- Synced lyrics saved inside downloads, with a sleeping cat when none are found
+- Casting to Google Cast, DLNA and FCast devices
+- One-tap download buttons and offline SponsorBlock segments
+- A new Ortol icon and setup screens
+
+## Removed
+- YouTube sign-in, account sync, uploads, scrobbling, Discord, Listen Together and the API server
+
 ---v14.2.0
 # Android Auto, rebuilt
 Search, a queue and openable pinned playlists in the car. Playback also starts faster and uses less battery.

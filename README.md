@@ -2,9 +2,7 @@
 
 <img src="branding/ortol-icon.png" width="140" alt="Ortol icon" />
 
-# Ortol
-
-### Offline music with a beautiful touch.
+## Ortol: Offline music with a beautiful touch.
 
 An offline-first music player for **Android, Linux and Windows**.
 Paste a link, keep the song, and play it anywhere, with no account and no internet needed after the download.
@@ -12,109 +10,53 @@ Paste a link, keep the song, and play it anywhere, with no account and no intern
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#download)
 [![Linux](https://img.shields.io/badge/Linux-AppImage-FCC624?style=for-the-badge&logo=linux&logoColor=black)](#download)
 [![Windows](https://img.shields.io/badge/Windows-Portable-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#download)
+[![Release](https://img.shields.io/github/v/release/Pawan4356/Ortol?style=for-the-badge&color=6750A4)](../../releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-6750A4?style=for-the-badge)](LICENSE)
 
 </div>
 
----
+## Screenshots
 
-<!--
-Screenshots: save PNGs into docs/screenshots/ with these names and remove this comment block's markers
-to show the gallery.
+<p align="center">
+  <img src="docs/screenshots/laptop-player.png" width="100%" alt="The player takes its colours from the cover art" />
+</p>
 
-| Home | Player | Lyrics | Library |
-|:-:|:-:|:-:|:-:|
-| <img src="docs/screenshots/home.png" width="200"/> | <img src="docs/screenshots/player.png" width="200"/> | <img src="docs/screenshots/lyrics.png" width="200"/> | <img src="docs/screenshots/library.png" width="200"/> |
+<p align="center">
+  <img src="docs/screenshots/laptop-lyrics.png" width="49%" alt="Synced lyrics next to the player" />
+  <img src="docs/screenshots/laptop-playlist.png" width="49%" alt="A playlist imported from Spotify" />
+</p>
 
-<img src="docs/screenshots/desktop.png" alt="Ortol on desktop" />
+<p align="center">
+  <img src="docs/screenshots/laptop-import.png" width="49%" alt="Importing a Spotify playlist from a CSV file" />
+  <img src="docs/screenshots/laptop-library.png" width="49%" alt="The library" />
+</p>
+
+<!-- Phone screenshots: save phone-home.png, phone-player.png, phone-lyrics.png and phone-library.png
+     in docs/screenshots/ and remove these comment markers.
+
+<p align="center">
+  <img src="docs/screenshots/phone-home.png" width="24%" alt="Home on a phone" />
+  <img src="docs/screenshots/phone-player.png" width="24%" alt="Player on a phone" />
+  <img src="docs/screenshots/phone-lyrics.png" width="24%" alt="Lyrics on a phone" />
+  <img src="docs/screenshots/phone-library.png" width="24%" alt="Library on a phone" />
+</p>
 -->
 
-## Why Ortol
+## Features
 
-<table>
-<tr>
-<td width="50%" valign="top">
-
-### 🎧 Yours, offline
-Download from a pasted YouTube or YouTube Music link, or from search, as **Opus** (default) or **AAC**. Each
-file is tagged with title, artist, album, cover art and lyrics. After that, playback never needs the network.
-
-</td>
-<td width="50%" valign="top">
-
-### 🎨 Artwork-led design
-**Material 3 Expressive** throughout. The current cover art tints the whole app, with blurred, gradient and
-liquid player backgrounds, wavy progress bars, and cookie-shaped artwork.
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-### ✨ Magic shuffle
-The shuffle button cycles **off → shuffle → magic**. Magic shuffle keeps your queue shuffled and mixes in fresh
-recommendations based on it. It only runs when you're online.
-
-</td>
-<td valign="top">
-
-### 🎤 Synced lyrics
-Time-synced and word-by-word lyrics that scroll with the song, with pinch-to-zoom text, translation and
-romanization.
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-### 🔁 Device sync
-Two-way library sync between your devices over Wi-Fi or a phone hotspot. No cloud and no account.
-
-</td>
-<td valign="top">
-
-### 🎚️ Sound control
-Equalizer, loudness normalization, crossfade, gapless playback, skip silence, playback speed and pitch, and
-SponsorBlock for music videos.
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-### 📡 Cast anywhere
-Send playback to DLNA and UPnP speakers and TVs on your network.
-
-</td>
-<td valign="top">
-
-### 🔒 Private by default
-No sign-in and no tracking. Offline mode cuts the app off the network completely, and screenshot blocking is
-available.
-
-</td>
-</tr>
-</table>
-
-## Design
-
-Ortol's colours, type, shapes and motion are documented in **[DESIGN.md](DESIGN.md)**, ready to reuse in other
-apps.
-
-<p align="center">
-  <img src="docs/design/palette.svg" width="720" alt="Ortol palette" />
-</p>
-<p align="center">
-  <img src="docs/design/shapes.svg" width="720" alt="Ortol corner radii" />
-</p>
-<p align="center">
-  <img src="docs/design/type-scale.svg" width="720" alt="Ortol type scale" />
-</p>
-
-<p align="center">
-  <img src="docs/design/empty-state.gif" width="160" alt="Sleeping cat empty state" /><br/>
-  <sub>Nothing here yet: the sleeping cat that greets empty pages and songs without lyrics.</sub>
-</p>
+| | |
+|---|---|
+| 🎧 **Offline first** | Download a song once, play it forever. No internet needed after that. |
+| 🔗 **Paste a link** | Paste or share a YouTube or YouTube Music link and the song downloads. |
+| 🏷️ **Tagged files** | Every download keeps its title, artist, album, cover and lyrics. |
+| 📥 **Import playlists** | Bring a Spotify playlist in from a CSV file (from Exportify). Pause, resume, or run it in the background. |
+| ✨ **Magic shuffle** | Tap shuffle to cycle off → shuffle → magic. Magic adds new songs you might like (online only). |
+| 🎤 **Synced lyrics** | Lyrics follow the song line by line or word by word. Translate or romanize them. |
+| 🔁 **Device sync** | Keep your phone and laptop libraries the same over Wi-Fi. No cloud. |
+| 🎨 **Looks like your music** | The cover art colours the whole app, with Material 3 Expressive design. |
+| 🎚️ **Sound control** | Equalizer, crossfade, gapless playback, speed, pitch and skip silence. |
+| 📡 **Cast** | Play on DLNA and UPnP speakers and TVs. |
+| 🔒 **Private** | No account and no tracking. Offline mode cuts the network off completely. |
 
 ## Download
 
@@ -125,6 +67,8 @@ Get the latest build from **[Releases](../../releases)**:
 | Android 7.0+ | `Ortol.apk` |
 | Linux x64 | `Ortol-linux-x64.AppImage` |
 | Windows | `Ortol-windows.zip` (portable, no installer) |
+
+Version 1.0.0 ships the Android app. Linux and Windows builds will follow in a later release.
 
 The app shows an in-app notice when a new release is published.
 
