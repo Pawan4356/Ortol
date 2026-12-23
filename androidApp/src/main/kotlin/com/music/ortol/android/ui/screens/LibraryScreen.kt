@@ -6,6 +6,14 @@
 
 package com.music.ortol.android.ui.screens
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import com.music.ortol.shared.ui.components.PlaylistImportDialog
+import com.music.ortol.shared.playlist.PlaylistImporter
+import com.music.ortol.shared.generated.resources.import_csv
+import android.provider.OpenableColumns
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -217,6 +225,24 @@ fun LibraryScreen(
         }
     }
     var showNewPlaylistMenu by remember { mutableStateOf(false) }
+    val importCsvLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            navigationScope.launch {
+                val resolver = context.contentResolver
+                val (name, text) =
+                    withContext(Dispatchers.IO) {
+                        val name =
+                            runCatching {
+                                resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                                }
+                            }.getOrNull()
+                        name to runCatching { resolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } }.getOrNull()
+                    }
+                if (text != null) PlaylistImporter.start(text, PlaylistImporter.playlistNameFor(name))
+            }
+        }
     var selectedFilter by
         remember {
             mutableStateOf(
@@ -842,9 +868,9 @@ fun LibraryScreen(
             ) {
                 DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                     DropdownMenuItem(
-                        modifier = Modifier.focusOutline(groupedMenuItemShapes(0, 2).shape).navigationPopupSource(),
+                        modifier = Modifier.focusOutline(groupedMenuItemShapes(0, 3).shape).navigationPopupSource(),
                         text = { Text(stringResource(Res.string.paste_link)) },
-                        shape = groupedMenuItemShapes(0, 2).shape,
+                        shape = groupedMenuItemShapes(0, 3).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             when (val link = context.readClipboardText()?.let(::findYouTubeLink)) {
@@ -857,18 +883,29 @@ fun LibraryScreen(
                         },
                     )
                     DropdownMenuItem(
-                        modifier = Modifier.focusOutline(groupedMenuItemShapes(1, 2).shape).navigationPopupSource(),
+                        modifier = Modifier.focusOutline(groupedMenuItemShapes(1, 3).shape).navigationPopupSource(),
                         text = { Text(stringResource(Res.string.create_playlist)) },
-                        shape = groupedMenuItemShapes(1, 2).shape,
+                        shape = groupedMenuItemShapes(1, 3).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             showCreateDialog = true
+                        },
+                    )
+                    DropdownMenuItem(
+                        modifier = Modifier.focusOutline(groupedMenuItemShapes(2, 3).shape).navigationPopupSource(),
+                        text = { Text(stringResource(Res.string.import_csv)) },
+                        shape = groupedMenuItemShapes(2, 3).shape,
+                        onClick = {
+                            showNewPlaylistMenu = false
+                            importCsvLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/csv", "application/vnd.ms-excel"))
                         },
                     )
                 }
             }
         }
     }
+
+    if (rootActive) PlaylistImportDialog(onOpenPlaylist = { onNavigateToPlaylist(it, null) })
 
     PopupVisibility(visible = rootActive && showCreateDialog) {
         PlaylistNameDialog(

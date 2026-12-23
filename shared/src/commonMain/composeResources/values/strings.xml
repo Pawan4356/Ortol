@@ -1448,6 +1448,16 @@
     <!-- Translators: Error message about playlist load; retained for translation compatibility but not currently referenced by app code. %1$s is the error details. -->
     <!-- Translators: Imperative action label for playlist in the playlist import. -->
     <string name="import_playlist">Import playlist</string>
+    <string name="import_csv">Import from CSV</string>
+    <string name="import_csv_title">Importing %1$s</string>
+    <string name="import_csv_progress">Matching songs: %1$d of %2$d</string>
+    <string name="import_csv_done">Added %1$d of %2$d songs to %3$s.</string>
+    <string name="import_csv_unmatched">Not found (%1$d)</string>
+    <string name="import_csv_empty">No songs found in this file. Export it as CSV with a title or "Track Name" column.</string>
+    <string name="import_csv_offline">Importing needs an internet connection to find each song.</string>
+    <string name="import_csv_failed">The import failed. Try again.</string>
+    <string name="import_csv_open">Open playlist</string>
+    <string name="import_csv_background">Run in background</string>
     <!-- Translators: Label for playlist URL; retained for translation compatibility but not currently referenced by app code. -->
     <string name="playlist_url">Playlist URL or ID</string>
     <!-- Translators: Label for playlist name in the multiple app screens. -->

@@ -6,6 +6,12 @@
 
 package com.music.ortol.desktop.ui.screens
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import com.music.ortol.desktop.utils.pickDesktopFile
+import com.music.ortol.shared.ui.components.PlaylistImportDialog
+import com.music.ortol.shared.playlist.PlaylistImporter
+import com.music.ortol.shared.generated.resources.import_csv
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.defaultScrollbarStyle
@@ -421,6 +427,7 @@ fun LibraryScreen(
                 ),
         )
         val pasteLinkNoneText = stringResource(Res.string.paste_link_none)
+        val importCsvTitle = stringResource(Res.string.import_csv)
         ScrollingAddButton(
             label = stringResource(Res.string.new_playlist),
             onClick = { showNewPlaylistMenu = true },
@@ -435,7 +442,7 @@ fun LibraryScreen(
                     DropdownMenuItem(
                         modifier = Modifier.navigationPopupSource(),
                         text = { Text(stringResource(Res.string.paste_link)) },
-                        shape = groupedMenuItemShapes(0, 2).shape,
+                        shape = groupedMenuItemShapes(0, 3).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             openPastedLink(readDesktopClipboardText(), pasteLinkNoneText)
@@ -444,10 +451,23 @@ fun LibraryScreen(
                     DropdownMenuItem(
                         modifier = Modifier.navigationPopupSource(),
                         text = { Text(stringResource(Res.string.create_playlist)) },
-                        shape = groupedMenuItemShapes(1, 2).shape,
+                        shape = groupedMenuItemShapes(1, 3).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             showCreateDialog = true
+                        },
+                    )
+                    DropdownMenuItem(
+                        modifier = Modifier.navigationPopupSource(),
+                        text = { Text(stringResource(Res.string.import_csv)) },
+                        shape = groupedMenuItemShapes(2, 3).shape,
+                        onClick = {
+                            showNewPlaylistMenu = false
+                            AppState.scope.launch {
+                                val file = pickDesktopFile(importCsvTitle, listOf("csv", "txt")) ?: return@launch
+                                val text = withContext(Dispatchers.IO) { runCatching { file.readText() }.getOrNull() } ?: return@launch
+                                PlaylistImporter.start(text, PlaylistImporter.playlistNameFor(file.name))
+                            }
                         },
                     )
                 }
@@ -463,6 +483,8 @@ fun LibraryScreen(
             }
         }
     }
+
+    PlaylistImportDialog(onOpenPlaylist = { PlaylistAlbumState.fetchPlaylistData(it) })
 
     PopupVisibility(visible = showHiddenItems) {
         AlertDialog(
