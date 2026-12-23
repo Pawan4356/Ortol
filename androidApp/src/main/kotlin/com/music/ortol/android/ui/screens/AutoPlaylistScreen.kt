@@ -16,40 +16,25 @@ import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -70,23 +55,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.music.ortol.android.LocalMiniPlayerBottomInset
 import com.music.ortol.android.LocalPlaylistAdder
 import com.music.ortol.android.playback.AudioCacheManager
 import com.music.ortol.android.playback.LocalPlayerConnection
 import com.music.ortol.android.playback.SongDownloadManager
-import com.music.ortol.android.ui.component.AdaptiveModalBottomSheet
 import com.music.ortol.android.ui.component.SwipeGestureHandler
 import com.music.ortol.android.ui.components.CollectionCoverEditor
 import com.music.ortol.android.ui.download.rememberDownloadPermissionGate
@@ -109,7 +86,6 @@ import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.back
 import com.music.ortol.shared.generated.resources.cached_playlist
 import com.music.ortol.shared.generated.resources.cancel
-import com.music.ortol.shared.generated.resources.delete
 import com.music.ortol.shared.generated.resources.edit_playlist_cover
 import com.music.ortol.shared.generated.resources.episodes_for_later
 import com.music.ortol.shared.generated.resources.error_unknown
@@ -166,7 +142,6 @@ import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.state.SongMetadataState
 import com.music.ortol.shared.ui.components.AlertDialog
 import com.music.ortol.shared.ui.components.CollectionFilterBar
-import com.music.ortol.shared.ui.components.CollectionFilterBarText
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
 import com.music.ortol.shared.ui.components.PlaylistOrderControls
 import com.music.ortol.shared.ui.components.PopupContent
@@ -174,7 +149,6 @@ import com.music.ortol.shared.ui.components.PopupVisibility
 import com.music.ortol.shared.ui.components.RefreshIndicator
 import com.music.ortol.shared.ui.components.SongSelectionControls
 import com.music.ortol.shared.ui.components.TopPlaylistOrderControls
-import com.music.ortol.shared.ui.components.images.AsyncImage
 import com.music.ortol.shared.ui.components.isLikedAsState
 import com.music.ortol.shared.ui.components.libraryCover
 import com.music.ortol.shared.ui.components.rememberDownloadPlaylistFilter
@@ -187,9 +161,7 @@ import com.music.ortol.shared.ui.screens.collectionFilterBarText
 import com.music.ortol.shared.ui.screens.playlistContentText
 import com.music.ortol.shared.ui.screens.playlistOrderControlsText
 import com.music.ortol.shared.ui.selection.rememberSelectionState
-import com.music.ortol.shared.ui.settings.StorageConfirmationDialog
 import com.music.ortol.shared.ui.components.focusOutline
-import com.valentinilk.shimmer.shimmer
 import io.ktor.utils.io.jvm.javaio.toByteReadChannel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -618,10 +590,6 @@ fun AutoPlaylistScreen(
             "liked" -> {
                 songs = BlockedContent.filterSongs(SongLikeState.likedSongs.value)
                 isLoading = false
-
-                if (GlobalYouTubeRepository.instance.isYouTubeHistoryAvailable()) {
-                    SongLikeState.refreshLikesFromRemote(force = false)
-                }
             }
 
             "downloaded" -> {

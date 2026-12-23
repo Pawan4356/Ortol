@@ -3,7 +3,6 @@ package com.music.ortol.android.data
 import com.music.ortol.shared.db.HistoryCursor
 import com.music.ortol.shared.db.HistoryStatGroup
 import com.music.ortol.shared.db.MusicDatabase
-import com.music.ortol.shared.db.RemoteHistoryDate
 import com.music.ortol.shared.db.daos.DatabaseDao
 import com.music.ortol.shared.db.deleteHistoryEntries
 import com.music.ortol.shared.db.entities.Event
@@ -12,11 +11,8 @@ import com.music.ortol.shared.db.historyArtistStatistics
 import com.music.ortol.shared.db.historySongStatistics
 import com.music.ortol.shared.db.historyStatisticsSnapshot
 import com.music.ortol.shared.db.localUtcOffsetMinutes
-import com.music.ortol.shared.db.parseHistoryDate
 import com.music.ortol.shared.db.recentVisibleHistory
-import com.music.ortol.shared.db.refreshYouTubeHistory
 import com.music.ortol.shared.db.statisticsSongs
-import com.music.ortol.shared.db.syncYouTubeHistory
 import com.music.ortol.shared.db.updateHistoryEntry
 import com.music.ortol.shared.db.upsertHistorySong
 import com.music.ortol.shared.db.visibleHistoryIds
@@ -38,7 +34,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import timber.log.Timber
-import java.util.Locale
 import kotlin.time.Instant
 
 private const val HISTORY_LOG_TAG = "PlayHistory"
@@ -226,21 +221,11 @@ class PlayHistoryRepository(
         }
     }
 
-    suspend fun deleteHistoryEntries(
-        ids: Set<Long>,
-        deleteRemote: Boolean = false,
-    ) = withContext(Dispatchers.IO) {
-        if (ids.isEmpty()) return@withContext
-        database.deleteHistoryEntries(
-            ids,
-            removeRemote =
-                if (deleteRemote) {
-                    { tokens -> GlobalYouTubeRepository.instance.removeHistoryItems(tokens) }
-                } else {
-                    null
-                },
-        )
-    }
+    suspend fun deleteHistoryEntries(ids: Set<Long>) =
+        withContext(Dispatchers.IO) {
+            if (ids.isEmpty()) return@withContext
+            database.deleteHistoryEntries(ids)
+        }
 
     suspend fun updateHistoryEntry(
         id: Long,
@@ -250,14 +235,4 @@ class PlayHistoryRepository(
     ) = withContext(Dispatchers.IO) {
         database.updateHistoryEntry(id, title, artists, album)
     }
-
-    suspend fun syncFromYouTubeHistory() = withContext(Dispatchers.IO) { database.syncYouTubeHistory(::parseRemoteDate) }
-
-    suspend fun refreshFromYouTubeHistory() = withContext(Dispatchers.IO) { database.refreshYouTubeHistory(::parseRemoteDate) }
-
-    private fun parseRemoteDate(
-        playedText: String,
-        now: Long,
-        contentLanguage: String,
-    ): RemoteHistoryDate? = parseHistoryDate(playedText, now, Locale.forLanguageTag(contentLanguage))
 }

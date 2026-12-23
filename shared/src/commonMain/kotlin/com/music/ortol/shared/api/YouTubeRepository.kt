@@ -57,7 +57,6 @@ import com.music.ortol.shared.db.loadOfflinePlaylist
 import com.music.ortol.shared.db.removeUnavailableRemotePlaylist
 import com.music.ortol.shared.db.searchOfflineMedia
 import com.music.ortol.shared.db.storeAlbumPage
-import com.music.ortol.shared.db.syncYouTubeHistory
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.albums
 import com.music.ortol.shared.generated.resources.artists
@@ -174,17 +173,6 @@ internal suspend inline fun <reified T> HttpResponse.bodyLimited(maxBytes: Int):
         if (T::class == JsonObject::class) decodeYouTubeJson(text) as T else repositoryJson.decodeFromString(text)
     }
 }
-
-data class YouTubeHistoryEntry(
-    val song: SongItem,
-    val playedText: String,
-    val feedbackToken: String?,
-)
-
-data class YouTubeHistoryResult(
-    val entries: List<YouTubeHistoryEntry>,
-    val complete: Boolean,
-)
 
 data class YouTubeSearchHistoryEntry(
     val query: String,
@@ -2282,31 +2270,6 @@ class YouTubeRepository(
             YtLogger.e(TAG, "uploadSong failed (${e::class.simpleName})")
             UploadSongResult(false, UploadFailure.UNKNOWN)
         }
-
-    private val historyOperations =
-        YouTubeHistoryOperations(
-            innerTube,
-            ::requireCurrentSession,
-            { session, browseId, continuation ->
-                readAccountBrowse(session, "FEmusic_history", continuation != null) {
-                    innerTube.browse(YouTubeClient.WEB_REMIX, browseId = browseId, continuation = continuation, setLogin = true)
-                }
-            },
-            {
-                val database = databaseProvider()
-                if (database != null) database.syncYouTubeHistory(this) else getHistoryResult()
-            },
-        )
-
-    fun isYouTubeHistoryAvailable(): Boolean = historyOperations.isYouTubeHistoryAvailable()
-
-    fun isHistorySyncEnabled(): Boolean = historyOperations.isHistorySyncEnabled()
-
-    suspend fun getHistory(): List<YouTubeHistoryEntry> = historyOperations.getHistory()
-
-    suspend fun getHistoryResult(): YouTubeHistoryResult = historyOperations.getHistoryResult()
-
-    suspend fun removeHistoryItems(feedbackTokens: List<String>) = historyOperations.removeHistoryItems(feedbackTokens)
 
     private val playbackTracking = YouTubePlaybackTracking(innerTube)
 

@@ -7,7 +7,6 @@ import com.music.ortol.shared.db.HistoryAlbumStatistic
 import com.music.ortol.shared.db.HistoryArtistStatistic
 import com.music.ortol.shared.db.HistoryStatGroup
 import com.music.ortol.shared.db.HistoryStatisticsSnapshot
-import com.music.ortol.shared.db.HistorySyncOutcome
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.settings.BlockedContent
 import com.music.ortol.shared.ui.screens.StatisticsPeriod
@@ -16,7 +15,6 @@ import com.music.ortol.shared.ui.statistics.StatisticsPeriodMode
 import com.music.ortol.shared.ui.statistics.epochRange
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,7 +55,6 @@ class StatsViewModel internal constructor(
     private val loadSnapshot: suspend (Long, Long) -> HistoryStatisticsSnapshot,
     private val loadRecent: suspend () -> List<PlayHistoryEntry>,
     private val loadSongs: suspend (List<HistoryStatGroup>) -> List<SongItem>,
-    private val syncHistory: suspend () -> HistorySyncOutcome = { HistorySyncOutcome.UNCHANGED },
     private val clock: Clock = Clock.System,
 ) : ViewModel() {
     constructor(
@@ -66,7 +63,6 @@ class StatsViewModel internal constructor(
         repository::getStatisticsSnapshot,
         { repository.getRecentHistory(20) },
         repository::getStatisticsSongs,
-        repository::refreshFromYouTubeHistory,
     )
 
     private val _uiState = MutableStateFlow(StatsUiState())
@@ -125,24 +121,7 @@ class StatsViewModel internal constructor(
                             showSnapshot(loadSnapshot(sinceMs, untilMs), period, mode, dateRange, recent)
                         }
                     }
-                    coroutineScope {
-                        launch {
-                            BlockedContent.version.dropWhile { it == initialVersion }.collectLatest { reloadLocalStats() }
-                        }
-                        launch {
-                            val outcome =
-                                try {
-                                    syncHistory()
-                                } catch (error: CancellationException) {
-                                    throw error
-                                } catch (_: Exception) {
-                                    HistorySyncOutcome.FAILED
-                                }
-                            if (outcome == HistorySyncOutcome.UPDATED || outcome == HistorySyncOutcome.SKIPPED) {
-                                reloadLocalStats()
-                            }
-                        }
-                    }
+                    BlockedContent.version.dropWhile { it == initialVersion }.collectLatest { reloadLocalStats() }
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {

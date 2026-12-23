@@ -7,16 +7,13 @@ import com.music.ortol.shared.db.StoredHistoryPlay
 import com.music.ortol.shared.db.StoredHistoryRow
 import com.music.ortol.shared.db.deleteHistoryEntries
 import com.music.ortol.shared.db.historyArtistStatistics
-import com.music.ortol.shared.db.historyHasRemoteTokens
 import com.music.ortol.shared.db.historySongStatistics
 import com.music.ortol.shared.db.historyStatisticsSnapshot
 import com.music.ortol.shared.db.importHistorySources
 import com.music.ortol.shared.db.localUtcOffsetMinutes
-import com.music.ortol.shared.db.parseHistoryDate
 import com.music.ortol.shared.db.recentVisibleHistory
 import com.music.ortol.shared.db.recordHistoryPlay
 import com.music.ortol.shared.db.statisticsSongs
-import com.music.ortol.shared.db.syncYouTubeHistory
 import com.music.ortol.shared.db.updateHistoryEntry
 import com.music.ortol.shared.db.visibleHistoryIds
 import com.music.ortol.shared.db.visibleHistoryPage
@@ -24,14 +21,12 @@ import com.music.ortol.shared.db.withDatabaseTransaction
 import com.music.ortol.shared.model.HistorySortMode
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.model.SortDirection
-import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.utils.XdgUtils
 import kotlinx.coroutines.runBlocking
 import org.koin.core.context.GlobalContext
 import java.io.File
 import java.nio.file.Files
 import java.sql.DriverManager
-import java.util.Locale
 import java.util.logging.Logger
 
 internal fun purgeLegacyScrobbleQueue(file: File) {
@@ -257,11 +252,6 @@ object HistoryRepository {
         return database.visibleHistoryIds(query, preserveUnicodeOrder = true)
     }
 
-    suspend fun hasHistoryRemoteTokens(ids: Set<Long>): Boolean {
-        initialize()
-        return database.historyHasRemoteTokens(ids)
-    }
-
     suspend fun getStatisticsSongs(groups: List<HistoryStatGroup>): List<SongItem> = database.statisticsSongs(groups)
 
     suspend fun getStatisticsSnapshot(
@@ -304,28 +294,10 @@ object HistoryRepository {
         database.updateHistoryEntry(id, title, artists, album)
     }
 
-    suspend fun deleteHistoryEntries(
-        ids: Set<Long>,
-        deleteRemote: Boolean,
-    ) {
+    suspend fun deleteHistoryEntries(ids: Set<Long>) {
         if (ids.isEmpty()) return
         initialize()
-        database.deleteHistoryEntries(
-            ids,
-            removeRemote =
-                if (deleteRemote) {
-                    { tokens -> GlobalYouTubeRepository.instance.removeHistoryItems(tokens) }
-                } else {
-                    null
-                },
-        )
-    }
-
-    suspend fun syncFromYouTubeHistory(): Boolean {
-        initialize()
-        return database.syncYouTubeHistory { text, now, language ->
-            parseHistoryDate(text, now, Locale.forLanguageTag(language))
-        }
+        database.deleteHistoryEntries(ids)
     }
 
     @Synchronized fun clearQueuedScrobbles() {

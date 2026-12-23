@@ -8,7 +8,6 @@ import com.music.ortol.shared.model.HistoryEntryUi
 import com.music.ortol.shared.model.HistorySortMode
 import com.music.ortol.shared.model.SortDirection
 import com.music.ortol.shared.model.defaultDirection
-import com.music.ortol.shared.state.GlobalYouTubeRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +31,6 @@ data class HistoryUiState(
     val isLoading: Boolean = true,
     val hasMore: Boolean = false,
     val isDeleting: Boolean = false,
-    val canDeleteRemote: Boolean = false,
     val error: HistoryError? = null,
 )
 
@@ -41,10 +39,8 @@ enum class HistoryError { LOAD, DELETE }
 class HistoryViewModel internal constructor(
     private val readPage: suspend (Int, Int, String, HistorySortMode, SortDirection) -> List<HistoryEntry>,
     private val readIds: suspend (String) -> Set<Long>,
-    private val delete: suspend (Set<Long>, Boolean) -> Unit,
+    private val delete: suspend (Set<Long>) -> Unit,
     private val update: suspend (Long, String, String, String?) -> Unit,
-    private val sync: suspend () -> Boolean,
-    private val canDeleteRemote: () -> Boolean,
     private val applicationScope: CoroutineScope,
 ) : ViewModel() {
     constructor(repository: PlayHistoryRepository, applicationScope: CoroutineScope) : this(
@@ -52,8 +48,6 @@ class HistoryViewModel internal constructor(
         repository::getHistoryIds,
         repository::deleteHistoryEntries,
         repository::updateHistoryEntry,
-        repository::syncFromYouTubeHistory,
-        { GlobalYouTubeRepository.instance.isHistorySyncEnabled() },
         applicationScope,
     )
 
@@ -63,13 +57,13 @@ class HistoryViewModel internal constructor(
     private var pageJob: Job? = null
     private var selectionJob: Job? = null
     private val pageSize = 100
-    private var failedDeletion: Pair<Set<Long>, Boolean>? = null
+    private var failedDeletion: Set<Long>? = null
 
     init {
         loadHistory()
     }
 
-    fun loadHistory() = reload(syncRemote = true)
+    fun loadHistory() = reload()
 
     private suspend fun page(
         state: HistoryUiState,
@@ -112,7 +106,7 @@ class HistoryViewModel internal constructor(
             )
     }
 
-    private fun reload(syncRemote: Boolean = false) {
+    private fun reload() {
         loadJob?.cancel()
         pageJob?.cancel()
         selectionJob?.cancel()
@@ -123,22 +117,6 @@ class HistoryViewModel internal constructor(
                 try {
                     val local = page(state)
                     publish(local, local.size == pageSize)
-                    _uiState.value = _uiState.value.copy(canDeleteRemote = canDeleteRemote())
-                    if (syncRemote) {
-                        val synced =
-                            try {
-                                sync()
-                            } catch (error: CancellationException) {
-                                throw error
-                            } catch (_: Exception) {
-                                false
-                            }
-                        if (synced) {
-                            pageJob?.cancel()
-                            val refreshed = page(state)
-                            publish(refreshed, refreshed.size == pageSize)
-                        }
-                    }
                 } catch (error: CancellationException) {
                     throw error
                 } catch (_: Exception) {
@@ -150,7 +128,7 @@ class HistoryViewModel internal constructor(
     fun retry() {
         val failed = failedDeletion
         if (_uiState.value.error == HistoryError.DELETE && failed != null) {
-            deleteEntries(failed.first, failed.second)
+            deleteEntries(failed)
         } else {
             loadHistory()
         }
@@ -216,21 +194,15 @@ class HistoryViewModel internal constructor(
             }
     }
 
-    fun deleteEntry(
-        id: Long,
-        deleteRemote: Boolean,
-    ) = deleteEntries(setOf(id), deleteRemote)
+    fun deleteEntry(id: Long) = deleteEntries(setOf(id))
 
-    fun deleteEntries(
-        ids: Set<Long>,
-        deleteRemote: Boolean,
-    ) {
+    fun deleteEntries(ids: Set<Long>) {
         if (ids.isEmpty() || _uiState.value.isDeleting) return
         pageJob?.cancel()
         selectionJob?.cancel()
         loadJob?.cancel()
         _uiState.value = _uiState.value.copy(isDeleting = true, isLoading = false, error = null)
-        val result = applicationScope.async(Dispatchers.Main.immediate) { delete(ids, deleteRemote) }
+        val result = applicationScope.async(Dispatchers.Main.immediate) { delete(ids) }
         viewModelScope.launch {
             try {
                 result.await()
@@ -250,7 +222,7 @@ class HistoryViewModel internal constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                failedDeletion = ids to deleteRemote
+                failedDeletion = ids
                 _uiState.value = _uiState.value.copy(error = HistoryError.DELETE)
             } finally {
                 _uiState.value = _uiState.value.copy(isDeleting = false)

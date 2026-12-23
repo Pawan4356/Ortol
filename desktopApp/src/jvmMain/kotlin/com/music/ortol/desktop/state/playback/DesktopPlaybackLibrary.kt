@@ -69,7 +69,6 @@ internal class DesktopPlaybackLibrary(
     },
     private val readRecentHistory: suspend () -> List<HistoryEntry> = { HistoryRepository.getRecentHistory(50) },
     private val readTopSongs: suspend () -> List<HistoryStat> = { HistoryRepository.getMostPlayed(100) },
-    private val syncHistory: suspend () -> Boolean = { HistoryRepository.syncFromYouTubeHistory() },
     private val playlistSongIds: suspend (String) -> Set<String> = { playlistId ->
         if (playlistId.startsWith("LP")) {
             database()
@@ -111,18 +110,9 @@ internal class DesktopPlaybackLibrary(
 
     fun refreshHistory(): Job =
         scope.launch {
-            suspend fun publishLocal() {
-                val (recent, top) = withContext(Dispatchers.IO) { readRecentHistory() to readTopSongs() }
-                historyEntries = recent
-                topSongs = top
-            }
-            publishLocal()
-            try {
-                if (withContext(Dispatchers.IO) { syncHistory() }) publishLocal()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-            }
+            val (recent, top) = withContext(Dispatchers.IO) { readRecentHistory() to readTopSongs() }
+            historyEntries = recent
+            topSongs = top
         }
 
     private var fetchUserPlaylistsJob: Job? = null

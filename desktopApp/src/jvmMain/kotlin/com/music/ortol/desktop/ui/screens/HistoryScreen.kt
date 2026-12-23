@@ -30,10 +30,6 @@ import com.music.ortol.shared.utils.formatHistoryMonth
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.GlobalContext
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -60,7 +56,6 @@ fun HistoryScreen() {
     ) { state.loadHistory(scope) }
 
     LaunchedEffect(state.entries) { state.preparePresentation() }
-    LaunchedEffect(state.selectedIds, state.entries) { state.prepareSelection() }
 
     HistoryContent(
         headerActions = { BuiltinPlaylistMenuButton(BuiltinPlaylist.HISTORY, GlobalContext.get().get<MusicDatabase>()) },
@@ -81,8 +76,6 @@ fun HistoryScreen() {
                 state.loadFailed -> stringResource(Res.string.error_occurred)
                 else -> null
             },
-        canDeleteRemote = state.canDeleteRemote,
-        selectedHasRemoteEntries = state.selectedHasRemoteEntries,
         onQueryChange = { state.query = it },
         onSortChange = {
             state.sortMode = it
@@ -101,13 +94,13 @@ fun HistoryScreen() {
                 state.updateEntry(it, title, artists, album, scope)
             }
         },
-        onDelete = { entry, alsoRemote ->
+        onDelete = { entry ->
             state.entries.firstOrNull { it.id.toString() == entry.id }?.let {
-                state.deleteEntry(it, alsoRemote, scope)
+                state.deleteEntry(it, scope)
             }
         },
-        onDeleteSelected = { ids, alsoRemote ->
-            state.deleteEntries(ids.mapTo(mutableSetOf(), String::toLong), alsoRemote, scope)
+        onDeleteSelected = { ids ->
+            state.deleteEntries(ids.mapTo(mutableSetOf(), String::toLong), scope)
         },
         formatMonth = { formatHistoryMonth(it) },
         selectionBottomPadding = 0.dp,

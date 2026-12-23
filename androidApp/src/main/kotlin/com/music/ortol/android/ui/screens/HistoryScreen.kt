@@ -83,7 +83,6 @@ fun HistoryScreen(
                 HistoryError.LOAD -> stringResource(Res.string.error_unknown)
                 null -> null
             },
-        canDeleteRemote = uiState.canDeleteRemote,
         onQueryChange = viewModel::setQuery,
         onSortChange = viewModel::setSortMode,
         onRefresh = viewModel::retry,
@@ -117,12 +116,8 @@ fun HistoryScreen(
         onUpdate = { entry, title, artists, album ->
             viewModel.updateEntry(entry.id.toLong(), title, artists, album)
         },
-        onDelete = { entry, alsoRemote ->
-            viewModel.deleteEntry(entry.id.toLong(), deleteRemote = alsoRemote)
-        },
-        onDeleteSelected = { ids, alsoRemote ->
-            viewModel.deleteEntries(ids.mapTo(mutableSetOf(), String::toLong), deleteRemote = alsoRemote)
-        },
+        onDelete = { entry -> viewModel.deleteEntry(entry.id.toLong()) },
+        onDeleteSelected = { ids -> viewModel.deleteEntries(ids.mapTo(mutableSetOf(), String::toLong)) },
         formatMonth = { formatHistoryMonth(it) },
         onNavigateBack = onNavigateBack,
         showInlineEntryMenu = false,
@@ -165,10 +160,9 @@ fun HistoryScreen(
     PopupContent(deleteEntry) { entry ->
         DeleteHistoryDialog(
             entry = entry,
-            canDeleteRemote = uiState.canDeleteRemote && !entry.remoteFeedbackToken.isNullOrBlank(),
             onDismiss = { deleteEntry = null },
-            onDelete = { alsoRemote ->
-                viewModel.deleteEntry(entry.id.toLong(), deleteRemote = alsoRemote)
+            onDelete = {
+                viewModel.deleteEntry(entry.id.toLong())
                 deleteEntry = null
             },
         )

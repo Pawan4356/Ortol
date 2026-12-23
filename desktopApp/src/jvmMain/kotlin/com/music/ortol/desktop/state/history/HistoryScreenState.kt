@@ -9,7 +9,6 @@ import com.music.ortol.desktop.state.playback.PlayerState
 import com.music.ortol.shared.model.HistoryEntryUi
 import com.music.ortol.shared.model.HistorySortMode
 import com.music.ortol.shared.model.SortDirection
-import com.music.ortol.shared.state.GlobalYouTubeRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,12 +28,8 @@ class HistoryScreenState(
         SortDirection,
     ) -> List<HistoryEntry> = HistoryRepository::getHistoryPage,
     private val readIds: suspend (String) -> Set<Long> = HistoryRepository::getVisibleHistoryIds,
-    private val deleteHistory: suspend (
-        Set<Long>,
-        Boolean,
-    ) -> Unit = { ids, remote -> HistoryRepository.deleteHistoryEntries(ids, remote) },
+    private val deleteHistory: suspend (Set<Long>) -> Unit = { ids -> HistoryRepository.deleteHistoryEntries(ids) },
     private val historyChanged: () -> Unit = { PlayerState.refreshHistory() },
-    private val syncHistory: suspend () -> Boolean = { HistoryRepository.syncFromYouTubeHistory() },
 ) {
     var entries by mutableStateOf(emptyList<HistoryEntry>())
     var uiEntries by mutableStateOf(emptyList<HistoryEntryUi>())
@@ -59,8 +54,6 @@ class HistoryScreenState(
     var sortDirection by mutableStateOf(SortDirection.DESCENDING)
     var sortMode by mutableStateOf(HistorySortMode.DATE_LISTENED)
     var selectedIds by mutableStateOf(emptySet<Long>())
-        private set
-    var selectedHasRemoteEntries by mutableStateOf(false)
         private set
 
     fun loadHistory(scope: CoroutineScope): Job {
@@ -90,32 +83,17 @@ class HistoryScreenState(
                 } finally {
                     if (currentCoroutineContext().isActive) isLoading = false
                 }
-                val synced =
-                    try {
-                        if (!withContext(Dispatchers.IO) { syncHistory() }) return@launch
-                        withContext(Dispatchers.IO) { readPage(pageSize, 0, query, mode, direction) }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        return@launch
-                    }
-                pageJob?.cancel()
-                entries = synced
-                hasMore = !loadFailed && synced.size == pageSize
-                reconcileSelection(query)
             }
         return requireNotNull(loadJob)
     }
 
     fun deleteEntry(
         entry: HistoryEntry,
-        alsoRemote: Boolean,
         scope: CoroutineScope,
-    ) = deleteEntries(setOf(entry.id), alsoRemote, scope)
+    ) = deleteEntries(setOf(entry.id), scope)
 
     fun deleteEntries(
         ids: Set<Long>,
-        alsoRemote: Boolean,
         scope: CoroutineScope,
     ): Job? {
         if (ids.isEmpty()) return null
@@ -124,7 +102,7 @@ class HistoryScreenState(
         deletionFailed = false
         return scope.launch {
             try {
-                withContext(Dispatchers.IO) { deleteHistory(ids, alsoRemote) }
+                withContext(Dispatchers.IO) { deleteHistory(ids) }
                 refreshAfterDeletion(scope)
                 selectedIds = selectedIds - ids
                 historyChanged()
@@ -235,18 +213,6 @@ class HistoryScreenState(
         }
     }
 
-    suspend fun prepareSelection() {
-        selectedHasRemoteEntries = false
-        if (selectedIds.isEmpty()) return
-        try {
-            selectedHasRemoteEntries = withContext(Dispatchers.IO) { HistoryRepository.hasHistoryRemoteTokens(selectedIds) }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            loadFailed = true
-        }
-    }
-
     suspend fun preparePresentation() {
         val source = entries
         val cachedUi = uiEntries.takeIf { uiSource === source }
@@ -277,7 +243,4 @@ class HistoryScreenState(
         uiEntries = result
         displayedEntries = result
     }
-
-    val canDeleteRemote: Boolean
-        get() = GlobalYouTubeRepository.instance.isHistorySyncEnabled()
 }

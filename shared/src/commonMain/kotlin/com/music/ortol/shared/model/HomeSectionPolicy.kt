@@ -30,9 +30,6 @@ fun HomeSection.isLibrarySection(userPlaylistIds: Set<String> = emptySet()): Boo
     return false
 }
 
-fun List<HomeSection>.withoutRegionalCharts(signedIn: Boolean): List<HomeSection> =
-    if (signedIn) filterNot { it.browseId?.startsWith("FEmusic_charts") == true } else this
-
 fun HomeSection.isHeardInShortsSection(): Boolean {
     if (browseId?.startsWith("FEmusic_similar") == true || headerBrowseId?.startsWith("UC") == true) {
         return false

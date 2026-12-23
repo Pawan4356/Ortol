@@ -674,16 +674,8 @@ object SongLikeState {
     suspend fun refreshLikesFromRemote(
         force: Boolean = true,
         nowMs: () -> Long = { Clock.System.now().toEpochMilliseconds() },
-        loadSongs: suspend (onProgress: (List<SongItem>) -> Unit) -> List<SongItem>? = { onProgress ->
-            if (GlobalYouTubeRepository.instance.isYouTubeHistoryAvailable()) {
-                loadLikedSongPages(
-                    GlobalYouTubeRepository.instance.getPlaylistPages("VLLM", applyContentFilters = false),
-                    onProgress,
-                )
-            } else {
-                null
-            }
-        },
+        // No account is signed in, so there are no remote likes to load.
+        loadSongs: suspend (onProgress: (List<SongItem>) -> Unit) -> List<SongItem>? = { null },
     ): Boolean {
         val requestSession = GlobalInnerTube.instance.sessionSnapshot()
         val requestAccount = remoteSyncGate.withLock { currentOrderAccount() }
@@ -1077,44 +1069,8 @@ object SongLikeState {
         return session
     }
 
-    internal suspend fun syncPendingVotes(repository: YouTubeRepository = GlobalYouTubeRepository.instance) =
-        voteSyncMutex.withLock {
-            val (account, pending) =
-                remoteSyncGate.withLock {
-                    activateOrderAccount()
-                    Settings.shared.likedSongsOrderAccount to pendingVotes()
-                }
-            if (pending.isEmpty() || !runCatching { repository.isYouTubeHistoryAvailable() }.getOrDefault(false)) {
-                return@withLock
-            }
-            val requestSession = voteSession(repository, account) ?: return@withLock
-            var allSucceeded = true
-            pending.forEach { (id, vote) ->
-                if (voteSession(repository, account) != requestSession) return@withLock
-                if (remoteSyncGate.withLock { pendingVotes()[id] } != vote) return@forEach
-                try {
-                    val succeeded = repository.sendSongVote(id, vote, requestSession)
-                    if (!succeeded) {
-                        allSucceeded = false
-                        notifySyncFailure("votes", requestSession)
-                    }
-                    if (succeeded && vote == SongVote.DISLIKE) {
-                        remoteSyncGate.withLock {
-                            if (Settings.shared.likedSongsOrderAccount == account && pendingVotes()[id] == vote) {
-                                savePendingVotes(pendingVotes() - id)
-                            }
-                        }
-                    }
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Exception) {
-                    YtLogger.w(TAG, "Unable to sync song vote")
-                    allSucceeded = false
-                    notifySyncFailure("votes", requestSession)
-                }
-            }
-            if (allSucceeded) YouTubeSyncState.succeeded("votes")
-        }
+    // Votes only reach YouTube from a signed-in account, and Ortol has none, so they stay local.
+    internal suspend fun syncPendingVotes() = Unit
 }
 
 internal suspend fun loadLikedSongPages(

@@ -75,7 +75,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -121,10 +120,8 @@ import com.music.ortol.shared.db.HistoryAlbumStatistic
 import com.music.ortol.shared.db.HistoryArtistStatistic
 import com.music.ortol.shared.db.HistoryStatGroup
 import com.music.ortol.shared.db.HistoryStatisticsSnapshot
-import com.music.ortol.shared.db.HistorySyncOutcome
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.historyChanges
-import com.music.ortol.shared.db.refreshYouTubeHistory
 import com.music.ortol.shared.db.wrappedStatisticsSnapshot
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.back
@@ -155,10 +152,8 @@ import com.music.ortol.shared.generated.resources.wrapped_minutes_listened
 import com.music.ortol.shared.generated.resources.wrapped_peak_hour
 import com.music.ortol.shared.generated.resources.wrapped_share_history_note
 import com.music.ortol.shared.generated.resources.wrapped_share_summary
-import com.music.ortol.shared.generated.resources.wrapped_share_sync_failed
 import com.music.ortol.shared.generated.resources.wrapped_soundtrack
 import com.music.ortol.shared.generated.resources.wrapped_summary
-import com.music.ortol.shared.generated.resources.wrapped_sync_failed
 import com.music.ortol.shared.generated.resources.wrapped_time_coverage
 import com.music.ortol.shared.generated.resources.wrapped_time_heading
 import com.music.ortol.shared.generated.resources.wrapped_top_album
@@ -167,7 +162,6 @@ import com.music.ortol.shared.generated.resources.wrapped_top_song
 import com.music.ortol.shared.generated.resources.wrapped_year
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.state.GlobalYouTube
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.ui.components.ContainedLoadingIndicator
 import com.music.ortol.shared.ui.icons.OrtolIcons
@@ -190,7 +184,6 @@ import com.music.ortol.shared.ui.utils.desktopArrowScroll
 import com.music.ortol.shared.youtube.playback.PlaybackEventKind
 import com.music.ortol.shared.youtube.playback.PlaybackEventLog
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -198,7 +191,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -328,20 +320,14 @@ fun WrappedScreen(
         }
     var snapshot by remember(database, range) { mutableStateOf<HistoryStatisticsSnapshot?>(null) }
     var loadFailed by remember(database, range) { mutableStateOf(false) }
-    var syncFailed by remember(database, range) { mutableStateOf(false) }
-    var syncPending by remember(database, range) { mutableStateOf(true) }
-    var syncRevision by remember(database, range) { mutableIntStateOf(0) }
-    var appliedSyncRevision by remember(database, range) { mutableIntStateOf(-1) }
     var loading by remember(database, range) { mutableStateOf(true) }
-    // Built from this device's own play history, so it works offline; a YouTube history refresh only adds plays.
-    LaunchedEffect(database, range, syncRevision) {
+    // Built from this device's own play history, so it works offline.
+    LaunchedEffect(database, range) {
         database.historyChanges().collectLatest {
             try {
                 loadFailed = false
                 val (since, until) = range.wrappedHistoryBounds()
-                val revision = syncRevision
                 snapshot = database.wrappedStatisticsSnapshot(since, until)
-                appliedSyncRevision = revision
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -357,22 +343,6 @@ fun WrappedScreen(
             }
         }
     }
-    LaunchedEffect(database, range) {
-        syncFailed = false
-        try {
-            val outcome = withTimeout(30_000) { database.refreshYouTubeHistory() }
-            syncFailed = outcome == HistorySyncOutcome.FAILED
-            if (outcome == HistorySyncOutcome.UPDATED) syncRevision++
-        } catch (_: TimeoutCancellationException) {
-            syncFailed = true
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            syncFailed = true
-        } finally {
-            syncPending = false
-        }
-    }
     NavigationBackHandler(onBack = onBack)
     MaterialTheme(motionScheme = MotionScheme.expressive(), typography = wrappedTypography()) {
         val title = stringResource(Res.string.wrapped)
@@ -386,13 +356,7 @@ fun WrappedScreen(
                         }
                     }
                     when {
-                        // The YouTube history refresh may still supply plays absent from the current snapshot.
-                        (loading && result == null) ||
-                            (
-                                !loadFailed && (
-                                    syncPending || appliedSyncRevision != syncRevision
-                                )
-                            ) -> {
+                        loading && result == null -> {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() }
                         }
 
@@ -401,12 +365,7 @@ fun WrappedScreen(
                         }
 
                         else -> {
-                            WrappedMessage(
-                                listOfNotNull(
-                                    stringResource(Res.string.wrapped_empty),
-                                    stringResource(Res.string.wrapped_sync_failed).takeIf { syncFailed },
-                                ).joinToString("\n\n"),
-                            )
+                            WrappedMessage(stringResource(Res.string.wrapped_empty))
                         }
                     }
                 }
@@ -422,10 +381,7 @@ fun WrappedScreen(
                     bottomContentPadding,
                     onBack,
                     showBackButton,
-                    listOfNotNull(
-                        stringResource(Res.string.wrapped_share_history_note),
-                        stringResource(Res.string.wrapped_share_sync_failed).takeIf { syncFailed },
-                    ).joinToString("\n"),
+                    stringResource(Res.string.wrapped_share_history_note),
                     onHomeCardRetired,
                 )
             }

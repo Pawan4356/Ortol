@@ -812,10 +812,8 @@ fun MusicDatabase.mostPlayedHistorySongs(
             }
         }.flowOn(Dispatchers.Default)
 
-private fun visibleHistoryAccountKey(): String =
-    GlobalYouTubeRepository.instance.let { repository ->
-        if (repository.isHistorySyncEnabled()) repository.playbackReportingAccountKey().orEmpty() else ""
-    }
+// Plays imported from a YouTube account by older versions stay hidden: no account is signed in.
+private fun visibleHistoryAccountKey(): String = ""
 
 internal fun latestHistorySongFilter(
     sinceMs: Long?,
@@ -1017,8 +1015,6 @@ suspend fun MusicDatabase.visibleHistoryIds(
         }
     }
 
-suspend fun MusicDatabase.historyHasRemoteTokens(ids: Set<Long>): Boolean =
-    ids.chunked(500).any { dao().historyTokens(it).any(String::isNotBlank) }
 
 data class HistorySnapshotCredit(
     val songId: String,

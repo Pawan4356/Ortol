@@ -147,7 +147,6 @@ fun HistoryContent(
     isLoading: Boolean,
     isDeleting: Boolean,
     error: String?,
-    canDeleteRemote: Boolean,
     onQueryChange: (String) -> Unit,
     onSortChange: (HistorySortMode) -> Unit,
     onRefresh: () -> Unit,
@@ -155,8 +154,8 @@ fun HistoryContent(
     onToggleSelection: (String) -> Unit,
     onSelectAll: (Set<String>) -> Unit,
     onUpdate: (HistoryEntryUi, String, String, String?) -> Unit,
-    onDelete: (HistoryEntryUi, Boolean) -> Unit,
-    onDeleteSelected: (Set<String>, Boolean) -> Unit,
+    onDelete: (HistoryEntryUi) -> Unit,
+    onDeleteSelected: (Set<String>) -> Unit,
     formatMonth: (Long) -> String,
     onNavigateBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -167,7 +166,6 @@ fun HistoryContent(
     showInlineEntryMenu: Boolean = true,
     onLoadMore: (() -> Unit)? = null,
     headerActions: @Composable () -> Unit = {},
-    selectedHasRemoteEntries: Boolean = entries.any { it.id in selectedIds && !it.remoteFeedbackToken.isNullOrBlank() },
 ) {
     var editingEntry by remember { mutableStateOf<HistoryEntryUi?>(null) }
     var deletingEntry by remember { mutableStateOf<HistoryEntryUi?>(null) }
@@ -490,23 +488,21 @@ fun HistoryContent(
         PopupContent(deletingEntry) { entry ->
             DeleteHistoryDialog(
                 entry = entry,
-                canDeleteRemote = canDeleteRemote && !entry.remoteFeedbackToken.isNullOrBlank(),
                 onDismiss = { deletingEntry = null },
                 onDelete = {
                     deletingEntry = null
-                    onDelete(entry, it)
+                    onDelete(entry)
                 },
             )
         }
         PopupVisibility(visible = showBulkDelete) {
             BulkDeleteHistoryDialog(
                 count = selectedIds.size,
-                canDeleteRemote = canDeleteRemote && selectedHasRemoteEntries,
                 onDismiss = { showBulkDelete = false },
                 onDelete = {
                     showBulkDelete = false
                     bulkDeletionRequested = true
-                    onDeleteSelected(selectedIds, it)
+                    onDeleteSelected(selectedIds)
                 },
             )
         }
@@ -611,23 +607,16 @@ fun EditHistoryDialog(
 @Composable
 fun DeleteHistoryDialog(
     entry: HistoryEntryUi,
-    canDeleteRemote: Boolean,
     onDismiss: () -> Unit,
-    onDelete: (Boolean) -> Unit,
+    onDelete: () -> Unit,
 ) {
-    var alsoRemote by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.history_delete_item_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(MdSpacing.xs)) {
-                Text(stringResource(Res.string.history_remove_item_message, entry.title))
-                RemoteDeleteOption(canDeleteRemote, alsoRemote) { alsoRemote = it }
-            }
-        },
+        text = { Text(stringResource(Res.string.history_remove_item_message, entry.title)) },
         confirmButton = {
             Button(
-                onClick = { onDelete(alsoRemote) },
+                onClick = onDelete,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                 shapes = ButtonDefaults.shapes(),
             ) { Text(stringResource(Res.string.delete)) }
@@ -639,50 +628,22 @@ fun DeleteHistoryDialog(
 @Composable
 private fun BulkDeleteHistoryDialog(
     count: Int,
-    canDeleteRemote: Boolean,
     onDismiss: () -> Unit,
-    onDelete: (Boolean) -> Unit,
+    onDelete: () -> Unit,
 ) {
-    var alsoRemote by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(pluralStringResource(Res.plurals.history_delete_items_title, count, count)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(MdSpacing.xs)) {
-                Text(stringResource(Res.string.action_cannot_be_undone))
-                RemoteDeleteOption(canDeleteRemote, alsoRemote) { alsoRemote = it }
-            }
-        },
+        text = { Text(stringResource(Res.string.action_cannot_be_undone)) },
         confirmButton = {
             Button(
-                onClick = { onDelete(alsoRemote) },
+                onClick = onDelete,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                 shapes = ButtonDefaults.shapes(),
             ) { Text(stringResource(Res.string.delete)) }
         },
         dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) } },
     )
-}
-
-@Composable
-private fun RemoteDeleteOption(
-    canDeleteRemote: Boolean,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    if (canDeleteRemote) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked, onCheckedChange)
-            Spacer(Modifier.width(MdSpacing.xxs))
-            Text(stringResource(Res.string.history_also_delete_from_youtube))
-        }
-    } else {
-        Text(
-            stringResource(Res.string.history_remote_delete_unavailable),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
 }
 
 @Composable

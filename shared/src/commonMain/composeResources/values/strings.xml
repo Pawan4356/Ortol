@@ -2326,8 +2326,6 @@
     <string name="hidden_item_type_auto">Automatic playlist</string>
     <!-- Translators: Option or section label for hidden item type other in the settings. -->
     <string name="hidden_item_type_other">Other</string>
-    <!-- Translators: Label for also delete from YouTube in the listening history. -->
-    <string name="history_also_delete_from_youtube">Also delete from YouTube</string>
     <!-- Translators: Imperative action label for delete from YouTube; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Confirmation prompt for delete item in the listening history. -->
     <string name="history_delete_item_title">Delete history item?</string>
@@ -2346,8 +2344,6 @@
     <string name="history_no_search_results">No history matches your search</string>
     <!-- Translators: Imperative action label for refresh in the listening history. -->
     <string name="history_refresh">Refresh history</string>
-    <!-- Translators: Error message about remote delete unavailable in the listening history. -->
-    <string name="history_remote_delete_unavailable">Remote deletion is unavailable until this item has synced from YouTube while you are signed in.</string>
     <!-- Translators: Dialog or notice body text for remove item in the listening history. %1$s is the song title. -->
     <string name="history_remove_item_message">Remove &quot;%1$s&quot; from your listening history.</string>
     <!-- Translators: Label for sort listening time in the listening history. -->
@@ -5529,8 +5525,6 @@
     <string name="wrapped_share_summary">Share your summary</string>
     <string name="wrapped_soundtrack">Soundtrack</string>
     <string name="wrapped_share_history_note">Saved history; older YouTube plays may be missing. Daily overlap may undercount.</string>
-    <string name="wrapped_share_sync_failed">YouTube refresh failed.</string>
-    <string name="wrapped_sync_failed">YouTube history could not refresh. This recap uses history already saved on this device.</string>
     <string name="wrapped_top_song">Your top song</string>
     <string name="wrapped_top_artist">Your top artist</string>
     <string name="wrapped_top_album">Your top album</string>
