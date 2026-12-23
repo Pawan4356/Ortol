@@ -59,7 +59,7 @@ internal fun MobilePlaylistActions(
     val hiddenVersion by HiddenLibraryItems.version.collectAsState()
     val editablePlaylists =
         remember(userPlaylists, hiddenVersion, Settings.shared.hiddenLibraryPlaylistsJson) {
-            userPlaylists.orEmpty().selectablePlaylistDetails(signedIn = false, hiddenKeys = HiddenLibraryItems.keys())
+            userPlaylists.orEmpty().selectablePlaylistDetails(hiddenKeys = HiddenLibraryItems.keys())
         }
     val songIds = workflow.songs.mapTo(mutableSetOf()) { it.id }
     var playtimes by remember(editablePlaylists) { mutableStateOf(emptyMap<String, Long?>()) }
@@ -85,7 +85,7 @@ internal fun MobilePlaylistActions(
     val savedPlaylists by database.dao().playlistsByCreateDateAsc().collectAsState(initial = emptyList())
     val readOnlyPlaylists =
         remember(savedPlaylists, hiddenVersion, Settings.shared.hiddenLibraryPlaylistsJson) {
-            savedPlaylists.readOnlyPlaylistDetails(signedIn = false, hiddenKeys = HiddenLibraryItems.keys())
+            savedPlaylists.readOnlyPlaylistDetails(hiddenKeys = HiddenLibraryItems.keys())
         }
     var readOnlyPlaytimes by remember(readOnlyPlaylists) { mutableStateOf(emptyMap<String, Long?>()) }
     LaunchedEffect(database, readOnlyPlaylists) {

@@ -1,17 +1,11 @@
 package com.music.ortol.shared.state
 
-import com.metrolist.innertubex.models.YouTubeClient
-import com.music.ortol.shared.api.SMALL_RESPONSE_LIMIT
-import com.music.ortol.shared.api.YouTubeResponseParser.isLibraryFeedbackProcessed
-import com.music.ortol.shared.api.bodyLimited
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.syncRemoteLibraryItems
 import com.music.ortol.shared.db.withDatabaseTransaction
 import com.music.ortol.shared.model.SongItem
 import com.music.ortol.shared.playlist.LibraryBookmarkMutations
-import com.music.ortol.shared.playlist.LibraryBookmarkSnapshot
 import com.music.ortol.shared.youtube.logging.YtLogger
-import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +16,6 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.serialization.json.JsonObject
 import org.koin.mp.KoinPlatform
 import kotlin.time.Clock
 
@@ -37,53 +30,26 @@ object SongLibraryState {
     fun isInLibrary(song: SongItem): Boolean = LibraryBookmarkMutations.choice("song:${song.id}") ?: SongMetadataState.isInLibrary(song)
 
     fun toggle(song: SongItem) {
-        setInLibrary(song, !isInLibrary(song), LibraryBookmarkMutations.capture())
+        setInLibrary(song, !isInLibrary(song))
     }
 
     private fun setInLibrary(
         song: SongItem,
         saved: Boolean,
-        snapshot: LibraryBookmarkSnapshot,
     ) {
         while (true) {
             val current = inFlight.value
             if (song.id in current) return
             if (inFlight.compareAndSet(current, current + song.id)) break
         }
-        val innerTube = GlobalInnerTube.instance
-
-        fun requireCurrentSession() {
-            if (LibraryBookmarkMutations.capture().accountKey != snapshot.accountKey || innerTube.sessionSnapshot() != snapshot.session) {
-                throw CancellationException("YouTube session changed")
-            }
-        }
         scope.launch {
             try {
-                requireCurrentSession()
-                val token =
-                    if (innerTube.hasSapCookieAuth(snapshot.session)) {
-                        GlobalYouTubeRepository.instance.getSongLibraryFeedbackToken(song.id, saved, snapshot.session)
-                    } else {
-                        null
-                    }
                 LibraryBookmarkMutations.withLock {
-                    requireCurrentSession()
-                    if (token != null) {
-                        val response = innerTube.feedback(YouTubeClient.WEB_REMIX, listOf(token))
-                        check(response.status.isSuccess()) { "Library feedback failed with HTTP ${response.status.value}" }
-                        check(response.bodyLimited<JsonObject>(SMALL_RESPONSE_LIMIT).isLibraryFeedbackProcessed()) {
-                            "YouTube did not process library feedback"
-                        }
-                    }
-                    requireCurrentSession()
                     val database = KoinPlatform.getKoin().get<MusicDatabase>()
                     database.withDatabaseTransaction {
-                        requireCurrentSession()
                         database.setSongInLibrary(song, saved, Clock.System.now().toLocalDateTime(TimeZone.UTC))
-                        requireCurrentSession()
                     }
-                    requireCurrentSession()
-                    LibraryBookmarkMutations.record(snapshot.accountKey, "song:${song.id}", saved)
+                    LibraryBookmarkMutations.record("song:${song.id}", saved)
                 }
             } catch (e: CancellationException) {
                 throw e

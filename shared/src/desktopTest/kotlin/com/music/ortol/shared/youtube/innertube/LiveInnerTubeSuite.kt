@@ -2,7 +2,6 @@ package com.music.ortol.shared.youtube.innertube
 
 import com.metrolist.innertubex.InnerTube
 import com.music.ortol.shared.network.createHttpClient
-import com.music.ortol.shared.settings.Settings
 import io.ktor.client.HttpClient
 import java.io.File
 import java.util.Base64
@@ -94,7 +93,8 @@ internal object LiveInnerTubeSuite {
     private fun readTokenText(): String? =
         selectTokenText(
             useDesktopSession = flagEnabled(DESKTOP_SESSION_PROPERTY, DESKTOP_SESSION_ENV),
-            desktopSessionToken = { readDesktopSettingsToken(Settings.shared) },
+            // The desktop app no longer stores a YouTube session.
+            desktopSessionToken = { null },
             fallbackToken = {
                 firstNonBlank(
                     System.getProperty(TOKEN_PROPERTY),
@@ -192,20 +192,6 @@ internal object LiveInnerTubeSuite {
         ).firstOrNull { it.isFile && it.length() in 1..MAX_TOKEN_FILE_BYTES }
             ?.readText()
             ?.takeIf { it.isNotBlank() }
-
-    internal fun readDesktopSettingsToken(settings: Settings): String? {
-        val cookie = settings.innerTubeCookie.takeIf { it.isNotBlank() } ?: return null
-        return listOf(
-            "***INNERTUBE COOKIE***",
-            cookie,
-            "***VISITOR DATA***",
-            settings.visitorData,
-            "***DATASYNC ID***",
-            settings.dataSyncId,
-            "***AUTH USER***",
-            settings.innerTubeAuthUser,
-        ).joinToString("\n")
-    }
 
     private fun readLocalProperty(name: String): String? {
         val files = listOf(File("local.properties"), File("../local.properties"))

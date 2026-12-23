@@ -1142,7 +1142,7 @@ private fun runDesktopApp(args: Array<String>) {
 
         fun fetchAnonymousVisitorData() {
             applicationScope.launchVisitorDataFetch(
-                shouldFetch = !settings.credentialsPending && settings.innerTubeCookie.isBlank() && settings.visitorData.isBlank(),
+                shouldFetch = !settings.credentialsPending && settings.visitorData.isBlank(),
                 fetch = {
                     AppLogger.info("Main", "Fetching visitor data for unauthenticated user...")
                     GlobalInnerTube.instance.fetchFreshVisitorData()

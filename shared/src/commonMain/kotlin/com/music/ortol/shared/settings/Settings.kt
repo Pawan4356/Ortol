@@ -123,6 +123,8 @@ import com.music.ortol.shared.constants.KnownUploadIdsJsonKey
 import com.music.ortol.shared.constants.LastFmArtistCacheJsonKey
 import com.music.ortol.shared.constants.LastFmPhotoCacheJsonKey
 import com.music.ortol.shared.constants.LastLibraryRefreshAccountKey
+import com.music.ortol.shared.constants.DelegatedSessionDataSyncIdKey
+import com.music.ortol.shared.constants.DelegatedSessionIdKey
 import com.music.ortol.shared.constants.LastLibraryRefreshEpochKey
 import com.music.ortol.shared.constants.LastRemoteLibraryItemKeysJsonKey
 import com.music.ortol.shared.constants.LibraryGridColumnsKey
@@ -317,34 +319,7 @@ class Settings(
     var playbackClientStatsLaunches by preference(PlaybackClientStatsLaunchesKey, 0)
     val artistNameAliases: Map<String, String> by derivedStateOf { ArtistNameAliases.deserialize(artistNameAliasesJson) }
 
-    var tokenLoginWarningDismissed by preference(TokenLoginWarningDismissedKey, false)
     var visitorData by preference("")
-    // YouTube sign-in is cut from Ortol: the app always runs signed out. These stay blank until the signed-in
-    // code paths are deleted in Phase 2.
-    var dataSyncId: String
-        get() = ""
-        set(@Suppress("UNUSED_PARAMETER") value) {}
-    var delegatedSessionId: String
-        get() = ""
-        set(@Suppress("UNUSED_PARAMETER") value) {}
-    var delegatedSessionDataSyncId: String
-        get() = ""
-        set(@Suppress("UNUSED_PARAMETER") value) {}
-    var innerTubeAuthUser: String
-        get() = "0"
-        set(@Suppress("UNUSED_PARAMETER") value) {}
-    var accountName: String
-        get() = ""
-        set(@Suppress("UNUSED_PARAMETER") value) {}
-    var accountEmail: String
-        get() = ""
-        set(@Suppress("UNUSED_PARAMETER") value) {}
-    var accountChannelHandle: String
-        get() = ""
-        set(@Suppress("UNUSED_PARAMETER") value) {}
-    var accountThumbnail: String
-        get() = ""
-        set(@Suppress("UNUSED_PARAMETER") value) {}
     var spotifySession by preference("")
 
     private var storedAppLanguage by preference(AppLanguageKey, "SYSTEM")
@@ -774,10 +749,6 @@ class Settings(
         }
     var disableLoadMoreWhenRepeatAll by preference(false)
     var preventDuplicateTracksInQueue by preference(false)
-    // Always blank: Ortol never signs in to YouTube (see dataSyncId above).
-    var innerTubeCookie: String
-        get() = ""
-        set(@Suppress("UNUSED_PARAMETER") value) {}
     var isQueueLocked by preference(true)
     var playerConfigRemoteJson by preference("")
     var playerConfigRemoteFetchedAt by preference(0L)
@@ -901,9 +872,6 @@ class Settings(
     var blockedArtistIds by preference("")
     var blockedArtistsJson by preference("[]")
     var lastLibraryRefreshEpoch by preference(LastLibraryRefreshEpochKey, 0L)
-    var lastLibraryRefreshAccount by preference(LastLibraryRefreshAccountKey, "")
-    var lastRemoteLibraryItemKeysJson by preference(LastRemoteLibraryItemKeysJsonKey, "[]")
-    var pendingRemoteLibraryRemovalKeysJson by preference(PendingRemoteLibraryRemovalKeysJsonKey, "[]")
     var deletedPlaylistIdsJson by preference(DeletedPlaylistIdsJsonKey, "[]")
     var libraryGridView by preference(true)
     private var libraryViewsByFilterJson by preference(LibraryViewsByFilterKey, "{}")
@@ -1271,6 +1239,14 @@ class Settings(
         preferenceRefreshers.values.forEach { it() }
     }
 
+    /** True while an install from before YouTube sign-in was removed still stores account data. */
+    internal fun hasLegacyAccountData(): Boolean = legacyAccountKeys.any(settings::hasKey)
+
+    internal fun removeLegacyAccountData() {
+        settings.applyBatch(emptyList(), legacyAccountKeys)
+        flush()
+    }
+
     internal fun applyStringBatch(values: Map<String, String>) {
         settings.applyBatch(values.map { (key, value) -> PortableSetting(key, SettingType.STRING, value) }, emptySet())
         values.keys.forEach { preferenceRefreshers[it]?.invoke() }
@@ -1625,3 +1601,21 @@ private fun legacyValue(
     }
 
 private fun legacyBoolean(value: Any): Boolean? = value as? Boolean ?: (value as? String)?.toBooleanStrictOrNull()
+
+// Stored by the YouTube sign-in that Ortol removed; purged from older installs.
+private val legacyAccountKeys =
+    setOf(
+        "innerTubeCookie",
+        "dataSyncId",
+        DelegatedSessionIdKey,
+        DelegatedSessionDataSyncIdKey,
+        "innerTubeAuthUser",
+        "accountName",
+        "accountEmail",
+        "accountChannelHandle",
+        "accountThumbnail",
+        TokenLoginWarningDismissedKey,
+        LastLibraryRefreshAccountKey,
+        LastRemoteLibraryItemKeysJsonKey,
+        PendingRemoteLibraryRemovalKeysJsonKey,
+    )

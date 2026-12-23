@@ -1,6 +1,5 @@
 package com.music.ortol.shared.youtube.strategy
 
-import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.innertubex.extraction.strategy.ClientFailureKind
 import com.metrolist.innertubex.extraction.strategy.ClientHealthMonitor
 import com.metrolist.innertubex.extraction.strategy.ClientHealthScope
@@ -40,8 +39,8 @@ data class ClientHealth(
 class ClientHealthTracker(
     private val nowMs: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     private val settings: Settings = Settings.shared,
-    private val accountFingerprint: () -> String =
-        { settings.dataSyncId + "|" + settings.accountName + "|" + settings.accountEmail },
+    // Stats were once kept per YouTube account; "||" is the key the signed-out stats were saved under.
+    private val accountFingerprint: () -> String = { "||" },
     private val networkState: () -> PlaybackNetworkState = { PlaybackNetworkStateStore.current },
     private val persistenceEnabled: Boolean = true,
 ) : ClientHealthMonitor {

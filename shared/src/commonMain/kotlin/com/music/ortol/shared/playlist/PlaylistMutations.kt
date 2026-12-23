@@ -38,7 +38,6 @@ suspend fun setStoredPlaylistBookmarked(
 ): Result<Unit> =
     playlistMutation {
         playlistBookmarkMutex.withLock {
-            val accountKey = LibraryBookmarkMutations.capture().accountKey
             val dao = database.dao()
             val existing = dao.findPlaylistEntity(id)
             val remoteId = if (playlist.isLocal) null else remotePlaylistId(existing, id)
@@ -59,7 +58,7 @@ suspend fun setStoredPlaylistBookmarked(
                         ),
                     )
                 }
-                LibraryBookmarkMutations.record(accountKey, "playlist:${(remoteId ?: id).removePrefix("VL")}", bookmarked)
+                LibraryBookmarkMutations.record("playlist:${(remoteId ?: id).removePrefix("VL")}", bookmarked)
             }
         }
     }

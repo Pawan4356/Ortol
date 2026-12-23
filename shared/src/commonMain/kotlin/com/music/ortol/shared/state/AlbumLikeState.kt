@@ -116,7 +116,6 @@ internal suspend fun MusicDatabase.toggleAlbumLiked(
     repository: YouTubeRepository,
 ): Boolean =
     withAlbumBookmarkLock(album.id) {
-        val accountKey = LibraryBookmarkMutations.capture().accountKey
         val existing = dao().album(album.id).first()?.album
         val liked = existing?.bookmarkedAt == null
         val playlistId = album.playlistId?.takeIf { it.isNotBlank() } ?: existing?.playlistId?.takeIf { it.isNotBlank() }
@@ -166,7 +165,7 @@ internal suspend fun MusicDatabase.toggleAlbumLiked(
                     }
                 }
             }
-            LibraryBookmarkMutations.record(accountKey, "album:${album.id}", liked)
+            LibraryBookmarkMutations.record("album:${album.id}", liked)
         }
         liked
     }

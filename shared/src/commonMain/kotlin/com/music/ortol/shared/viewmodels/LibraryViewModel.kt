@@ -30,7 +30,6 @@ import com.music.ortol.shared.playlist.LibraryBookmarkMutations
 import com.music.ortol.shared.playlist.LibraryBookmarkSnapshot
 import com.music.ortol.shared.playlist.LibraryDeletionTracker
 import com.music.ortol.shared.settings.Settings
-import com.music.ortol.shared.state.GlobalYouTube
 import com.music.ortol.shared.state.GlobalYouTubeRepository
 import com.music.ortol.shared.state.PodcastLibrary
 import com.music.ortol.shared.state.SongLikeState
@@ -110,8 +109,6 @@ class LibraryViewModel(
     private var localDownloadedAlbums = emptyList<AlbumItem>()
     private var localDownloadedAlbumSongIds = emptyMap<String, List<String>>()
     private var localDownloadedPlaylistSongIds = emptyMap<String, List<String>>()
-    private var localItemsAccountKey: String? = null
-    private var localItemsPageId: String? = null
     private var localItemsDeletionVersion = -1L
     private var localItemsBookmarkSnapshot: LibraryBookmarkSnapshot? = null
     private var lastLoadedAlbumFilter: AlbumFilter? = null
@@ -137,8 +134,6 @@ class LibraryViewModel(
         !hasLoadedLocal ||
             localReloadNeeded ||
             pendingLocalCollections.value.isNotEmpty() ||
-            localItemsAccountKey != currentLibraryAccountKey() ||
-            localItemsPageId != currentLibraryPageId() ||
             localItemsDeletionVersion != playlistDeletionVersion ||
             localItemsBookmarkSnapshot != LibraryBookmarkMutations.capture() ||
             lastLoadedAlbumFilter != Settings.shared.albumFilter
@@ -268,16 +263,7 @@ class LibraryViewModel(
                 if (active) observeLocal()
             }
         }
-        scope.launch {
-            var initialSession = true
-            GlobalYouTube.innerTube.sessionFlow
-                .map { it.delegatedSessionId }
-                .distinctUntilChanged()
-                .collect { pageId ->
-                    refresh(force = !initialSession || pageId != null)
-                    initialSession = false
-                }
-        }
+        scope.launch { refresh(force = false) }
     }
 
     // Track changes while inactive without running database queries until the Library screen opens.
@@ -430,16 +416,13 @@ class LibraryViewModel(
 
     private suspend fun loadLocal(requested: Set<LocalLibraryCollection>) {
         val deletionVersion = playlistDeletionVersion
-        val accountKey = currentLibraryAccountKey()
-        val pageId = currentLibraryPageId()
         val albumFilter = Settings.shared.albumFilter
 
         fun isCurrentRead() =
-            deletionVersion == playlistDeletionVersion && currentLibraryAccountKey() == accountKey && currentLibraryPageId() == pageId
+            deletionVersion == playlistDeletionVersion
 
-        // Some collections depend on the account, so a partial reload must not keep another account's cache.
         val collections =
-            if (hasLoadedLocal && accountKey == localItemsAccountKey && pageId == localItemsPageId) {
+            if (hasLoadedLocal) {
                 requested
             } else {
                 LocalLibraryCollection.entries.toSet()
@@ -453,8 +436,6 @@ class LibraryViewModel(
                         LocalLibraryCollection.ALBUMS in collections ||
                         LocalLibraryCollection.SONGS in collections ||
                         albumFilter != lastLoadedAlbumFilter ||
-                        accountKey != localItemsAccountKey ||
-                        pageId != localItemsPageId ||
                         localReadSnapshot != localItemsBookmarkSnapshot
                 )
         val previousAlbumPageItems = cachedAlbumPageItems
@@ -514,8 +495,6 @@ class LibraryViewModel(
             return
         }
         localItems = result.localItems
-        localItemsAccountKey = accountKey
-        localItemsPageId = pageId
         localItemsDeletionVersion = deletionVersion
         localItemsBookmarkSnapshot = localReadSnapshot
         lastLoadedAlbumFilter = albumFilter
@@ -840,21 +819,6 @@ class LibraryViewModel(
         val error: Boolean = false,
     )
 }
-
-internal fun libraryAccountKey(
-    dataSyncId: String,
-    accountEmail: String,
-    authUser: String,
-): String = "${dataSyncId.ifBlank { accountEmail.ifBlank { "signed-out" } }}|$authUser"
-
-internal fun currentLibraryAccountKey(): String =
-    libraryAccountKey(
-        Settings.shared.dataSyncId,
-        Settings.shared.accountEmail,
-        Settings.shared.innerTubeAuthUser,
-    )
-
-private fun currentLibraryPageId(): String? = GlobalYouTube.innerTube.sessionSnapshot().delegatedSessionId
 
 private fun libraryItemKey(item: YTItem): String = item.librarySearchKey()
 

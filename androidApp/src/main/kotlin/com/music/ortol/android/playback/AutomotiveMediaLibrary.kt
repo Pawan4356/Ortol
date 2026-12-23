@@ -441,7 +441,7 @@ internal class AutomotiveMediaLibrary(
     private var homeLoadedAtMs = 0L
 
     private fun currentHomeIdentity() =
-        listOf(Settings.shared.dataSyncId, Settings.shared.innerTubeCookie, Settings.shared.contentLanguage, Settings.shared.contentCountry)
+        listOf(Settings.shared.contentLanguage, Settings.shared.contentCountry)
 
     private suspend fun homeChildren(): List<MediaItem> =
         homeLock.withLock {
@@ -742,28 +742,14 @@ internal class AutomotiveMediaLibrary(
         return BuiltinPlaylist.fromId(playlist.browseId ?: playlist.id)?.let { getString(it.title) } ?: playlist.name
     }
 
-    private suspend fun youtubePlaylistFolders(): List<MediaItem> {
-        if (isNetworkConnected()) {
-            val result = repository.getUserPlaylistsResult()
-            if (result.complete || result.items.isNotEmpty()) {
-                return result.items.filterIsInstance<PlaylistItem>().map { playlist ->
-                    folder(
-                        mediaId = AutomotiveMediaIds.youtubePlaylist(playlist.id),
-                        title = playlist.title,
-                        mediaType = MediaMetadata.MEDIA_TYPE_PLAYLIST,
-                        artwork = libraryArtwork(playlist.id, playlist.thumbnail, playlist.customThumbnail),
-                        subtitle = playlist.author,
-                    )
-                }
-            }
-        }
-        return database
+    // Saved YouTube playlists come from the device; without an account there is no YouTube playlist library.
+    private suspend fun youtubePlaylistFolders(): List<MediaItem> =
+        database
             .dao()
             .playlistsByNameAsc()
             .first()
             .filter { !it.playlist.isLocal && !it.playlist.browseId.isNullOrBlank() && storedBuiltinPlaylist(it) == null }
             .mapNotNull { playlist -> storedPlaylistFolder(playlist) }
-    }
 
     private fun storedBuiltinPlaylist(playlist: Playlist): BuiltinPlaylist? =
         BuiltinPlaylist.fromId(playlist.playlist.browseId ?: playlist.id)

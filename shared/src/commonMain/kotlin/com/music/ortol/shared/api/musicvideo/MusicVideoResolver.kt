@@ -6,7 +6,6 @@ import com.music.ortol.shared.model.MusicVideoType
 import com.music.ortol.shared.model.SearchFilter
 import com.music.ortol.shared.model.SearchResultPage
 import com.music.ortol.shared.model.SongItem
-import com.music.ortol.shared.model.YTItem
 import com.music.ortol.shared.model.canSwitchToAudioTrack
 import com.music.ortol.shared.model.canSwitchToMusicVideo
 import com.music.ortol.shared.model.isOfficialVideoType
@@ -350,9 +349,6 @@ class MusicVideoResolver(
 
     private fun trackSession(): List<String> =
         listOf(
-            settings.innerTubeCookie,
-            settings.dataSyncId,
-            settings.innerTubeAuthUser,
             settings.contentLanguage,
             settings.contentCountry,
             settings.lastResolvedContentLanguage,

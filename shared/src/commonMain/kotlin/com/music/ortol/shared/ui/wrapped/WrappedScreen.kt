@@ -445,11 +445,10 @@ private fun WrappedReport(
                     StatisticsItem(it.id ?: it.name, it.name, statisticsPlayCountDuration(it.playCount, it.playTimeMs), it.thumbnailUrl)
                 },
         )
-    val youtubeSession = Settings.shared.innerTubeCookie
     var songYears by remember(database, range) { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var albumYears by remember(database, range) { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var songAlbumIds by remember(database, range) { mutableStateOf<Map<String, String>>(emptyMap()) }
-    LaunchedEffect(database, snapshot.songs, snapshot.albums, youtubeSession) {
+    LaunchedEffect(database, snapshot.songs, snapshot.albums) {
         if (snapshot.songs.isEmpty() && snapshot.albums.isEmpty()) {
             songYears = emptyMap()
             albumYears = emptyMap()

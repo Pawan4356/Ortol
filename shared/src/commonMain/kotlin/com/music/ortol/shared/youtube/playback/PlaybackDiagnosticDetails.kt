@@ -70,18 +70,14 @@ fun Settings.toPlaybackLogDetails(): Map<String, String> =
         put("playerConfigRemoteSourceUrl", presenceLabel(playerConfigRemoteSourceUrl))
         put("playerConfigRemoteFetchedAt", playerConfigRemoteFetchedAt.toString())
         put("volume", volume.toString())
-        put("accountName", presenceLabel(accountName.takeIf { it.isNotBlank() }))
     }
 
 fun InnerTube.toPlaybackSessionLogDetails(): Map<String, String> {
     val session = sessionSnapshot()
     return buildMap {
-        put("signedIn", hasSapCookieAuth(session).toString())
         put("hl", session.locale.hl)
         put("gl", session.locale.gl)
         put("visitorData", presenceLabel(session.visitorData))
-        put("dataSyncId", presenceLabel(session.dataSyncId))
-        put("authUser", presenceLabel(session.authUser))
         put("useLoginForBrowse", session.useLoginForBrowse.toString())
         put("regionOverrideActive", session.regionOverrideActive.toString())
         put("cookie", presenceLabel(session.cookie))

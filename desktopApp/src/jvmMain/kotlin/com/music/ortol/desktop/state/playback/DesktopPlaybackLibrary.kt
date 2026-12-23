@@ -10,7 +10,6 @@ import com.music.ortol.desktop.state.content.PlaylistAlbumState
 import com.music.ortol.shared.api.YouTubeRepository
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.db.distinctPlaylistItems
-import com.music.ortol.shared.db.preserveKnownPlaylistEditability
 import com.music.ortol.shared.db.readOnlyPlaylistItems
 import com.music.ortol.shared.db.selectablePlaylistItems
 import com.music.ortol.shared.model.PlaylistItem
@@ -36,36 +35,27 @@ internal class DesktopPlaybackLibrary(
     private val scope: CoroutineScope,
     database: () -> MusicDatabase,
     repository: () -> YouTubeRepository = { GlobalYouTubeRepository.instance },
-    private val loadPlaylists: suspend (Boolean, (List<PlaylistItem>) -> Unit) -> List<PlaylistItem> = { signedIn, publishLocal ->
+    private val loadPlaylists: suspend ((List<PlaylistItem>) -> Unit) -> List<PlaylistItem> = { publishLocal ->
         val local =
             withContext(Dispatchers.IO) {
                 val dao = database().dao()
                 val playlists = dao.editablePlaylistsByCreateDateAsc().first()
                 val playtimes = dao.playlistLibraryStats(playlists.map { it.id }).associate { it.playlistId to it.playtime }
                 playlists
-                    .selectablePlaylistItems(signedIn, playtimes = playtimes)
+                    .selectablePlaylistItems(playtimes = playtimes)
                     .filterNot { LibraryDeletionTracker.isDeleted(it) }
             }
         publishLocal(local)
-        if (!signedIn) {
-            // Saved online playlists follow as read-only entries that only show membership.
-            local +
-                withContext(Dispatchers.IO) {
-                    val dao = database().dao()
-                    val saved = dao.playlistsByCreateDateAsc().first()
-                    val playtimes = dao.playlistLibraryStats(saved.map { it.id }).associate { it.playlistId to it.playtime }
-                    saved
-                        .readOnlyPlaylistItems(signedIn, playtimes = playtimes)
-                        .filterNot { LibraryDeletionTracker.isDeleted(it) }
-                }
-        } else {
-            val result = repository().getUserPlaylistsResult()
-            local +
-                database()
-                    .preserveKnownPlaylistEditability(result.items, result.unresolvedPlaylistEditabilityIds)
-                    .filterIsInstance<PlaylistItem>()
-                    .filter(PlaylistItem::isEditable)
-        }
+        // Saved online playlists follow as read-only entries that only show membership.
+        local +
+            withContext(Dispatchers.IO) {
+                val dao = database().dao()
+                val saved = dao.playlistsByCreateDateAsc().first()
+                val playtimes = dao.playlistLibraryStats(saved.map { it.id }).associate { it.playlistId to it.playtime }
+                saved
+                    .readOnlyPlaylistItems(playtimes = playtimes)
+                    .filterNot { LibraryDeletionTracker.isDeleted(it) }
+            }
     },
     private val readRecentHistory: suspend () -> List<HistoryEntry> = { HistoryRepository.getRecentHistory(50) },
     private val readTopSongs: suspend () -> List<HistoryStat> = { HistoryRepository.getMostPlayed(100) },
@@ -125,15 +115,9 @@ internal class DesktopPlaybackLibrary(
         isUserPlaylistsLoading = false
     }
 
-    fun fetchUserPlaylists(
-        song: SongItem,
-        signedIn: Boolean,
-    ) = fetchUserPlaylists(listOf(song), signedIn)
+    fun fetchUserPlaylists(song: SongItem) = fetchUserPlaylists(listOf(song))
 
-    fun fetchUserPlaylists(
-        songs: List<SongItem>,
-        signedIn: Boolean,
-    ) {
+    fun fetchUserPlaylists(songs: List<SongItem>) {
         val generation = ++playlistRequestGeneration
         fetchUserPlaylistsJob?.cancel()
         isUserPlaylistsLoading = true
@@ -146,7 +130,7 @@ internal class DesktopPlaybackLibrary(
                 try {
                     val playlists =
                         withTimeoutOrNull(PLAYLIST_LOAD_TIMEOUT) {
-                            loadPlaylists(signedIn) { local ->
+                            loadPlaylists { local ->
                                 if (isCurrent()) {
                                     userPlaylists = local
                                     isUserPlaylistsLoading = false

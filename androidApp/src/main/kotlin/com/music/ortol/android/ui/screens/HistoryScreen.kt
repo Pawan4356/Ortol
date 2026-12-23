@@ -48,9 +48,6 @@ fun HistoryScreen(
     viewModel: HistoryViewModel = koinViewModel(),
 ) {
     LaunchedEffect(
-        Settings.shared.innerTubeCookie,
-        Settings.shared.dataSyncId,
-        Settings.shared.innerTubeAuthUser,
         Settings.shared.ytmSync,
         Settings.shared.pauseListenHistory,
     ) { viewModel.loadHistory() }

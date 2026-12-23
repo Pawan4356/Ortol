@@ -48,9 +48,6 @@ fun HistoryScreen() {
         state.debouncedQuery,
         state.sortMode,
         state.sortDirection,
-        Settings.shared.innerTubeCookie,
-        Settings.shared.dataSyncId,
-        Settings.shared.innerTubeAuthUser,
         Settings.shared.ytmSync,
         Settings.shared.pauseListenHistory,
     ) { state.loadHistory(scope) }

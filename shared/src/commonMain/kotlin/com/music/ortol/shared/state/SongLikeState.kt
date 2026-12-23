@@ -184,7 +184,7 @@ object SongLikeState {
     private fun currentOrderAccount(settings: Settings = Settings.shared): String {
         val previous = settings.likedSongsOrderAccount
         return when {
-            previous.isBlank() -> "signed-out|${settings.innerTubeAuthUser}"
+            previous.isBlank() -> "signed-out|0"
             previous.startsWith("signed-out|") -> previous
             else -> OFFLINE_ACCOUNT + previous
         }

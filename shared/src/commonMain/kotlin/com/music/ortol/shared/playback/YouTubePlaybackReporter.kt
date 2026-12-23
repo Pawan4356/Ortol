@@ -633,11 +633,6 @@ class YouTubePlaybackReporter internal constructor(
                                             queueYouTubeHistoryWhenOffline,
                                             pauseListenHistory,
                                             ytmSync,
-                                            innerTubeCookie,
-                                            dataSyncId,
-                                            innerTubeAuthUser,
-                                            delegatedSessionId,
-                                            delegatedSessionDataSyncId,
                                         )
                                     }
                                 },

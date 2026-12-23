@@ -11,7 +11,7 @@ object AnonymousYouTubeSession {
     /** Drops credentials left by an older install, then installs the stored visitor data. */
     fun applyStored() {
         if (Settings.shared.credentialsPending) return
-        if (Settings.shared.innerTubeCookie.isNotBlank()) invalidateYouTubeSession(GlobalInnerTube.instance)
+        if (Settings.shared.hasLegacyAccountData()) invalidateYouTubeSession(GlobalInnerTube.instance)
         GlobalYouTube.updateSession(
             cookie = null,
             visitorData = Settings.shared.visitorData.ifEmpty { null },

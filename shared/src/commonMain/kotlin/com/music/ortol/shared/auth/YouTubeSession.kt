@@ -1,8 +1,6 @@
 package com.music.ortol.shared.auth
 
 import com.metrolist.innertubex.InnerTube
-import com.music.ortol.shared.constants.DelegatedSessionDataSyncIdKey
-import com.music.ortol.shared.constants.DelegatedSessionIdKey
 import com.music.ortol.shared.playback.PendingYouTubePlaybackReportStore
 import com.music.ortol.shared.playlist.LibraryDeletionTracker
 import com.music.ortol.shared.settings.Settings
@@ -74,24 +72,9 @@ private fun clearStoredYouTubeSession() {
     // A user can sign out before the first likes refresh has recorded the account.
     val _ = runCatching { SongLikeState.activateCurrentAccount() }
     val _ = runCatching { Settings.shared.lastHomePageJson = "" }
-    Settings.shared.applyStringBatch(
-        mapOf(
-            "innerTubeCookie" to "",
-            "visitorData" to "",
-            "dataSyncId" to "",
-            DelegatedSessionIdKey to "",
-            DelegatedSessionDataSyncIdKey to "",
-            "innerTubeAuthUser" to "0",
-            "accountName" to "",
-            "accountEmail" to "",
-            "accountChannelHandle" to "",
-            "accountThumbnail" to "",
-        ),
-    )
+    Settings.shared.applyStringBatch(mapOf("visitorData" to ""))
+    Settings.shared.removeLegacyAccountData()
     val _ = runCatching { Settings.shared.lastLibraryRefreshEpoch = 0L }
-    val _ = runCatching { Settings.shared.lastLibraryRefreshAccount = "" }
-    val _ = runCatching { Settings.shared.lastRemoteLibraryItemKeysJson = "[]" }
-    val _ = runCatching { Settings.shared.pendingRemoteLibraryRemovalKeysJson = "[]" }
     val _ = runCatching { Settings.shared.deletedPlaylistIdsJson = "[]" }
     val _ = runCatching { PendingYouTubePlaybackReportStore.clear() }
     val _ = runCatching { SongLikeState.activateCurrentAccount() }

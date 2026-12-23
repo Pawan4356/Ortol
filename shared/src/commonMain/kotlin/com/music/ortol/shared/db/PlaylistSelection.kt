@@ -19,16 +19,14 @@ fun List<PlaylistEntity>.selectablePlaylists(hiddenKeys: Set<HiddenLibraryItemKe
     }.distinctBy { it.localCopyKey() }
 
 fun List<Playlist>.selectablePlaylistItems(
-    signedIn: Boolean,
     hiddenKeys: Set<HiddenLibraryItemKey> = emptySet(),
     playtimes: Map<String, Long?> = emptyMap(),
-): List<PlaylistItem> = selectablePlaylistDetails(signedIn, hiddenKeys).map { it.toChooserItem(playtimes, it.playlist.isEditable) }
+): List<PlaylistItem> = selectablePlaylistDetails(hiddenKeys).map { it.toChooserItem(playtimes, it.playlist.isEditable) }
 
 fun List<Playlist>.readOnlyPlaylistItems(
-    signedIn: Boolean,
     hiddenKeys: Set<HiddenLibraryItemKey> = emptySet(),
     playtimes: Map<String, Long?> = emptyMap(),
-): List<PlaylistItem> = readOnlyPlaylistDetails(signedIn, hiddenKeys).map { it.toChooserItem(playtimes, isEditable = false) }
+): List<PlaylistItem> = readOnlyPlaylistDetails(hiddenKeys).map { it.toChooserItem(playtimes, isEditable = false) }
 
 private fun Playlist.toChooserItem(
     playtimes: Map<String, Long?>,
@@ -50,30 +48,24 @@ private fun Playlist.toChooserItem(
 }
 
 fun List<Playlist>.selectablePlaylistDetails(
-    signedIn: Boolean,
     hiddenKeys: Set<HiddenLibraryItemKey> = emptySet(),
 ): List<Playlist> {
     val details = associateBy { it.id }
     return map { it.playlist }
         .selectablePlaylists(hiddenKeys)
-        .filter { signedIn || it.isLocal || it.browseId == null }
+        .filter { it.isLocal || it.browseId == null }
         .map { details.getValue(it.id) }
 }
 
-// Saved YouTube playlists cannot be written while signed out; the chooser lists them only to show membership.
+// Saved YouTube playlists are read-only; the chooser lists them only to show membership.
 // Mixes are left out because their membership lookup never reaches the end of their continuations.
-fun List<Playlist>.readOnlyPlaylistDetails(
-    signedIn: Boolean,
-    hiddenKeys: Set<HiddenLibraryItemKey> = emptySet(),
-): List<Playlist> {
-    if (signedIn) return emptyList()
-    return filter {
+fun List<Playlist>.readOnlyPlaylistDetails(hiddenKeys: Set<HiddenLibraryItemKey> = emptySet()): List<Playlist> =
+    filter {
         val entity = it.playlist
         entity.bookmarkedAt != null && !entity.isLocal && entity.browseId != null && !entity.isSystemPlaylist() &&
             !entity.browseId.isSystemPlaylistId() && !entity.browseId.isMixPlaylistId() &&
             HiddenLibraryItemKey(HiddenLibraryItemType.PLAYLIST, entity.browseId).normalized() !in hiddenKeys
     }.distinctBy { it.playlist.localCopyKey() }
-}
 
 fun List<PlaylistEntity>.localPlaylists(): List<PlaylistEntity> =
     filter { it.isEditable && it.bookmarkedAt != null && (it.isLocal || it.browseId == null) && !it.isSystemPlaylist() }

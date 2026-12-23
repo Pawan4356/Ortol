@@ -120,7 +120,7 @@ fun AddToPlaylistDialog() {
     var createdPlaylistId by remember(songs) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(songs) {
-        PlayerState.fetchUserPlaylists(songs, signedIn = false)
+        PlayerState.fetchUserPlaylists(songs)
     }
 
     fun dismiss() {

@@ -29,7 +29,6 @@ import com.music.ortol.shared.api.YouTubeResponseParser.primitiveText
 import com.music.ortol.shared.api.YouTubeResponseParser.runText
 import com.music.ortol.shared.api.YouTubeResponseParser.secondarySectionList
 import com.music.ortol.shared.api.YouTubeResponseParser.sectionListRenderer
-import com.music.ortol.shared.api.YouTubeResponseParser.songLibraryFeedbackToken
 import com.music.ortol.shared.api.YouTubeResponseParser.textContent
 import com.music.ortol.shared.api.musicvideo.MusicVideoCounterpart
 import com.music.ortol.shared.api.musicvideo.parseAllMusicVideoCounterparts
@@ -101,9 +100,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -169,13 +165,6 @@ data class SongWatchInformation(
     val viewCount: Long? = null,
     val uploadDate: String? = null,
     val description: String? = null,
-)
-
-data class LibraryItemsResult(
-    val items: List<YTItem>,
-    val complete: Boolean,
-    val unresolvedPlaylistEditabilityIds: Set<String> = emptySet(),
-    val uploadedSongs: List<SongItem>? = null,
 )
 
 fun Map<String, List<YTItem>>.playlistSongs(): List<SongItem> {
@@ -1618,8 +1607,6 @@ class YouTubeRepository(
             playbackSession,
         )
 
-    suspend fun getUserPlaylists(): List<PlaylistItem> = getUserPlaylistsResult().items.filterIsInstance<PlaylistItem>()
-
     private data class CachedPlaylistCount(
         val resolvedAt: Long,
         val sourceCount: String?,
@@ -1629,118 +1616,9 @@ class YouTubeRepository(
 
     private val playlistCounts = mutableMapOf<Pair<InnerTube.SessionSnapshot, String>, CachedPlaylistCount>()
 
-    suspend fun getUserPlaylistsResult(): LibraryItemsResult {
-        val session = innerTube.sessionSnapshot()
-        return try {
-            val result = getPlaylistLibraryResult(session)
-            val playlists = result.items.filterIsInstance<PlaylistItem>().filter(PlaylistItem::isUserPlaylist)
-            result.copy(items = LibraryDeletionTracker.filterDeleted(playlists))
-        } catch (e: CancellationException) {
-            if (canRetrySessionRead(session)) return getUserPlaylistsResult()
-            throw e
-        } catch (error: Exception) {
-            YtLogger.e(TAG, "Playlist library failed type=${error::class.simpleName}")
-            LibraryItemsResult(emptyList(), complete = false)
-        }
-    }
-
     private val playlistLibraryLock = SynchronizedObject()
-    private val playlistLibraryRequests =
-        mutableMapOf<InnerTube.SessionSnapshot, CompletableDeferred<LibraryItemsResult>>()
-
-    private suspend fun getPlaylistLibraryResult(requestSession: InnerTube.SessionSnapshot): LibraryItemsResult {
-        requireCurrentSession(requestSession)
-        while (true) {
-            val request = CompletableDeferred<LibraryItemsResult>()
-            val pending = synchronized(playlistLibraryLock) { playlistLibraryRequests.getOrPut(requestSession) { request } }
-            if (pending !== request) {
-                try {
-                    return pending.await().also { requireCurrentSession(requestSession) }
-                } catch (error: CancellationException) {
-                    currentCoroutineContext().ensureActive()
-                    requireCurrentSession(requestSession)
-                    synchronized(playlistLibraryLock) {
-                        if (playlistLibraryRequests[requestSession] ===
-                            pending
-                        ) {
-                            playlistLibraryRequests.remove(requestSession)
-                        }
-                    }
-                    continue
-                }
-            }
-            try {
-                val result = getAllBrowseItems("FEmusic_liked_playlists", requestSession = requestSession, includeRecommendations = false)
-                val unresolvedIds = mutableSetOf<String>()
-                val items =
-                    coroutineScope {
-                        result.items
-                            .chunked(PLAYLIST_EDITABILITY_CONCURRENCY)
-                            .flatMap { batch ->
-                                batch
-                                    .map { item ->
-                                        async {
-                                            if (item is PlaylistItem && item.isUserPlaylist()) {
-                                                item.withResolvedEditability(requestSession).let { item to it }
-                                            } else {
-                                                item to null
-                                            }
-                                        }
-                                    }.awaitAll()
-                            }.map { (item, resolution) ->
-                                if (resolution == null) {
-                                    item
-                                } else {
-                                    if (!resolution.resolved) unresolvedIds += item.id
-                                    resolution.playlist
-                                }
-                            }
-                    }
-                requireCurrentSession(requestSession)
-                return LibraryItemsResult(items, result.complete, unresolvedIds).also(request::complete)
-            } catch (error: Throwable) {
-                request.completeExceptionally(error)
-                throw error
-            } finally {
-                synchronized(playlistLibraryLock) {
-                    if (playlistLibraryRequests[requestSession] ===
-                        request
-                    ) {
-                        playlistLibraryRequests.remove(requestSession)
-                    }
-                }
-            }
-        }
-    }
 
     private val playlistEditability = mutableMapOf<Pair<InnerTube.SessionSnapshot, String>, Pair<Long, Boolean>>()
-
-    private data class PlaylistEditabilityResolution(
-        val playlist: PlaylistItem,
-        val resolved: Boolean,
-    )
-
-    private suspend fun PlaylistItem.withResolvedEditability(requestSession: InnerTube.SessionSnapshot): PlaylistEditabilityResolution =
-        if (!id.isEditablePlaylistId()) {
-            PlaylistEditabilityResolution(copy(isEditable = false), resolved = true)
-        } else if (isEditable) {
-            PlaylistEditabilityResolution(this, resolved = true)
-        } else {
-            try {
-                val isEditable = resolvePlaylistEditability(id, requestSession)
-                PlaylistEditabilityResolution(
-                    playlist = if (isEditable == null) this else copy(isEditable = isEditable),
-                    resolved = isEditable != null,
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: PlaylistNotFoundException) {
-                PlaylistEditabilityResolution(copy(isEditable = false), resolved = true)
-            } catch (_: Exception) {
-                requireCurrentSession(requestSession)
-                PlaylistEditabilityResolution(this, resolved = false)
-            }
-        }
 
     private suspend fun resolvePlaylistEditability(
         playlistId: String,
@@ -1924,16 +1802,6 @@ class YouTubeRepository(
                 synchronized(nextRequestsLock) { if (nextRequests[key] === request) nextRequests.remove(key) }
             }
         }
-    }
-
-    internal suspend fun getSongLibraryFeedbackToken(
-        videoId: String,
-        saved: Boolean,
-        session: InnerTube.SessionSnapshot,
-    ): String {
-        val response = nextResponse(videoId = videoId, session = session)
-        if (response.isYouTubeLoggedOut()) throw YouTubeSessionExpiredException()
-        return checkNotNull(response.songLibraryFeedbackToken(videoId, saved)) { "Missing library feedback token" }
     }
 
     suspend fun startRadio(videoId: String): List<SongItem> =

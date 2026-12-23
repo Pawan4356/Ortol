@@ -9,7 +9,7 @@ import kotlinx.serialization.json.Json
 internal const val DATABASE_LIKES_RECOVERY_VERSION = 4
 
 private fun Settings.hasAccountLikes(): Boolean =
-    credentialsPending || innerTubeCookie.isNotBlank() || dataSyncId.isNotBlank() ||
+    credentialsPending ||
         (likedSongsOrderAccount.isNotBlank() && !likedSongsOrderAccount.startsWith("signed-out|"))
 
 internal fun Settings.recoverDatabaseLikes(
@@ -24,7 +24,7 @@ internal fun Settings.recoverDatabaseLikes(
     // An activated account without a session may have acknowledged unlikes that no longer have pending votes. Signed-in
     // and empty catalogs are still merged: a startup refresh can activate the account before recovery, likes added since
     // then make the catalog non-empty, and the next complete refresh drops rows YouTube no longer has.
-    if ((accountLikes && likedSongsOrderAccount.isNotBlank() && existing.isNotEmpty() && innerTubeCookie.isBlank()) ||
+    if ((accountLikes && likedSongsOrderAccount.isNotBlank() && existing.isNotEmpty()) ||
         (!accountLikes && databaseLikesRecoveryVersion >= 1)
     ) {
         databaseLikesRecoveryVersion = DATABASE_LIKES_RECOVERY_VERSION

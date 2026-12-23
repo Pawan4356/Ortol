@@ -27,11 +27,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -218,79 +214,6 @@ class HomePageParsingTest {
 
             assertFalse(homeSections.single().isPersonal)
             assertTrue(browseSections.single().isPersonal)
-        }
-
-    @Test
-    fun userPlaylistsExcludeSystemCollections() =
-        runBlocking {
-            val repository = repository(PLAYLIST_LIBRARY_RESPONSE)
-
-            val playlists = repository.getUserPlaylists()
-
-            assertEquals(listOf("VLPL_user"), playlists.map { it.id })
-            assertTrue(playlists.single().isEditable)
-        }
-
-    @Test
-    fun ordinaryPlaylistHeaderDoesNotClaimEditability() =
-        runBlocking {
-            val engine =
-                MockEngine { request ->
-                    val browseId =
-                        Json
-                            .parseToJsonElement(
-                                (request.body as TextContent).text,
-                            ).jsonObject["browseId"]
-                            ?.jsonPrimitive
-                            ?.content
-                    respond(
-                        if (browseId == "FEmusic_liked_playlists") {
-                            PLAYLIST_LIBRARY_RESPONSE
-                        } else {
-                            """{"header":{"musicDetailHeaderRenderer":{"title":{"runs":[{"text":"Shared playlist"}]}}}}"""
-                        },
-                        headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                    )
-                }
-            val client = HttpClient(engine) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
-            try {
-                val repository = YouTubeRepository(InnerTube(client, retryDelay = {}).apply { cookie = "SAPISID=session" })
-                val result = repository.getUserPlaylistsResult()
-                assertTrue(result.complete)
-                assertFalse(assertIs<PlaylistItem>(result.items.single()).isEditable)
-                assertEquals(2, engine.requestHistory.size)
-            } finally {
-                client.close()
-            }
-        }
-
-    @Test
-    fun cancelledPlaylistOwnerDoesNotCancelItsWaiter() =
-        runTest {
-            val started = CompletableDeferred<Unit>()
-            val release = CompletableDeferred<Unit>()
-            val client =
-                HttpClient(
-                    MockEngine {
-                        started.complete(Unit)
-                        release.await()
-                        respond(
-                            """{"contents":{"sectionListRenderer":{"contents":[]}}}""",
-                            headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                        )
-                    },
-                ) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
-            try {
-                val repository = YouTubeRepository(InnerTube(client, retryDelay = {}).apply { cookie = "SAPISID=session" })
-                val owner = async { repository.getUserPlaylistsResult() }
-                started.await()
-                val waiter = async(start = CoroutineStart.UNDISPATCHED) { repository.getUserPlaylistsResult() }
-                owner.cancel()
-                release.complete(Unit)
-                assertTrue(waiter.await().complete)
-            } finally {
-                client.close()
-            }
         }
 
     @Test

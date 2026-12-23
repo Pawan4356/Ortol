@@ -4,7 +4,6 @@ import com.music.ortol.desktop.storage.DownloadMetadataStore
 import com.music.ortol.desktop.utils.desktopRestartCommand
 import com.music.ortol.shared.backup.BACKUP_DATABASE_ENTRY
 import com.music.ortol.shared.backup.BACKUP_MANIFEST_ENTRY
-import com.music.ortol.shared.backup.BACKUP_SETTINGS_ENTRY
 import com.music.ortol.shared.backup.BackupArchiveLimits
 import com.music.ortol.shared.backup.BackupManifest
 import com.music.ortol.shared.backup.BackupPlatform
@@ -19,9 +18,6 @@ import com.music.ortol.shared.db.recordHistoryPlay
 import com.music.ortol.shared.model.AlbumTiny
 import com.music.ortol.shared.model.ArtistTiny
 import com.music.ortol.shared.model.SongItem
-import com.music.ortol.shared.settings.PortableSetting
-import com.music.ortol.shared.settings.PortableSettings
-import com.music.ortol.shared.settings.SettingType
 import com.music.ortol.shared.settings.Settings
 import com.russhwolf.settings.PropertiesSettings
 import kotlinx.coroutines.runBlocking
@@ -44,7 +40,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import com.russhwolf.settings.Settings as MultiplatformSettings
 
 class DesktopBackupRestoreManagerTest {
     private lateinit var root: File
@@ -782,54 +777,6 @@ class DesktopBackupRestoreManagerTest {
         }
         assertEquals(originalSettings, settings.exportBackupSettings())
         assertTrue(archive.isFile)
-    }
-
-    @Test
-    fun failedSettingsImportRemovesNewPreferencesWhenRollingBack() {
-        val properties = Properties()
-        val backing = PropertiesSettings(properties)
-        var failImport = true
-        val settings =
-            Settings(
-                object : MultiplatformSettings by backing {
-                    override fun putBoolean(
-                        key: String,
-                        value: Boolean,
-                    ) {
-                        if (key == "hideExplicit" && failImport) {
-                            failImport = false
-                            error("forced settings failure")
-                        }
-                        backing.putBoolean(key, value)
-                    }
-                },
-            )
-        settings.innerTubeCookie = "current-cookie"
-        assertEquals("SYSTEM", settings.contentLanguage)
-        val previousSettings = settings.exportBackupSettings()
-        restore.mkdirs()
-        File(restore, "ready").writeText("1")
-        File(restore, BACKUP_SETTINGS_ENTRY).writeText(
-            Json.encodeToString(
-                PortableSettings(
-                    entries =
-                        listOf(
-                            PortableSetting("contentLanguage", SettingType.STRING, "fr"),
-                            PortableSetting("hideExplicit", SettingType.BOOLEAN, "true"),
-                        ),
-                ),
-            ),
-        )
-
-        assertFailsWith<IllegalStateException> {
-            DesktopBackupRestoreManager.applyPendingRestore(settings) { emptyList() }
-        }
-
-        assertEquals(previousSettings, settings.exportBackupSettings())
-        assertEquals("SYSTEM", settings.contentLanguage)
-        assertEquals("current-cookie", settings.innerTubeCookie)
-        assertFalse(backing.hasKey("contentLanguage"))
-        assertFalse(backing.hasKey("hideExplicit"))
     }
 
     @Test
