@@ -1,5 +1,9 @@
 package com.music.ortol.shared.playlist
 
+import kotlin.time.Clock
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.delay
 import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.model.SearchFilter
 import com.music.ortol.shared.model.SongItem
@@ -240,11 +244,16 @@ data class PlaylistImportState(
     val total: Int,
     val processed: Int = 0,
     val matched: Int = 0,
+    /** Searched successfully, but nothing on YouTube Music matched confidently. */
     val unmatched: List<ImportTrack> = emptyList(),
+    /** Couldn't be searched even after retries, usually because YouTube was throttling. */
+    val failed: List<ImportTrack> = emptyList(),
     val playlistId: String? = null,
     val finished: Boolean = false,
     val error: PlaylistImportError? = null,
-)
+) {
+    val progress: Float get() = if (total == 0) 0f else processed.toFloat() / total
+}
 
 enum class PlaylistImportError {
     EMPTY_FILE,
@@ -252,19 +261,42 @@ enum class PlaylistImportError {
     FAILED,
 }
 
+private sealed interface TrackLookup {
+    data class Found(
+        val song: SongItem,
+    ) : TrackLookup
+
+    data object NotFound : TrackLookup
+
+    data object Failed : TrackLookup
+}
+
 /**
  * Turns a playlist CSV into a local Ortol playlist: each row is looked up on YouTube Music, the best
  * match is kept, and rows without a confident match are listed for the user. It runs on its own
  * scope, so it keeps going when the screen that started it closes.
+ *
+ * YouTube throttles long runs of searches. A failed search is retried with growing pauses, and every
+ * worker waits out the pause together; a song that still can't be searched is listed as failed, not
+ * as missing, and can be retried at the end.
  */
 object PlaylistImporter {
     private const val TAG = "PlaylistImporter"
-    private const val PARALLEL_SEARCHES = 3
+    private const val PARALLEL_SEARCHES = 2
+    private val retryDelaysMs = listOf(2_000L, 5_000L, 15_000L, 30_000L, 60_000L)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _state = MutableStateFlow<PlaylistImportState?>(null)
     val state: StateFlow<PlaylistImportState?> = _state.asStateFlow()
+
+    private val _backgrounded = MutableStateFlow(false)
+
+    /** True while a running import is hidden behind the title-bar progress ring. */
+    val backgrounded: StateFlow<Boolean> = _backgrounded.asStateFlow()
+
     private var job: Job? = null
+    private val throttleLock = Mutex()
+    private var resumeAtMs = 0L
 
     val isRunning: Boolean get() = job?.isActive == true
 
@@ -283,6 +315,7 @@ object PlaylistImporter {
         playlistName: String,
     ) {
         if (isRunning) return
+        _backgrounded.value = false
         val tracks = PlaylistCsv.parse(csvText)
         if (tracks.isEmpty()) {
             _state.value = PlaylistImportState(playlistName, total = 0, finished = true, error = PlaylistImportError.EMPTY_FILE)
@@ -293,22 +326,40 @@ object PlaylistImporter {
             return
         }
         _state.value = PlaylistImportState(playlistName, tracks.size)
+        run(tracks, existingPlaylistId = null)
+    }
+
+    /** Searches the songs that failed again and adds the matches to the same playlist. */
+    fun retryFailed() {
+        val current = _state.value ?: return
+        if (isRunning || current.failed.isEmpty()) return
+        _state.value = current.copy(processed = current.processed - current.failed.size, failed = emptyList(), finished = false)
+        run(current.failed, current.playlistId)
+    }
+
+    private fun run(
+        tracks: List<ImportTrack>,
+        existingPlaylistId: String?,
+    ) {
         job =
             scope.launch {
                 try {
-                    val matches = matchAll(tracks)
-                    val songs = matches.filterNotNull().distinctBy { it.id }
+                    val songs = matchAll(tracks).distinctBy { it.id }
                     val database = KoinPlatform.getKoin().get<MusicDatabase>()
-                    val playlist = createStoredLocalPlaylist(database, playlistName).getOrThrow()
-                    if (songs.isNotEmpty()) appendPlaylistSongs(database, playlist.id, songs, pendingAccountKey = null)
-                    PlaylistChanges.notifyChanged(playlist.id)
-                    _state.update { it?.copy(playlistId = playlist.id, finished = true) }
+                    val playlistId =
+                        existingPlaylistId?.takeIf { database.dao().findPlaylistEntity(it) != null }
+                            ?: createStoredLocalPlaylist(database, _state.value?.playlistName ?: "Imported playlist").getOrThrow().id
+                    if (songs.isNotEmpty()) appendPlaylistSongs(database, playlistId, songs, pendingAccountKey = null)
+                    PlaylistChanges.notifyChanged(playlistId)
+                    _state.update { it?.copy(playlistId = playlistId, finished = true) }
                 } catch (e: CancellationException) {
                     _state.update { it?.copy(finished = true) }
                     throw e
                 } catch (e: Exception) {
                     YtLogger.e(TAG, "Import failed type=${e::class.simpleName}")
                     _state.update { it?.copy(finished = true, error = PlaylistImportError.FAILED) }
+                } finally {
+                    _backgrounded.value = false
                 }
             }
     }
@@ -317,54 +368,98 @@ object PlaylistImporter {
         job?.cancel()
     }
 
+    fun sendToBackground() {
+        if (isRunning) _backgrounded.value = true
+    }
+
+    /** Brings the dialog back from the title-bar progress ring. */
+    fun show() {
+        _backgrounded.value = false
+    }
+
     /** Forgets a finished import so its dialog goes away. */
     fun dismiss() {
         if (!isRunning) _state.value = null
     }
 
-    private suspend fun matchAll(tracks: List<ImportTrack>): List<SongItem?> =
+    /** The songs to copy: missing ones first, then the ones that couldn't be checked. */
+    fun missingSongsText(): String {
+        val current = _state.value ?: return ""
+        return (current.unmatched + current.failed).joinToString("\n") { it.label }
+    }
+
+    private suspend fun matchAll(tracks: List<ImportTrack>): List<SongItem> =
         coroutineScope {
             val permits = Semaphore(PARALLEL_SEARCHES)
             tracks
                 .map { track ->
                     async {
                         permits.withPermit {
-                            val match = match(track)
+                            val lookup = lookUp(track)
                             _state.update { state ->
                                 state?.copy(
                                     processed = state.processed + 1,
-                                    matched = state.matched + if (match != null) 1 else 0,
-                                    unmatched = if (match == null) state.unmatched + track else state.unmatched,
+                                    matched = state.matched + if (lookup is TrackLookup.Found) 1 else 0,
+                                    unmatched = if (lookup == TrackLookup.NotFound) state.unmatched + track else state.unmatched,
+                                    failed = if (lookup == TrackLookup.Failed) state.failed + track else state.failed,
                                 )
                             }
-                            match
+                            (lookup as? TrackLookup.Found)?.song
                         }
                     }
                 }.awaitAll()
+                .filterNotNull()
         }
 
-    private suspend fun match(track: ImportTrack): SongItem? {
+    private suspend fun lookUp(track: ImportTrack): TrackLookup {
         val query = listOfNotNull(track.title, track.artists.firstOrNull()).joinToString(" ")
         var best: Pair<SongItem, Double>? = null
         for (filter in listOf(SearchFilter.SONG, SearchFilter.VIDEO)) {
-            val results =
-                try {
-                    GlobalYouTubeRepository.instance
-                        .searchFiltered(query, filter, allowOfflineFallback = false, applyContentFilters = false)
-                        .items
-                        .filterIsInstance<SongItem>()
-                        .take(8)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    YtLogger.w(TAG, "Search failed type=${e::class.simpleName}")
-                    emptyList()
-                }
+            val results = search(query, filter) ?: return TrackLookup.Failed
             val candidate = TrackMatcher.best(track, results)
             if (candidate != null && (best == null || candidate.second > best.second)) best = candidate
             // Songs come first: only fall back to videos when no song is a confident match.
             if (best != null && best.second >= TrackMatcher.ACCEPT_SCORE) break
         }
-        return best?.takeIf { it.second >= TrackMatcher.ACCEPT_SCORE }?.first
+        return best?.takeIf { it.second >= TrackMatcher.ACCEPT_SCORE }?.let { TrackLookup.Found(it.first) } ?: TrackLookup.NotFound
+    }
+
+    /** One search with retries; null when every attempt failed. */
+    private suspend fun search(
+        query: String,
+        filter: SearchFilter,
+    ): List<SongItem>? {
+        for (attempt in 0..retryDelaysMs.size) {
+            waitOutThrottle()
+            try {
+                return GlobalYouTubeRepository.instance
+                    .searchFiltered(query, filter, allowOfflineFallback = false, applyContentFilters = false)
+                    .items
+                    .filterIsInstance<SongItem>()
+                    .take(8)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                YtLogger.w(TAG, "Search failed attempt=$attempt type=${e::class.simpleName}")
+                val pause = retryDelaysMs.getOrNull(attempt) ?: return null
+                throttle(pause)
+            }
+        }
+        return null
+    }
+
+    private fun nowMs(): Long = Clock.System.now().toEpochMilliseconds()
+
+    // Every worker waits for the same pause, so the importer as a whole backs off.
+    private suspend fun throttle(pauseMs: Long) {
+        throttleLock.withLock { resumeAtMs = maxOf(resumeAtMs, nowMs() + pauseMs) }
+    }
+
+    private suspend fun waitOutThrottle() {
+        while (true) {
+            val waitMs = throttleLock.withLock { resumeAtMs } - nowMs()
+            if (waitMs <= 0) return
+            delay(waitMs)
+        }
     }
 }

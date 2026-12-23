@@ -14,6 +14,8 @@
 
 package com.music.ortol.desktop
 
+import com.music.ortol.desktop.state.content.PlaylistAlbumState
+import com.music.ortol.shared.ui.components.PlaylistImportDialog
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -607,6 +609,7 @@ private fun DesktopWindowScope.AppContent(
             }
             val snackbarScheme = rememberUpdatedState(colorScheme)
             PlaylistSaveFeedback(AppState.snackbarHostState)
+            PlaylistImportDialog(onOpenPlaylist = { PlaylistAlbumState.fetchPlaylistData(it) })
             PlaylistSnackbarHost(AppState.snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter)) { data ->
                 val scheme = snackbarScheme.value
                 Snackbar(

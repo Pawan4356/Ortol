@@ -7,6 +7,7 @@
 
 package com.music.ortol.desktop.ui.components
 
+import com.music.ortol.shared.ui.components.PlaylistImportIndicator
 import com.music.ortol.shared.ui.components.shuffleContentDescription
 import com.music.ortol.shared.ui.components.shuffleIcon
 import androidx.compose.animation.AnimatedVisibility
@@ -274,6 +275,7 @@ fun DesktopWindowScope.CustomTitleBar(
                 }
             },
             end = {
+                PlaylistImportIndicator()
                 ExpressiveDownloadIndicatorPill(colorScheme)
                 AccountMenuButton(
                     showAccountMenu = showAccountPanel,
@@ -699,6 +701,7 @@ fun DesktopWindowScope.TopBarWithPlayer(
                 }
             },
             end = {
+                PlaylistImportIndicator()
                 ExpressiveDownloadIndicatorPill(colorScheme)
                 AccountMenuButton(
                     showAccountMenu = showAccountPanel,

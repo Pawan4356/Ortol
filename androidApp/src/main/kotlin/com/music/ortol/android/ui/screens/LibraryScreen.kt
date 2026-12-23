@@ -8,7 +8,6 @@ package com.music.ortol.android.ui.screens
 
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
-import com.music.ortol.shared.ui.components.PlaylistImportDialog
 import com.music.ortol.shared.playlist.PlaylistImporter
 import com.music.ortol.shared.generated.resources.import_csv
 import android.provider.OpenableColumns
@@ -904,8 +903,6 @@ fun LibraryScreen(
             }
         }
     }
-
-    if (rootActive) PlaylistImportDialog(onOpenPlaylist = { onNavigateToPlaylist(it, null) })
 
     PopupVisibility(visible = rootActive && showCreateDialog) {
         PlaylistNameDialog(

@@ -1458,6 +1458,12 @@
     <string name="import_csv_failed">The import failed. Try again.</string>
     <string name="import_csv_open">Open playlist</string>
     <string name="import_csv_background">Run in background</string>
+    <string name="import_csv_copy">Copy missing songs</string>
+    <string name="import_csv_copied">Missing songs copied</string>
+    <string name="import_csv_failed_list">Couldn't check (%1$d)</string>
+    <string name="import_csv_failed_hint">YouTube stopped answering for these. Retry them in a minute.</string>
+    <string name="import_csv_retry">Retry %1$d</string>
+    <string name="import_csv_indicator">Importing %1$s: %2$d of %3$d. Show details</string>
     <!-- Translators: Label for playlist URL; retained for translation compatibility but not currently referenced by app code. -->
     <string name="playlist_url">Playlist URL or ID</string>
     <!-- Translators: Label for playlist name in the multiple app screens. -->

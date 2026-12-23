@@ -9,7 +9,6 @@ package com.music.ortol.desktop.ui.screens
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import com.music.ortol.desktop.utils.pickDesktopFile
-import com.music.ortol.shared.ui.components.PlaylistImportDialog
 import com.music.ortol.shared.playlist.PlaylistImporter
 import com.music.ortol.shared.generated.resources.import_csv
 import androidx.compose.foundation.VerticalScrollbar
@@ -483,8 +482,6 @@ fun LibraryScreen(
             }
         }
     }
-
-    PlaylistImportDialog(onOpenPlaylist = { PlaylistAlbumState.fetchPlaylistData(it) })
 
     PopupVisibility(visible = showHiddenItems) {
         AlertDialog(

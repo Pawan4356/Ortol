@@ -2,6 +2,8 @@
 
 package com.music.ortol.android.ui
 
+import com.music.ortol.shared.ui.components.PlaylistImportIndicator
+import com.music.ortol.shared.ui.components.PlaylistImportDialog
 import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
@@ -440,6 +442,7 @@ fun OrtolApp(
         val startupPresentation = LocalStartupPresentation.current
         SideEffect { startupPresentation?.homeRequired = currentRoute == Screen.Home }
         val navigator = remember(navigationState) { Navigator(navigationState) }
+        PlaylistImportDialog(onOpenPlaylist = { navigator.navigate(Screen.Playlist(it)) })
         val homeScrollToTopEvents =
             remember {
                 MutableSharedFlow<Long>(
@@ -1325,6 +1328,7 @@ fun OrtolApp(
                                                         emptyList()
                                                     }
                                                 val topBarActions: @Composable RowScope.() -> Unit = {
+                                                    PlaylistImportIndicator(size = if (useDesktopUi) 40.dp else 44.dp)
                                                     if (displayedTopBarRoute in setOf(Screen.Home, Screen.Library) &&
                                                         Screen.History !in railScreens
                                                     ) {
