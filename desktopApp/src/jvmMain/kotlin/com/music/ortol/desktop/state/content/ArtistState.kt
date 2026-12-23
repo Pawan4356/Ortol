@@ -441,7 +441,7 @@ object ArtistState {
                     PlayerState.shuffleQueue(songs, songsOnly = true)
                 } else {
                     songs.firstOrNull()?.let {
-                        if (PlayerState.shuffleEnabled) PlayerState.toggleShuffle()
+                        PlayerState.setShuffle(false)
                         PlayerState.playTrack(it, songs, songsOnly = true)
                     }
                 }

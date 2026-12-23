@@ -7,6 +7,8 @@
 
 package com.music.ortol.desktop.ui.components
 
+import com.music.ortol.shared.ui.components.shuffleContentDescription
+import com.music.ortol.shared.ui.components.shuffleIcon
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -390,8 +392,8 @@ fun DesktopWindowScope.TopBarWithPlayer(
                                         shapes = IconButtonDefaults.shapes(),
                                     ) {
                                         Icon(
-                                            OrtolIcons.Rounded.Shuffle,
-                                            contentDescription = stringResource(Res.string.shuffle),
+                                            shuffleIcon(PlayerState.shuffleEnabled),
+                                            contentDescription = shuffleContentDescription(PlayerState.shuffleEnabled),
                                             tint = if (PlayerState.shuffleEnabled) colorScheme.primary else colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(18.dp),
                                         )

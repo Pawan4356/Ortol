@@ -102,8 +102,8 @@ fun PlayerConnectedButtonGroup(
             },
             onShuffleClick?.let {
                 PlayerControlAction(
-                    icon = OrtolIcons.Rounded.Shuffle,
-                    contentDescription = stringResource(Res.string.shuffle),
+                    icon = shuffleIcon(isShuffled),
+                    contentDescription = shuffleContentDescription(isShuffled),
                     onClick = it,
                     checked = isShuffled,
                 )

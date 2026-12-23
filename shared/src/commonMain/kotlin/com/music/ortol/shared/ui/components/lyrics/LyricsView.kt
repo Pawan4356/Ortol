@@ -9,6 +9,9 @@
 
 package com.music.ortol.shared.ui.components.lyrics
 
+import com.music.ortol.shared.ui.components.EmptyStateAnimation
+import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -1157,12 +1160,24 @@ fun LyricsView(
                 }
 
                 lyrics.isEmpty() -> {
-                    Text(
-                        text = noLyricsText,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = secondaryTextColor,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                    // Scales the sleeping cat to the space the lyrics panel has, from a phone to a desktop window.
+                    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        val catSize = (minOf(maxWidth, maxHeight) * 0.32f).coerceIn(72.dp, 180.dp)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.expressiveEntrance(),
+                        ) {
+                            if (maxHeight >= catSize + 64.dp) EmptyStateAnimation(size = catSize)
+                            Text(
+                                text = noLyricsText,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = secondaryTextColor,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
+                    }
                 }
 
                 else -> {

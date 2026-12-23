@@ -155,8 +155,8 @@ fun VintagePlayerControls(
                     shapes = IconButtonDefaults.toggleableShapes(),
                 ) {
                     Icon(
-                        imageVector = OrtolIcons.Rounded.Shuffle,
-                        contentDescription = stringResource(Res.string.shuffle),
+                        imageVector = shuffleIcon(isShuffled),
+                        contentDescription = shuffleContentDescription(isShuffled),
                         modifier = Modifier.size(24.dp),
                     )
                 }

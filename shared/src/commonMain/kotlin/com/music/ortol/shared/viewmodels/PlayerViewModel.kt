@@ -1,5 +1,7 @@
 package com.music.ortol.shared.viewmodels
 
+import com.music.ortol.shared.playback.MagicShuffle
+import com.music.ortol.shared.playback.PlayerSessionMagicShuffleHost
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import coil3.ImageLoader
@@ -577,9 +579,9 @@ class PlayerViewModel(
                 _uiState.value = _uiState.value.copy(repeatMode = repeatMode)
             }.launchIn(viewModelScope)
 
-        playerConnection.shuffleModeEnabled
-            .onEach { isShuffleOn ->
-                _uiState.value = _uiState.value.copy(isShuffleOn = isShuffleOn)
+        combine(playerConnection.shuffleModeEnabled, MagicShuffle.active) { isShuffleOn, magic -> isShuffleOn to magic }
+            .onEach { (isShuffleOn, magic) ->
+                _uiState.value = _uiState.value.copy(isShuffleOn = isShuffleOn, isMagicShuffleOn = isShuffleOn && magic)
             }.launchIn(viewModelScope)
 
         playerConnection.isVideoModeActive
@@ -1306,8 +1308,11 @@ class PlayerViewModel(
         return url.takeIf { platform.copyText(it) }
     }
 
+    private val magicShuffleHost by lazy { PlayerSessionMagicShuffleHost(playerConnection) }
+
+    /** Cycles off, shuffle, then magic shuffle when online. */
     fun toggleShuffle() {
-        playerConnection.toggleShuffle()
+        MagicShuffle.cycle(magicShuffleHost, viewModelScope)
     }
 
     fun changeMusicVideoResolution(quality: MusicVideoQuality) {
@@ -2136,6 +2141,7 @@ class PlayerViewModel(
         val isLiked: Boolean = false,
         val repeatMode: Int = 0,
         val isShuffleOn: Boolean = false,
+        val isMagicShuffleOn: Boolean = false,
         val queueItems: List<QueueItemUiModel> = emptyList(),
         val playbackQueueSize: Int = queueItems.size,
         val hasQueueContinuation: Boolean = false,

@@ -5,6 +5,10 @@
 
 package com.music.ortol.desktop.ui.components
 
+import com.music.ortol.shared.generated.resources.menu_shuffle_magic
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import com.music.ortol.shared.playback.MagicShuffle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -561,20 +565,27 @@ fun FrameWindowScope.DesktopMenuBar(
             )
             Separator()
             Menu(stringResource(Res.string.menu_shuffle)) {
+                val magicShuffle by MagicShuffle.active.collectAsState()
                 RadioButtonItem(
                     text = stringResource(Res.string.menu_shuffle_off),
                     icon = menuIcon(shufflePainter),
                     selected = !PlayerState.shuffleEnabled,
-                    onClick = {
-                        if (PlayerState.shuffleEnabled) PlayerState.toggleShuffle()
-                    },
+                    onClick = { PlayerState.setShuffle(false) },
                 )
                 RadioButtonItem(
                     text = stringResource(Res.string.menu_shuffle_on),
                     icon = menuIcon(shufflePainter),
-                    selected = PlayerState.shuffleEnabled,
+                    selected = PlayerState.shuffleEnabled && !magicShuffle,
+                    onClick = { PlayerState.setShuffle(true) },
+                )
+                RadioButtonItem(
+                    text = stringResource(Res.string.menu_shuffle_magic),
+                    icon = menuIcon(shufflePainter),
+                    selected = PlayerState.shuffleEnabled && magicShuffle,
+                    enabled = MagicShuffle.isAvailable(),
                     onClick = {
-                        if (!PlayerState.shuffleEnabled) PlayerState.toggleShuffle()
+                        if (!PlayerState.shuffleEnabled) PlayerState.setShuffle(true)
+                        if (!magicShuffle) PlayerState.toggleShuffle()
                     },
                 )
             }

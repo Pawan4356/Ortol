@@ -7,6 +7,8 @@
 
 package com.music.ortol.shared.ui.player
 
+import com.music.ortol.shared.ui.components.shuffleContentDescription
+import com.music.ortol.shared.ui.components.shuffleIcon
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -852,8 +854,8 @@ private fun QueueBottomToolbar(
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
-                            imageVector = OrtolIcons.Rounded.Shuffle,
-                            contentDescription = stringResource(Res.string.shuffle),
+                            imageVector = shuffleIcon(isShuffleOn),
+                            contentDescription = shuffleContentDescription(isShuffleOn),
                             tint = if (isShuffleOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         )
                     }

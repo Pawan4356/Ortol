@@ -1,0 +1,193 @@
+package com.music.ortol.shared.playback
+
+import com.music.ortol.shared.model.SongItem
+import com.music.ortol.shared.settings.Settings
+import com.music.ortol.shared.state.GlobalYouTubeRepository
+import com.music.ortol.shared.youtube.logging.YtLogger
+import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** The three states the shuffle button cycles through. */
+enum class ShuffleMode {
+    OFF,
+
+    /** Shuffles the songs already in the queue. */
+    SHUFFLE,
+
+    /** Shuffles the queue and mixes in online recommendations based on it. */
+    MAGIC,
+}
+
+/** What magic shuffle needs from a platform player. */
+interface MagicShuffleHost {
+    val isShuffleOn: Boolean
+
+    /** Turns plain queue shuffle on or off. */
+    fun setShuffleOn(enabled: Boolean)
+
+    fun queueState(): MusicQueueState
+
+    fun addSongs(
+        songs: List<SongItem>,
+        playNext: Boolean,
+    )
+
+    /** Removes the upcoming queue entries at these indices of [queueState]. */
+    fun removeUpcoming(indices: Set<Int>)
+}
+
+/**
+ * Magic shuffle: plain shuffle plus online recommendations seeded from the queue,
+ * mixed in at random. It needs the network, so it is skipped in offline mode.
+ */
+object MagicShuffle {
+    private const val TAG = "MagicShuffle"
+    private const val SEED_COUNT = 3
+    private const val RECOMMENDATION_COUNT = 12
+
+    private val _active = MutableStateFlow(false)
+    val active: StateFlow<Boolean> = _active.asStateFlow()
+
+    private val addedSongIds = mutableSetOf<String>()
+    private var loadJob: Job? = null
+
+    fun isAvailable(): Boolean = !Settings.shared.offlineMode && PlaybackNetworkStateStore.current.connected
+
+    fun mode(isShuffleOn: Boolean): ShuffleMode =
+        when {
+            !isShuffleOn -> ShuffleMode.OFF
+            _active.value -> ShuffleMode.MAGIC
+            else -> ShuffleMode.SHUFFLE
+        }
+
+    /** Moves to the next mode: off, shuffle, magic (online only), then off again. */
+    fun cycle(
+        host: MagicShuffleHost,
+        scope: CoroutineScope,
+    ) {
+        when (mode(host.isShuffleOn)) {
+            ShuffleMode.OFF -> {
+                _active.value = false
+                host.setShuffleOn(true)
+            }
+
+            ShuffleMode.SHUFFLE -> {
+                if (isAvailable()) start(host, scope) else host.setShuffleOn(false)
+            }
+
+            ShuffleMode.MAGIC -> {
+                stop(host)
+                host.setShuffleOn(false)
+            }
+        }
+    }
+
+    /** Sets plain shuffle directly, leaving magic shuffle and taking its songs back out. */
+    fun setShuffle(
+        host: MagicShuffleHost,
+        enabled: Boolean,
+    ) {
+        if (_active.value) stop(host)
+        if (host.isShuffleOn != enabled) host.setShuffleOn(enabled)
+    }
+
+    private fun start(
+        host: MagicShuffleHost,
+        scope: CoroutineScope,
+    ) {
+        _active.value = true
+        loadJob?.cancel()
+        loadJob =
+            scope.launch {
+                try {
+                    val songs = recommendations(host.queueState())
+                    if (!_active.value || songs.isEmpty()) return@launch
+                    addedSongIds += songs.map { it.id }
+                    // Some come up soon, the rest are spread through the shuffled queue.
+                    val (soon, later) = songs.withIndex().partition { it.index % 3 == 0 }
+                    host.addSongs(soon.map { it.value }, playNext = true)
+                    host.addSongs(later.map { it.value }, playNext = false)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    YtLogger.e(TAG, "Could not load recommendations type=${e::class.simpleName}")
+                }
+            }
+    }
+
+    private fun stop(host: MagicShuffleHost) {
+        _active.value = false
+        loadJob?.cancel()
+        loadJob = null
+        if (addedSongIds.isEmpty()) return
+        val state = host.queueState()
+        val indices =
+            state.entries.indices
+                .filter { it > state.currentIndex && state.entries[it].song.id in addedSongIds }
+                .toSet()
+        addedSongIds.clear()
+        if (indices.isNotEmpty()) host.removeUpcoming(indices)
+    }
+
+    private suspend fun recommendations(state: MusicQueueState): List<SongItem> {
+        val queued = state.entries.map { it.song }
+        val queuedIds = queued.mapTo(mutableSetOf()) { it.id }
+        val seeds =
+            queued
+                .filter { !it.isLocal && !it.isUploaded && it.podcastId == null && !it.isUnavailable }
+                .shuffled()
+                .take(SEED_COUNT)
+        if (seeds.isEmpty()) return emptyList()
+        val repository = GlobalYouTubeRepository.instance
+        val found = LinkedHashMap<String, SongItem>()
+        for (seed in seeds) {
+            val radio =
+                try {
+                    repository.startRadio(seed.id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    YtLogger.w(TAG, "Radio for a seed failed type=${e::class.simpleName}")
+                    continue
+                }
+            radio
+                .filter { it.id !in queuedIds && !it.isUnavailable }
+                .forEach { found.putIfAbsent(it.id, it) }
+        }
+        return found.values.shuffled().take(RECOMMENDATION_COUNT)
+    }
+}
+
+/** Magic shuffle on top of any [PlayerSession]. */
+class PlayerSessionMagicShuffleHost(
+    private val session: PlayerSession,
+) : MagicShuffleHost {
+    override val isShuffleOn: Boolean get() = session.shuffleModeEnabled.value
+
+    override fun setShuffleOn(enabled: Boolean) {
+        if (session.shuffleModeEnabled.value != enabled) session.toggleShuffle()
+    }
+
+    override fun queueState(): MusicQueueState = session.queueState.value
+
+    override fun addSongs(
+        songs: List<SongItem>,
+        playNext: Boolean,
+    ) {
+        // Playing next inserts each song in front of the last, so go in reverse to keep their order.
+        (if (playNext) songs.asReversed() else songs).forEach { session.addToQueue(it, playNext) }
+    }
+
+    override fun removeUpcoming(indices: Set<Int>) {
+        val entries = session.queueState.value.entries
+        val keys = indices.mapNotNullTo(mutableSetOf()) { entries.getOrNull(it)?.key }
+        if (keys.isEmpty()) return
+        session.removeQueueEntries(keys)?.let { session.discardQueueUndo(listOf(it)) }
+    }
+}

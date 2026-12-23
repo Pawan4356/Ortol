@@ -7,6 +7,11 @@
 
 package com.music.ortol.android.ui.components
 
+import com.music.ortol.shared.playback.PlayerSessionMagicShuffleHost
+import com.music.ortol.shared.playback.MagicShuffle
+import androidx.compose.runtime.rememberCoroutineScope
+import com.music.ortol.shared.ui.components.shuffleContentDescription
+import com.music.ortol.shared.ui.components.shuffleIcon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -91,6 +96,8 @@ internal fun DesktopMiniPlayerContent(
     actions: @Composable () -> Unit,
 ) {
     val player = LocalPlayerConnection.current ?: return
+    val shuffleScope = rememberCoroutineScope()
+    val magicShuffleHost = remember(player) { PlayerSessionMagicShuffleHost(player) }
     val canSkipPrevious by player.canSkipPrevious.collectAsState()
     val canSkipNext by player.canPressNext.collectAsState()
     val shuffled by player.shuffleModeEnabled.collectAsState()
@@ -152,10 +159,10 @@ internal fun DesktopMiniPlayerContent(
             ) {
                 val volumeSliderState = rememberSliderState(value = volume)
                 volumeSliderState.value = volume
-                IconButton(onClick = player::toggleShuffle, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = { MagicShuffle.cycle(magicShuffleHost, shuffleScope) }, shapes = IconButtonDefaults.shapes()) {
                     Icon(
-                        OrtolIcons.Rounded.Shuffle,
-                        stringResource(Res.string.shuffle),
+                        shuffleIcon(shuffled),
+                        shuffleContentDescription(shuffled),
                         tint = if (shuffled) MaterialTheme.colorScheme.primary else secondaryContentColor,
                     )
                 }

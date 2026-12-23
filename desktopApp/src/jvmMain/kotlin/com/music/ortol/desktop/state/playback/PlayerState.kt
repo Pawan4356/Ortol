@@ -5,6 +5,9 @@
 
 package com.music.ortol.desktop.state.playback
 
+import com.music.ortol.shared.playback.MusicQueueState
+import com.music.ortol.shared.playback.MagicShuffleHost
+import com.music.ortol.shared.playback.MagicShuffle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -2894,7 +2897,36 @@ object PlayerState {
     var showMiniplayer by Settings.shared::showMiniplayer
     var miniplayerFocusMode by Settings.shared::miniplayerFocusMode
 
-    fun toggleShuffle() {
+    private val magicShuffleHost =
+        object : MagicShuffleHost {
+            override val isShuffleOn: Boolean get() = shuffleEnabled
+
+            override fun setShuffleOn(enabled: Boolean) {
+                if (shuffleEnabled != enabled) toggleQueueShuffle()
+            }
+
+            override fun queueState(): MusicQueueState = queue.state.value
+
+            override fun addSongs(
+                songs: List<SongItem>,
+                playNext: Boolean,
+            ) {
+                if (songs.isEmpty()) return
+                if (playNext) playNext(songs, advanceGeneration = false) else addToQueue(songs, advanceGeneration = false)
+            }
+
+            override fun removeUpcoming(indices: Set<Int>) {
+                removeQueueItems(indices, isUserAction = false)
+            }
+        }
+
+    /** The shuffle button: off, shuffle, then magic shuffle (online only). */
+    fun toggleShuffle() = MagicShuffle.cycle(magicShuffleHost, scope)
+
+    /** Turns plain shuffle on or off directly, leaving magic shuffle. */
+    fun setShuffle(enabled: Boolean) = MagicShuffle.setShuffle(magicShuffleHost, enabled)
+
+    private fun toggleQueueShuffle() {
         _explicitPlaybackGeneration.updateAndGet { it + 1 }
         if (deviceConnect.intercept(DcPlaybackCommand(DcPlaybackAction.SHUFFLE, enabled = !shuffleEnabled))) return
         invalidatePersistedRestore()
