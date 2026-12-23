@@ -1161,14 +1161,16 @@ fun LyricsView(
 
                 lyrics.isEmpty() -> {
                     // Scales the sleeping cat to the space the lyrics panel has, from a phone to a desktop window.
-                    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        val catSize = (minOf(maxWidth, maxHeight) * 0.32f).coerceIn(72.dp, 180.dp)
+                    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) noLyrics@{
+                        val panelWidth = this@noLyrics.maxWidth
+                        val panelHeight = this@noLyrics.maxHeight
+                        val catSize = (minOf(panelWidth, panelHeight) * 0.32f).coerceIn(72.dp, 180.dp)
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                             modifier = Modifier.expressiveEntrance(),
                         ) {
-                            if (maxHeight >= catSize + 64.dp) EmptyStateAnimation(size = catSize)
+                            if (panelHeight >= catSize + 64.dp) EmptyStateAnimation(size = catSize)
                             Text(
                                 text = noLyricsText,
                                 style = MaterialTheme.typography.bodyLarge,
