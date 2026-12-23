@@ -19,6 +19,8 @@ internal val largeSettingKeys =
         "aiSlopBlocklistCache",
         "lastHomePageJson",
         "persistentPlaybackState",
+        "playlistImportTracksJson",
+        "playlistImportProgressJson",
         "persistentPlaybackPosition",
         "playbackClientHealthJson",
         "likedSongsJson",

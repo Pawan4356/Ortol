@@ -1,5 +1,11 @@
 package com.music.ortol.shared.ui.components
 
+import com.music.ortol.shared.generated.resources.import_csv_cancelled
+import com.music.ortol.shared.generated.resources.import_csv_waiting_network
+import com.music.ortol.shared.generated.resources.import_csv_paused
+import com.music.ortol.shared.generated.resources.import_csv_resume
+import com.music.ortol.shared.generated.resources.pause
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,6 +78,7 @@ fun PlaylistImportDialog(onOpenPlaylist: (String) -> Unit) {
     val state by PlaylistImporter.state.collectAsState()
     val backgrounded by PlaylistImporter.backgrounded.collectAsState()
     val current = state
+    LaunchedEffect(Unit) { PlaylistImporter.restore() }
     PopupVisibility(visible = current != null && !backgrounded) {
         val progress = current ?: return@PopupVisibility
         val clipboard = LocalClipboard.current
@@ -96,9 +103,37 @@ fun PlaylistImportDialog(onOpenPlaylist: (String) -> Unit) {
                             Text(stringResource(Res.string.import_csv_failed))
                         }
 
+                        progress.paused -> {
+                            Text(stringResource(Res.string.import_csv_paused, progress.processed, progress.total))
+                            LinearWavyProgressIndicator(
+                                progress = { progress.progress },
+                                modifier = Modifier.fillMaxWidth(),
+                                amplitude = { 0f },
+                            )
+                            if (progress.waitingForNetwork) {
+                                Text(
+                                    stringResource(Res.string.import_csv_waiting_network),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+
                         !progress.finished -> {
                             Text(stringResource(Res.string.import_csv_progress, progress.processed, progress.total))
                             LinearWavyProgressIndicator(progress = { progress.progress }, modifier = Modifier.fillMaxWidth())
+                        }
+
+                        progress.processed < progress.total && progress.failed.isEmpty() -> {
+                            Text(
+                                stringResource(
+                                    Res.string.import_csv_cancelled,
+                                    progress.processed,
+                                    progress.total,
+                                    progress.matched,
+                                    progress.playlistName,
+                                ),
+                            )
                         }
 
                         else -> {
@@ -137,7 +172,16 @@ fun PlaylistImportDialog(onOpenPlaylist: (String) -> Unit) {
             confirmButton = {
                 when {
                     !progress.finished -> {
-                        TextButton(onClick = PlaylistImporter::sendToBackground) { Text(stringResource(Res.string.import_csv_background)) }
+                        Row {
+                            if (progress.paused) {
+                                TextButton(onClick = PlaylistImporter::resume) { Text(stringResource(Res.string.import_csv_resume)) }
+                            } else {
+                                TextButton(onClick = PlaylistImporter::pause) { Text(stringResource(Res.string.pause)) }
+                            }
+                            TextButton(onClick = PlaylistImporter::sendToBackground) {
+                                Text(stringResource(Res.string.import_csv_background))
+                            }
+                        }
                     }
 
                     progress.playlistId != null -> {
@@ -214,11 +258,16 @@ fun PlaylistImportIndicator(
         shapes = IconButtonDefaults.shapes(),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            WavyCircularProgressIndicator(progress = { progress.progress }, modifier = Modifier.size(size - 6.dp))
+            WavyCircularProgressIndicator(
+                progress = { progress.progress },
+                modifier = Modifier.size(size - 6.dp),
+                color = if (progress.paused) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
+                animate = !progress.paused,
+            )
             Icon(
-                OrtolIcons.AutoMirrored.Filled.PlaylistAdd,
+                if (progress.paused) OrtolIcons.Rounded.Pause else OrtolIcons.AutoMirrored.Filled.PlaylistAdd,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = if (progress.paused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(size * 0.45f),
             )
         }

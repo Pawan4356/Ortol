@@ -495,6 +495,9 @@ class Settings(
     var useLegacyShuffle by preference(UseLegacyShuffleKey, true)
     var rememberShuffleAndRepeat by preference(true)
     var shuffleEnabled by preference(false)
+    // A playlist CSV import in progress, so it can resume after the app is closed.
+    var playlistImportTracksJson by blobPreference("playlistImportTracksJson")
+    var playlistImportProgressJson by blobPreference("playlistImportProgressJson")
     var androidAutoTargetPlaylist by preference(AndroidAutoTargetPlaylistKey, "")
     var androidAutoPinnedPlaylistsJson by preference(AndroidAutoPinnedPlaylistsJsonKey, "[]")
     var androidAutoPinnedPlaylistPlaybackMode by preference(
@@ -1448,6 +1451,8 @@ class Settings(
             secureSettingsKeys +
                 setOf(
                     SkipSoundProofArtistsKey,
+                    "playlistImportTracksJson",
+                    "playlistImportProgressJson",
                     "aiSlopBlocklistCache",
                     "aiSlopBlocklistUpdatedAt",
                     SpeedDialArtworkRefreshTimesKey,

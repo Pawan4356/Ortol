@@ -1,5 +1,10 @@
 package com.music.ortol.shared.playlist
 
+import com.music.ortol.shared.settings.Settings
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.Serializable
 import kotlin.time.Clock
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.Mutex
@@ -15,20 +20,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import org.koin.mp.KoinPlatform
 import kotlin.math.abs
 
 /** One row of an imported playlist file. */
+@Serializable
 data class ImportTrack(
     val title: String,
     val artists: List<String>,
@@ -249,6 +251,9 @@ data class PlaylistImportState(
     /** Couldn't be searched even after retries, usually because YouTube was throttling. */
     val failed: List<ImportTrack> = emptyList(),
     val playlistId: String? = null,
+    val paused: Boolean = false,
+    /** Resuming was asked for while offline. */
+    val waitingForNetwork: Boolean = false,
     val finished: Boolean = false,
     val error: PlaylistImportError? = null,
 ) {
@@ -271,19 +276,48 @@ private sealed interface TrackLookup {
     data object Failed : TrackLookup
 }
 
+/** The songs of the run in progress; saved once when it starts. */
+@Serializable
+private data class SavedImportTracks(
+    val playlistName: String,
+    val playlistId: String,
+    val total: Int,
+    /** Songs counted before this run, which is more than zero when retrying failed songs. */
+    val processedBefore: Int,
+    val matchedBefore: Int,
+    val unmatchedBefore: List<ImportTrack>,
+    val tracks: List<ImportTrack>,
+)
+
+/** How far the run got; saved as songs are added. Everything before [done] is in the playlist. */
+@Serializable
+private data class SavedImportProgress(
+    val done: Int = 0,
+    val matched: Int = 0,
+    val unmatched: List<Int> = emptyList(),
+    val failed: List<Int> = emptyList(),
+    val addedIds: List<String> = emptyList(),
+)
+
 /**
- * Turns a playlist CSV into a local Ortol playlist: each row is looked up on YouTube Music, the best
- * match is kept, and rows without a confident match are listed for the user. It runs on its own
- * scope, so it keeps going when the screen that started it closes.
+ * Turns a playlist CSV into a local Ortol playlist. Each row is looked up on YouTube Music and the
+ * best match is kept. It runs on its own scope, so it keeps going when the screen that started it
+ * closes.
  *
- * YouTube throttles long runs of searches. A failed search is retried with growing pauses, and every
- * worker waits out the pause together; a song that still can't be searched is listed as failed, not
- * as missing, and can be retried at the end.
+ * The playlist is created when the import starts and songs are added as they are matched, in the
+ * file's order, so cancelling keeps what was found. Progress is saved as it goes; when the app is
+ * closed mid-import, it comes back paused and can be resumed.
+ *
+ * YouTube throttles long runs of searches. A failed search is retried with growing pauses that every
+ * worker waits out together; a song that still can't be searched is listed as failed, not as
+ * missing, and can be retried at the end.
  */
 object PlaylistImporter {
     private const val TAG = "PlaylistImporter"
     private const val PARALLEL_SEARCHES = 2
+    private const val SAVE_INTERVAL_MS = 3_000L
     private val retryDelaysMs = listOf(2_000L, 5_000L, 15_000L, 30_000L, 60_000L)
+    private val json = Json { ignoreUnknownKeys = true }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _state = MutableStateFlow<PlaylistImportState?>(null)
@@ -291,10 +325,21 @@ object PlaylistImporter {
 
     private val _backgrounded = MutableStateFlow(false)
 
-    /** True while a running import is hidden behind the title-bar progress ring. */
+    /** True while an unfinished import is hidden behind the title-bar progress ring. */
     val backgrounded: StateFlow<Boolean> = _backgrounded.asStateFlow()
 
+    private val pausedFlow = MutableStateFlow(false)
     private var job: Job? = null
+    private var restoreChecked = false
+
+    // The run being worked on.
+    private var run: SavedImportTracks? = null
+    private var progress = SavedImportProgress()
+    private val results = mutableMapOf<Int, TrackLookup>()
+    private var cursor = 0
+    private val progressLock = Mutex()
+    private var lastSaveMs = 0L
+
     private val throttleLock = Mutex()
     private var resumeAtMs = 0L
 
@@ -314,8 +359,9 @@ object PlaylistImporter {
         csvText: String,
         playlistName: String,
     ) {
-        if (isRunning) return
         _backgrounded.value = false
+        // One import at a time: picking another file while one is unfinished just shows that one.
+        if (isRunning || _state.value?.let { !it.finished } == true) return
         val tracks = PlaylistCsv.parse(csvText)
         if (tracks.isEmpty()) {
             _state.value = PlaylistImportState(playlistName, total = 0, finished = true, error = PlaylistImportError.EMPTY_FILE)
@@ -326,50 +372,100 @@ object PlaylistImporter {
             return
         }
         _state.value = PlaylistImportState(playlistName, tracks.size)
-        run(tracks, existingPlaylistId = null)
+        job =
+            scope.launch {
+                try {
+                    val database = KoinPlatform.getKoin().get<MusicDatabase>()
+                    val playlist = createStoredLocalPlaylist(database, playlistName).getOrThrow()
+                    PlaylistChanges.notifyChanged(playlist.id)
+                    begin(
+                        SavedImportTracks(playlistName, playlist.id, tracks.size, 0, 0, emptyList(), tracks),
+                        SavedImportProgress(),
+                    )
+                    work()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    fail(e)
+                }
+            }
     }
 
     /** Searches the songs that failed again and adds the matches to the same playlist. */
     fun retryFailed() {
         val current = _state.value ?: return
-        if (isRunning || current.failed.isEmpty()) return
-        _state.value = current.copy(processed = current.processed - current.failed.size, failed = emptyList(), finished = false)
-        run(current.failed, current.playlistId)
-    }
-
-    private fun run(
-        tracks: List<ImportTrack>,
-        existingPlaylistId: String?,
-    ) {
+        val playlistId = current.playlistId ?: return
+        if (isRunning || !current.finished || current.failed.isEmpty()) return
+        val retry =
+            SavedImportTracks(
+                playlistName = current.playlistName,
+                playlistId = playlistId,
+                total = current.total,
+                processedBefore = current.processed - current.failed.size,
+                matchedBefore = current.matched,
+                unmatchedBefore = current.unmatched,
+                tracks = current.failed,
+            )
+        _state.value = current.copy(processed = retry.processedBefore, failed = emptyList(), finished = false, error = null)
         job =
             scope.launch {
                 try {
-                    val songs = matchAll(tracks).distinctBy { it.id }
-                    val database = KoinPlatform.getKoin().get<MusicDatabase>()
-                    val playlistId =
-                        existingPlaylistId?.takeIf { database.dao().findPlaylistEntity(it) != null }
-                            ?: createStoredLocalPlaylist(database, _state.value?.playlistName ?: "Imported playlist").getOrThrow().id
-                    if (songs.isNotEmpty()) appendPlaylistSongs(database, playlistId, songs, pendingAccountKey = null)
-                    PlaylistChanges.notifyChanged(playlistId)
-                    _state.update { it?.copy(playlistId = playlistId, finished = true) }
+                    begin(retry, SavedImportProgress(addedIds = progress.addedIds))
+                    work()
                 } catch (e: CancellationException) {
-                    _state.update { it?.copy(finished = true) }
                     throw e
                 } catch (e: Exception) {
-                    YtLogger.e(TAG, "Import failed type=${e::class.simpleName}")
-                    _state.update { it?.copy(finished = true, error = PlaylistImportError.FAILED) }
-                } finally {
-                    _backgrounded.value = false
+                    fail(e)
                 }
             }
     }
 
+    /** Stops searching after the songs in flight; matches so far stay in the playlist. */
+    fun pause() {
+        if (!isRunning || pausedFlow.value) return
+        pausedFlow.value = true
+        _state.update { it?.copy(paused = true) }
+        scope.launch { progressLock.withLock { save(force = true) } }
+    }
+
+    fun resume() {
+        val current = _state.value ?: return
+        if (current.finished || !current.paused) return
+        if (!PlaybackNetworkStateStore.current.connected) {
+            _state.update { it?.copy(waitingForNetwork = true) }
+            return
+        }
+        _state.update { it?.copy(paused = false, waitingForNetwork = false) }
+        pausedFlow.value = false
+        if (!isRunning) {
+            // Restored after the app was closed: pick the saved run back up.
+            job =
+                scope.launch {
+                    try {
+                        work()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        fail(e)
+                    }
+                }
+        }
+    }
+
+    /** Stops for good. The playlist keeps every song added so far. */
     fun cancel() {
+        val current = _state.value ?: return
+        if (current.finished) return
         job?.cancel()
+        job = null
+        pausedFlow.value = false
+        clearSaved()
+        _state.value = current.copy(paused = false, finished = true)
+        _backgrounded.value = false
     }
 
     fun sendToBackground() {
-        if (isRunning) _backgrounded.value = true
+        if (_state.value?.finished == false) _backgrounded.value = true
     }
 
     /** Brings the dialog back from the title-bar progress ring. */
@@ -379,7 +475,7 @@ object PlaylistImporter {
 
     /** Forgets a finished import so its dialog goes away. */
     fun dismiss() {
-        if (!isRunning) _state.value = null
+        if (_state.value?.finished == true) _state.value = null
     }
 
     /** The songs to copy: missing ones first, then the ones that couldn't be checked. */
@@ -388,28 +484,163 @@ object PlaylistImporter {
         return (current.unmatched + current.failed).joinToString("\n") { it.label }
     }
 
-    private suspend fun matchAll(tracks: List<ImportTrack>): List<SongItem> =
-        coroutineScope {
-            val permits = Semaphore(PARALLEL_SEARCHES)
-            tracks
-                .map { track ->
-                    async {
-                        permits.withPermit {
-                            val lookup = lookUp(track)
-                            _state.update { state ->
-                                state?.copy(
-                                    processed = state.processed + 1,
-                                    matched = state.matched + if (lookup is TrackLookup.Found) 1 else 0,
-                                    unmatched = if (lookup == TrackLookup.NotFound) state.unmatched + track else state.unmatched,
-                                    failed = if (lookup == TrackLookup.Failed) state.failed + track else state.failed,
-                                )
-                            }
-                            (lookup as? TrackLookup.Found)?.song
-                        }
-                    }
-                }.awaitAll()
-                .filterNotNull()
+    /**
+     * Brings back an import the app was closed in the middle of, paused. Call it once the UI is up;
+     * later calls do nothing.
+     */
+    fun restore() {
+        if (restoreChecked) return
+        restoreChecked = true
+        if (_state.value != null) return
+        val saved =
+            runCatching {
+                val tracks = Settings.shared.playlistImportTracksJson.takeIf { it.isNotBlank() } ?: return
+                val savedRun = json.decodeFromString<SavedImportTracks>(tracks)
+                val savedProgress =
+                    Settings.shared.playlistImportProgressJson
+                        .takeIf { it.isNotBlank() }
+                        ?.let { json.decodeFromString<SavedImportProgress>(it) }
+                        ?: SavedImportProgress()
+                savedRun to savedProgress
+            }.getOrNull()
+        if (saved == null) {
+            clearSaved()
+            return
         }
+        val (savedRun, savedProgress) = saved
+        run = savedRun
+        progress = savedProgress
+        results.clear()
+        cursor = savedProgress.done
+        pausedFlow.value = true
+        publish(paused = true)
+    }
+
+    private suspend fun begin(
+        newRun: SavedImportTracks,
+        startProgress: SavedImportProgress,
+    ) {
+        progressLock.withLock {
+            run = newRun
+            progress = startProgress
+            results.clear()
+            cursor = 0
+            Settings.shared.playlistImportTracksJson = json.encodeToString(newRun)
+            save(force = true)
+            publish(paused = false)
+        }
+    }
+
+    private suspend fun work() {
+        coroutineScope {
+            repeat(PARALLEL_SEARCHES) {
+                launch {
+                    while (true) {
+                        pausedFlow.first { !it }
+                        val (index, track) = progressLock.withLock { nextTrack() } ?: break
+                        val lookup = lookUp(track)
+                        progressLock.withLock { record(index, lookup) }
+                    }
+                }
+            }
+        }
+        finish()
+    }
+
+    private fun nextTrack(): Pair<Int, ImportTrack>? {
+        val tracks = run?.tracks ?: return null
+        if (cursor >= tracks.size) return null
+        val index = cursor++
+        return index to tracks[index]
+    }
+
+    /** Stores a result, then adds every finished song at the front of the list to the playlist, in order. */
+    private suspend fun record(
+        index: Int,
+        lookup: TrackLookup,
+    ) {
+        val currentRun = run ?: return
+        results[index] = lookup
+        val toAdd = mutableListOf<SongItem>()
+        var next = progress
+        val added = next.addedIds.toMutableSet()
+        while (true) {
+            val result = results.remove(next.done) ?: break
+            next =
+                when (result) {
+                    is TrackLookup.Found -> {
+                        if (added.add(result.song.id)) toAdd += result.song
+                        next.copy(done = next.done + 1, matched = next.matched + 1)
+                    }
+
+                    TrackLookup.NotFound -> {
+                        next.copy(done = next.done + 1, unmatched = next.unmatched + next.done)
+                    }
+
+                    TrackLookup.Failed -> {
+                        next.copy(done = next.done + 1, failed = next.failed + next.done)
+                    }
+                }
+        }
+        if (toAdd.isNotEmpty()) {
+            val database = KoinPlatform.getKoin().get<MusicDatabase>()
+            appendPlaylistSongs(database, currentRun.playlistId, toAdd, pendingAccountKey = null)
+            PlaylistChanges.notifyChanged(currentRun.playlistId)
+        }
+        progress = next.copy(addedIds = added.toList())
+        save(force = false)
+        publish(paused = pausedFlow.value)
+    }
+
+    private suspend fun finish() {
+        progressLock.withLock {
+            clearSaved()
+            publish(paused = false, finished = true)
+        }
+        _backgrounded.value = false
+    }
+
+    private fun fail(e: Exception) {
+        YtLogger.e(TAG, "Import failed type=${e::class.simpleName}")
+        // Keep the saved run, so the import can still be resumed after the app restarts.
+        _state.update { it?.copy(finished = true, error = PlaylistImportError.FAILED) }
+        _backgrounded.value = false
+    }
+
+    // Results that came in ahead of the list's front still count toward the progress shown.
+    private fun publish(
+        paused: Boolean,
+        finished: Boolean = false,
+    ) {
+        val currentRun = run ?: return
+        val pending = results.values
+        _state.value =
+            PlaylistImportState(
+                playlistName = currentRun.playlistName,
+                total = currentRun.total,
+                processed = currentRun.processedBefore + progress.done + pending.size,
+                matched = currentRun.matchedBefore + progress.matched + pending.count { it is TrackLookup.Found },
+                unmatched = currentRun.unmatchedBefore + progress.unmatched.map { currentRun.tracks[it] },
+                failed = progress.failed.map { currentRun.tracks[it] },
+                playlistId = currentRun.playlistId,
+                paused = paused,
+                finished = finished,
+            )
+    }
+
+    private fun save(force: Boolean) {
+        val now = nowMs()
+        if (!force && now - lastSaveMs < SAVE_INTERVAL_MS) return
+        lastSaveMs = now
+        runCatching { Settings.shared.playlistImportProgressJson = json.encodeToString(progress) }
+    }
+
+    private fun clearSaved() {
+        runCatching {
+            Settings.shared.playlistImportTracksJson = ""
+            Settings.shared.playlistImportProgressJson = ""
+        }
+    }
 
     private suspend fun lookUp(track: ImportTrack): TrackLookup {
         val query = listOfNotNull(track.title, track.artists.firstOrNull()).joinToString(" ")
