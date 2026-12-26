@@ -648,6 +648,7 @@ internal class LinuxSecretServiceStore(
     private val ioLock = Any()
     private val properties = mutableMapOf<String, String>()
     private var lastLookupChars = 0
+    private var missingToolWarned = false
 
     private var pending = loadProperties(legacyFile)
     private var revision = 0L
@@ -726,10 +727,21 @@ internal class LinuxSecretServiceStore(
                 check(canReplaceSettingsFile(legacyFile)) { "Cannot replace an unpreserved corrupt credentials file" }
                 val tool =
                     secretToolPath ?: findSecretTool() ?: run {
-                        credentialWarning(
-                            "Ortol cannot read the Linux keyring: install secret-tool; recovery will retry automatically",
-                        )
-                        return false
+                        if (!missingToolWarned) {
+                            missingToolWarned = true
+                            credentialWarning(
+                                "Ortol cannot reach the Linux keyring because secret-tool is not installed; " +
+                                    "keeping credentials in the owner-only fallback file until it is",
+                            )
+                        }
+                        // Without secret-tool the keyring can never be read, so the owner-only journal becomes the store.
+                        // Its entries still win over the keyring once secret-tool is installed and recovery syncs them.
+                        synchronized(lock) {
+                            isPending = false
+                            pendingChanges.value = false
+                            if (pending.isEmpty()) needsSync = false
+                        }
+                        return !needsSync
                     }
                 val recovered = loadFromSecretService(tool).toMutableMap()
                 var committed = false

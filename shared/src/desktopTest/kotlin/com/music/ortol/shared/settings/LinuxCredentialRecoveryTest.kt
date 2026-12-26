@@ -145,14 +145,15 @@ class LinuxCredentialRecoveryTest {
     }
 
     @Test
-    fun missingToolIsRetriedAndNewLoginWinsOverStoredAccount() {
+    fun missingToolFallsBackToFileAndSyncsWhenToolAppears() {
         val root = createTempDirectory("ortol-missing-tool").toFile()
         try {
             val service = Service().apply { failure = null }
             var tool: String? = null
             val file = File(root, "secrets.properties")
             val store = LinuxSecretServiceStore(file, null, service::command, findSecretTool = { tool })
-            assertTrue(store.isPending)
+            // Without secret-tool the owner-only file is the store, so nothing waits on the keyring.
+            assertFalse(store.isPending)
             store.update {
                 put("innerTubeCookie", "SAPISID=new")
                 put("innerTubeAuthUser", "2")
