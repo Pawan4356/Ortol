@@ -243,7 +243,7 @@ android {
         applicationId = "com.music.ortol"
         minSdk = 24
         targetSdk = 37
-        versionCode = 158
+        versionCode = 159
         versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

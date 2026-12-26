@@ -1,3 +1,27 @@
+---v1.0.2
+# Ortol 1.0.2
+Library sync can share liked songs, and song menus are tidier on both phone and desktop.
+
+## New
+- Sync liked songs: another device's likes arrive as a separate "Liked on <device>" playlist, with "Add all to my Liked" in its menu. Your own Liked list only changes when you like a song
+- Sync all downloads switch: turn it off to copy only the songs in synced playlists
+- "Sync to other devices" in a playlist's menu, and a small sync badge on synced playlists
+- Desktop: select songs from the song or playlist menu, with Ctrl+click, Shift+click, Ctrl+A and Escape
+- Partly downloaded playlists offer "Download N remaining songs"
+
+## Fixes
+- A synced playlist whose songs are all downloaded no longer shows "Download"
+- The Downloaded list no longer shows two download icons per song; it shows the file size instead
+- Long desktop menus show a scrollbar instead of looking cut off, so Download and the rest are easy to find
+- Menu titles start at the beginning instead of opening mid-scroll
+- Move up and Move down show up and down arrows
+
+## Changes
+- Download sits near the top of every song menu
+- Removing a song that another device has shows "Removed on this device only"
+- In the queue, Play next moves the song instead of adding a copy
+- Fewer repeated entries: no "Remove" next to "Remove download", no "Add to library" inside your own playlists, no Play and Shuffle in a playlist page's menu, and "Hide from library" only where a song cannot be removed
+
 ---v1.0.1
 # Ortol 1.0.1
 A bug-fix release for device pairing, magic shuffle and the desktop app.
