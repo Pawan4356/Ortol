@@ -2918,6 +2918,12 @@ object PlayerState {
             override fun removeUpcoming(indices: Set<Int>) {
                 removeQueueItems(indices, isUserAction = false)
             }
+
+            override fun reorderQueue(entryKeys: List<Long>): Boolean {
+                val positions = queue.state.value.entries.withIndex().associate { it.value.key to it.index }
+                val order = entryKeys.map { positions[it] ?: return false }
+                return this@PlayerState.reorderQueue(order)
+            }
         }
 
     /** The shuffle button: off, shuffle, then magic shuffle (online only). */

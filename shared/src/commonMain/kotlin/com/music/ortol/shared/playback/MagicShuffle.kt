@@ -40,6 +40,9 @@ interface MagicShuffleHost {
 
     /** Removes the upcoming queue entries at these indices of [queueState]. */
     fun removeUpcoming(indices: Set<Int>)
+
+    /** Puts the whole queue in this order of entry keys; returns false when the queue cannot be reordered. */
+    fun reorderQueue(entryKeys: List<Long>): Boolean
 }
 
 /**
@@ -109,10 +112,12 @@ object MagicShuffle {
                     val songs = recommendations(host.queueState())
                     if (!_active.value || songs.isEmpty()) return@launch
                     addedSongIds += songs.map { it.id }
-                    // Some come up soon, the rest are spread through the shuffled queue.
-                    val (soon, later) = songs.withIndex().partition { it.index % 3 == 0 }
-                    host.addSongs(soon.map { it.value }, playNext = true)
-                    host.addSongs(later.map { it.value }, playNext = false)
+                    val existingKeys = host.queueState().entries.mapTo(mutableSetOf()) { it.key }
+                    host.addSongs(songs, playNext = false)
+                    // Spread them between the queued songs instead of leaving them in one block.
+                    val state = host.queueState()
+                    val addedKeys = state.entries.mapNotNullTo(mutableSetOf()) { it.key.takeIf { key -> key !in existingKeys } }
+                    interleavedOrder(state, addedKeys)?.let(host::reorderQueue)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -133,6 +138,31 @@ object MagicShuffle {
                 .toSet()
         addedSongIds.clear()
         if (indices.isNotEmpty()) host.removeUpcoming(indices)
+    }
+
+    /**
+     * The queue's entry keys with the [addedKeys] entries spread evenly between the other upcoming entries,
+     * never directly after the current song; null when there is nothing to spread.
+     */
+    internal fun interleavedOrder(
+        state: MusicQueueState,
+        addedKeys: Set<Long>,
+    ): List<Long>? {
+        if (addedKeys.isEmpty()) return null
+        val splitAt = (state.currentIndex + 1).coerceIn(0, state.entries.size)
+        val played = state.entries.subList(0, splitAt).map { it.key }
+        val (added, queued) = state.entries.subList(splitAt, state.entries.size).map { it.key }.partition { it in addedKeys }
+        if (added.isEmpty() || queued.isEmpty()) return null
+        val result = ArrayList<Long>(state.entries.size)
+        result += played
+        var next = 0
+        queued.forEachIndexed { index, key ->
+            result += key
+            // Recommendation i follows the first max(1, (i + 1) * n / m) queued songs, so the gaps stay even.
+            while (next < added.size && maxOf(1, (next + 1) * queued.size / added.size) <= index + 1) result += added[next++]
+        }
+        while (next < added.size) result += added[next++]
+        return result
     }
 
     private suspend fun recommendations(state: MusicQueueState): List<SongItem> {
@@ -190,4 +220,6 @@ class PlayerSessionMagicShuffleHost(
         if (keys.isEmpty()) return
         session.removeQueueEntries(keys)?.let { session.discardQueueUndo(listOf(it)) }
     }
+
+    override fun reorderQueue(entryKeys: List<Long>): Boolean = session.reorderQueueEntries(entryKeys)
 }
