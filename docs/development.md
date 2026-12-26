@@ -92,7 +92,7 @@ For example, Android's `ui/screens/HomeScreen.kt` uses the Android `HomeViewMode
 
 Shared UI glyphs in `shared/src/commonMain/kotlin/com/music/ortol/shared/ui/icons/` are generated from Google's [Material Symbols](https://github.com/google/material-design-icons) at the revision pinned in `scripts/generate_material_symbols.py`, under the Apache 2.0 license in `assets/material-symbols/LICENSE`. Run `python3 scripts/generate_material_symbols.py regen`, then `verify`. To move to a newer upstream revision, pass `--revision <full-commit-sha>`, update `UPSTREAM_REVISION` and record the SHA in the commit body. Run `python3 scripts/test_generate_material_symbols.py` after changing the generator. Its `taskbar` command refreshes the Windows taskbar ICO glyphs under `desktopApp/src/jvmMain/resources/`.
 
-Bundled alternate launcher icons keep their preference IDs, Android `MainActivity*` aliases and iOS asset names so saved selections survive updates. Source artwork lives in `assets/app-icons/`. Android foregrounds are lossless WebP in `drawable-nodpi` with a shared 12% adaptive inset, and each monochrome vector keeps the scale and translation of its foreground. iOS uses 1024 px RGB PNGs. Android's Original icon matches `fastlane/metadata/android/en-US/images/icon.png` and uses wallpaper colors from `values-v31/colors.xml` on API 31 and later. Desktop has no icon picker.
+Ortol has one launcher icon. Every platform icon is generated from `branding/ortol-icon.png` by `python3 scripts/gen_brand_assets.py`; see `branding/README.md`.
 
 ## Persistence
 
