@@ -40,6 +40,7 @@ import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.ui.navigation.NavigationBackHandler
 import com.music.ortol.shared.ui.playback.LocalPlaybackKeyFocus
 import com.music.ortol.shared.ui.playback.PlaybackKeyFocus
+import com.music.ortol.shared.ui.selection.SongSelectionShortcuts
 import com.music.ortol.shared.ui.utils.desktopScrollEvent
 import com.music.ortol.shared.utils.OsUtil
 import java.awt.AWTEvent
@@ -50,10 +51,10 @@ import java.awt.KeyEventDispatcher
 import java.awt.KeyboardFocusManager
 import java.awt.Toolkit
 import java.awt.Window
+import java.awt.event.KeyEvent as AwtKeyEvent
 import java.awt.event.MouseEvent
 import java.beans.PropertyChangeListener
 import javax.swing.text.JTextComponent
-import java.awt.event.KeyEvent as AwtKeyEvent
 
 internal fun triggerSearchShortcut() {
     if (Settings.shared.floatingSearch) {
@@ -482,6 +483,11 @@ internal fun handleShortcut(
         return true
     }
 
+    // Ctrl+A selects every song in the list on screen, unless a text field has focus.
+    if (primary && !shift && !alt && !suppressUnmodified && !PlayerState.isExpanded && keyCodeMatches(keyCode, Key.A, AwtKeyEvent.VK_A)) {
+        if (SongSelectionShortcuts.selectAll()) return true
+    }
+
     if (primary && !alt && keyCodeMatches(keyCode, Key.Slash, AwtKeyEvent.VK_SLASH)) {
         UiState.showShortcutsDialog = true
         return true
@@ -557,6 +563,11 @@ internal fun handleShortcut(
 
             UiState.showVideoViewer -> {
                 PlayerState.closeVideoViewer()
+                true
+            }
+
+            // Leaving song selection comes before going back a page.
+            SongSelectionShortcuts.exit() -> {
                 true
             }
 

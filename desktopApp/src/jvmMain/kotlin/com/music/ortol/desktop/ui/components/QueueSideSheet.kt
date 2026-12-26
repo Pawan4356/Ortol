@@ -326,10 +326,23 @@ internal fun DesktopQueueContent(
             )
 
             menuSong?.let { (entryKey, song) ->
+                val inQueue = entryKey >= 0
+                val queueIndex = queueState.entries.indexOfFirst { it.key == entryKey }
+                val currentIndex = queueState.currentIndex
+                // In the queue, "Play next" moves this entry up instead of adding a second copy.
+                val moveToNext =
+                    if (inQueue && queueIndex >= 0 && !isQueueLocked && queueIndex != currentIndex && queueIndex != currentIndex + 1) {
+                        { PlayerState.moveQueueItem(queueIndex, if (queueIndex < currentIndex) currentIndex else currentIndex + 1) }
+                    } else {
+                        null
+                    }
                 SongContextMenu(
                     song = song,
                     expanded = menuExpanded,
                     offset = menuOffset,
+                    isQueueEntry = inQueue,
+                    playNextOverride = moveToNext,
+                    hidePlayNext = inQueue && moveToNext == null,
                     onRemoveFromPlaylist =
                         if (tracks.any { it.entryKey == entryKey && it.canRemove }) {
                             { PlayerState.removeQueueOccurrence(entryKey)?.let(::showRemovalUndo) }

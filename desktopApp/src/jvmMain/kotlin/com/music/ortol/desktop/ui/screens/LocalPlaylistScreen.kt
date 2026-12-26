@@ -96,6 +96,8 @@ import com.music.ortol.shared.ui.menu.rememberCursorContextMenuState
 import com.music.ortol.shared.ui.navigation.LocalNavigator
 import com.music.ortol.shared.ui.screens.StoredPlaylistContent
 import com.music.ortol.shared.ui.screens.rememberPendingCollectionPlayState
+import com.music.ortol.shared.ui.selection.rememberSelectionState
+import com.music.ortol.shared.ui.selection.selectSongAction
 import com.music.ortol.shared.ui.utils.rememberFileSizeFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -172,10 +174,14 @@ private fun TopPlaylistScreen() {
 private fun DownloadedPlaylistScreen() {
     val database = remember { GlobalContext.get().get<MusicDatabase>() }
     val files = LibraryState.downloadedFiles
+    val formatFileSize = rememberFileSizeFormatter()
+    var sizeById by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
     val snapshot by produceState(emptyList<SongItem>() to emptyMap<String, CollectionMeta>(), files) {
         value =
             withContext(Dispatchers.IO) {
-                val availableFiles = files.filter { DownloadManager.availableDownloadAudio(it) != null }
+                val available = files.mapNotNull { file -> DownloadManager.availableDownloadAudio(file)?.let { file to it } }
+                sizeById = available.associate { (file, audio) -> file.songId to audio.length() }
+                val availableFiles = available.map { it.first }
                 val storedSongs = database.dao().getSongsByIds(availableFiles.map { it.songId })
                 downloadedCollectionSnapshot(availableFiles, storedSongs)
             }
@@ -191,13 +197,16 @@ private fun DownloadedPlaylistScreen() {
         collectionMetadata = snapshot.second,
         onRemoveSongs = { ids -> DownloadManager.deleteDownloadsAndAwait(ids) },
         onClearCollection = DownloadManager::clearAllDownloads,
-        extraInfo = { _, _ ->
-            Icon(
-                OrtolIcons.Outlined.Download,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp),
-            )
+        // Every row here is downloaded, and the row already shows the downloaded badge: show the file size instead.
+        extraInfo = { _, song ->
+            sizeById[song.id]?.let { size ->
+                Text(
+                    text = formatFileSize(size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                )
+            }
         },
     )
 }
@@ -402,6 +411,7 @@ private fun LocalPlaylistLayout(
     val collectionMenu = rememberCursorContextMenuState()
     val songMenu = rememberCursorContextMenuState()
     var menuSong by remember { mutableStateOf<SongItem?>(null) }
+    val selection = rememberSelectionState("local:$type")
 
     Box(
         Modifier
@@ -410,6 +420,7 @@ private fun LocalPlaylistLayout(
             .cursorContextMenu(songMenu, openOnSecondaryClick = false),
     ) {
         StoredPlaylistContent(
+            selection = selection,
             onBackClick = { navigator.goBack() },
             trackContainer = { song, interactionInProgress, content ->
                 SongSwipeActions(song, enabled = !interactionInProgress, content = content)
@@ -469,6 +480,9 @@ private fun LocalPlaylistLayout(
             pendingPlayState = pendingPlayState,
             onPlaybackAction = pendingPlayState::cancel,
             onHideFromLibrary = { HiddenLibraryItems.hide(HiddenLibraryItem(HiddenLibraryItemType.AUTO, type, title)) },
+            onSelect = selection::start,
+            // The page already has big Play and Shuffle buttons.
+            showPlayback = false,
             additionalActions =
                 listOf(
                     PlayerMenuAction(
@@ -486,9 +500,12 @@ private fun LocalPlaylistLayout(
                 song = song,
                 expanded = songMenu.expanded,
                 offset = songMenu.offset,
-                onRemoveFromPlaylist = onRemoveSongs?.let { action -> { launchCollectionMutation { action(setOf(song.id)) } } },
+                // In Downloaded, "Remove" would repeat the menu's own "Remove download".
+                onRemoveFromPlaylist =
+                    onRemoveSongs?.takeIf { type != "downloaded" }?.let { action -> { launchCollectionMutation { action(setOf(song.id)) } } },
                 removeLabel = stringResource(Res.string.remove),
                 onPlaybackAction = pendingPlayState::cancel,
+                additionalActions = listOf(selectSongAction(selection, song.id) { songMenu.dismiss() }),
                 onDismiss = {
                     songMenu.dismiss()
                 },

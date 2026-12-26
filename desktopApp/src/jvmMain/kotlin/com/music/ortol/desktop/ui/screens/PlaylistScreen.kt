@@ -132,7 +132,10 @@ import com.music.ortol.shared.ui.navigation.navigationPopupSource
 import com.music.ortol.shared.ui.screens.PlaylistContent
 import com.music.ortol.shared.ui.screens.playlistContentText
 import com.music.ortol.shared.ui.screens.playlistOrderControlsText
+import com.music.ortol.shared.ui.selection.SongSelectionShortcuts
+import com.music.ortol.shared.ui.selection.rememberSelectionClick
 import com.music.ortol.shared.ui.selection.rememberSelectionState
+import com.music.ortol.shared.ui.selection.selectSongAction
 import com.music.ortol.shared.utils.XdgUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -226,6 +229,8 @@ fun PlaylistScreen(
 
     fun occurrenceKey(song: SongItem): String = occurrenceKeys.getValue(song)
     val selectedSongs = if (selection.count == 0) emptyList() else displayedSongs.filter { selection.isSelected(occurrenceKey(it)) }
+    val selectionClick = rememberSelectionClick(selection, enabled = !reorderMode)
+    SongSelectionShortcuts.Register(selection, displayedSongs.map(::occurrenceKey), enabled = !reorderMode)
 
     val listState = HomeState.rememberListState("playlist_${playlistInfo?.id ?: "unknown"}")
 
@@ -540,14 +545,14 @@ fun PlaylistScreen(
             onTrackClick = { song, index ->
                 if (index >= displayedSongs.size) {
                     PlayerState.playTrack(song, suggestions)
-                } else if (selection.active) {
-                    selection.toggle(occurrenceKey(song))
                 } else {
-                    withCompletePlaylistPlayback { all ->
-                        val target = all.indexOfPlaylistOccurrence(song)
-                        if (target >= 0) {
-                            val queue = all.fromPlaylist(route.id)
-                            PlayerState.playTrack(queue[target], queue, startIndex = target)
+                    selectionClick(occurrenceKey(song), displayedSongs.map(::occurrenceKey)) {
+                        withCompletePlaylistPlayback { all ->
+                            val target = all.indexOfPlaylistOccurrence(song)
+                            if (target >= 0) {
+                                val queue = all.fromPlaylist(route.id)
+                                PlayerState.playTrack(queue[target], queue, startIndex = target)
+                            }
                         }
                     }
                 }
@@ -672,6 +677,14 @@ fun PlaylistScreen(
                         null
                     },
                 removeLabel = stringResource(Res.string.remove_from_playlist),
+                // The song is already in one of your playlists; "Add to library" next to "Remove from playlist" confuses.
+                showLibraryAction = !isEditable,
+                additionalActions =
+                    if (occurrenceKeys.containsKey(song) && !reorderMode) {
+                        listOf(selectSongAction(selection, occurrenceKey(song)) { playlistMenu.dismiss() })
+                    } else {
+                        emptyList()
+                    },
                 onMoveUp =
                     if (isEditable && !reorderMode && !PlaylistAlbumState.isPlaylistReordering) {
                         {
@@ -702,6 +715,9 @@ fun PlaylistScreen(
                 songs = songs.takeUnless { PlaylistAlbumState.playlistHasMore }.orEmpty(),
                 expanded = playlistActionsMenu.expanded,
                 offset = playlistActionsMenu.offset,
+                // The page already has big Play and Shuffle buttons.
+                showPlayback = false,
+                onSelect = selection::start.takeUnless { reorderMode || displayedSongs.isEmpty() },
                 onRename = if (canEditMetadata) ::openDesktopEdit else null,
                 additionalActions =
                     if (!canEditMetadata) {

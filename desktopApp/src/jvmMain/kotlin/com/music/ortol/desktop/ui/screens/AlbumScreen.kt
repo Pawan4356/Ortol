@@ -100,7 +100,10 @@ import com.music.ortol.shared.ui.navigation.Screen
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
 import com.music.ortol.shared.ui.screens.AlbumContent
 import com.music.ortol.shared.ui.screens.albumContentText
+import com.music.ortol.shared.ui.selection.SongSelectionShortcuts
+import com.music.ortol.shared.ui.selection.rememberSelectionClick
 import com.music.ortol.shared.ui.selection.rememberSelectionState
+import com.music.ortol.shared.ui.selection.selectSongAction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -213,6 +216,8 @@ fun AlbumScreen(
         }
 
     fun occurrenceKey(song: SongItem): String = occurrenceKeys[song] ?: song.id
+    val selectionClick = rememberSelectionClick(selection)
+    SongSelectionShortcuts.Register(selection, displayedSongs.map(::occurrenceKey))
 
     Box(
         Modifier
@@ -252,7 +257,7 @@ fun AlbumScreen(
             },
             onArtistClick = { ArtistState.fetchArtistData(it) },
             onTrackClick = { song, queue, _ ->
-                if (selection.active) selection.toggle(occurrenceKey(song)) else PlayerState.playTrack(song, queue)
+                selectionClick(occurrenceKey(song), displayedSongs.map(::occurrenceKey)) { PlayerState.playTrack(song, queue) }
             },
             onTrackLongClick = { song, displayedSongs ->
                 selection.selectRange(occurrenceKey(song), displayedSongs.map(::occurrenceKey))
@@ -327,6 +332,7 @@ fun AlbumScreen(
                 song = song,
                 expanded = songMenu.expanded,
                 offset = songMenu.offset,
+                additionalActions = listOf(selectSongAction(selection, occurrenceKey(song)) { songMenu.dismiss() }),
                 onDismiss = songMenu::dismiss,
             )
         }

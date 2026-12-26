@@ -29,6 +29,7 @@ import com.music.ortol.shared.generated.resources.delete_downloaded_episodes
 import com.music.ortol.shared.generated.resources.delete_playlist
 import com.music.ortol.shared.generated.resources.details
 import com.music.ortol.shared.generated.resources.download_desc
+import com.music.ortol.shared.generated.resources.download_remaining_songs
 import com.music.ortol.shared.generated.resources.downloading_percent
 import com.music.ortol.shared.generated.resources.edit
 import com.music.ortol.shared.generated.resources.edit_artist
@@ -41,6 +42,7 @@ import com.music.ortol.shared.generated.resources.hide_from_library_local
 import com.music.ortol.shared.generated.resources.monthly_audience_short
 import com.music.ortol.shared.generated.resources.move_down
 import com.music.ortol.shared.generated.resources.move_up
+import com.music.ortol.shared.generated.resources.partly_downloaded
 import com.music.ortol.shared.generated.resources.percent_symbol
 import com.music.ortol.shared.generated.resources.pin_to_speed_dial
 import com.music.ortol.shared.generated.resources.play
@@ -94,6 +96,7 @@ import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
 import com.music.ortol.shared.utils.monthlyAudienceText
 import com.music.ortol.shared.utils.parseAudienceCount
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 enum class MediaDownloadState {
@@ -210,6 +213,7 @@ fun songMediaMenuModel(
     isPlayerMenu: Boolean = false,
     entryActions: List<PlayerMenuAction> = emptyList(),
     showLibraryAction: Boolean = true,
+    isQueueEntry: Boolean = false,
 ): MediaMenuModel {
     val unlikeLabel = stringResource(Res.string.unlike)
     val libraryAction =
@@ -281,15 +285,17 @@ fun songMediaMenuModel(
         songMenuActionGroups(
             isPlayerMenu = isPlayerMenu,
             queue =
-                queueActions(onDismiss, onPlayNext, onAddToQueue).map { it.copy(enabled = it.enabled && !song.isUnavailable) },
+                // A song already in the queue: "Add to queue" would only add a second copy of it.
+                queueActions(onDismiss, onPlayNext, onAddToQueue.takeUnless { isQueueEntry })
+                    .map { it.copy(enabled = it.enabled && !song.isUnavailable) },
             removal =
                 entryActions +
                     listOfNotNull(
                         onMoveUp?.let {
-                            action(OrtolIcons.Default.ChevronLeft, moveUpLabel, onDismiss, it)
+                            action(OrtolIcons.Outlined.KeyboardArrowUp, moveUpLabel, onDismiss, it)
                         },
                         onMoveDown?.let {
-                            action(OrtolIcons.Default.ChevronRight, moveDownLabel, onDismiss, it)
+                            action(OrtolIcons.Outlined.KeyboardArrowDown, moveDownLabel, onDismiss, it)
                         },
                         onRemove?.let {
                             action(
@@ -302,14 +308,15 @@ fun songMediaMenuModel(
                     ),
             library =
                 listOfNotNull(
-                    download.takeIf { isPlayerMenu },
+                    // Download leads the group in every song menu, as it does in the player's menu.
+                    download,
                     pinAction(isPinned, onDismiss, onTogglePin),
                     *pinMoveActions(onDismiss, pinMoves),
                     libraryAction,
-                    hideAction(onDismiss, onHideFromLibrary),
+                    // "Hide" only where the song cannot simply be removed from the library.
+                    hideAction(onDismiss, onHideFromLibrary.takeIf { libraryAction == null }),
                     dislikeMenuAction(isDisliked, onDismiss, onDislike),
                     blockArtistMenuAction(onDismiss, onBlockArtist),
-                    download.takeUnless { isPlayerMenu },
                     onEdit?.let {
                         PlayerMenuAction(
                             OrtolIcons.Outlined.Edit,
@@ -553,6 +560,7 @@ fun playlistMediaMenuModel(
     showPinAction: Boolean = true,
     downloadState: MediaDownloadState = MediaDownloadState.NOT_DOWNLOADED,
     downloadProgress: Int = 0,
+    downloadRemaining: Int = 0,
     onPlay: (() -> Unit)? = null,
     onShuffle: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
@@ -571,6 +579,7 @@ fun playlistMediaMenuModel(
 ): MediaMenuModel {
     val exportPlaylistLabel = stringResource(Res.string.export_playlist)
     val syncPlaylistAction = rememberPlaylistSyncAction(playlist, onDismiss)
+    val librarySyncActions = rememberLibrarySyncPlaylistActions(playlist, onDismiss)
     val selectSongsLabel = stringResource(Res.string.select_songs)
     val renameLabel = stringResource(Res.string.rename)
     val renameDesc = stringResource(Res.string.rename_playlist_description)
@@ -599,6 +608,7 @@ fun playlistMediaMenuModel(
         removeDownloadLabel =
             if (playlist.id == "auto:downloaded") stringResource(Res.string.remove_all_downloads) else null,
         downloadIsPodcast = false,
+        downloadRemaining = downloadRemaining,
         extraLibraryAction = collectionLibraryAction(isFavorite, onFavorite, onDismiss),
         trailingGroups =
             listOf(
@@ -607,7 +617,7 @@ fun playlistMediaMenuModel(
                         action(OrtolIcons.Outlined.Share, exportPlaylistLabel, onDismiss, it)
                     },
                     syncPlaylistAction,
-                ),
+                ) + librarySyncActions,
                 listOfNotNull(
                     onSelect?.let {
                         action(OrtolIcons.Outlined.LibraryMusic, selectSongsLabel, onDismiss, it)
@@ -723,6 +733,7 @@ private fun collectionMediaMenuModel(
     hideFromLibraryLabel: String? = null,
     downloadIsPodcast: Boolean,
     removeDownloadLabel: String? = null,
+    downloadRemaining: Int = 0,
     extraPrimaryAction: PlayerMenuAction? = null,
     extraLibraryAction: PlayerMenuAction? = null,
     trailingGroups: List<List<PlayerMenuAction>>,
@@ -763,7 +774,15 @@ private fun collectionMediaMenuModel(
                     *pinMoveActions(onDismiss, pinMoves),
                     extraLibraryAction,
                     hideAction(onDismiss, onHideFromLibrary, hideFromLibraryLabel),
-                    downloadAction(downloadState, downloadProgress, downloadIsPodcast, onDismiss, onDownload, removeDownloadLabel),
+                    downloadAction(
+                        downloadState,
+                        downloadProgress,
+                        downloadIsPodcast,
+                        onDismiss,
+                        onDownload,
+                        removeDownloadLabel,
+                        downloadRemaining,
+                    ),
                 ),
             ) + trailingGroups,
     )
@@ -875,8 +894,14 @@ internal fun downloadAction(
     onDismiss: () -> Unit,
     onDownload: (() -> Unit)?,
     removeDownloadLabel: String? = null,
+    remaining: Int = 0,
 ): PlayerMenuAction? {
-    val downloadActionLabel = stringResource(Res.string.action_download)
+    val downloadActionLabel =
+        if (remaining > 0) {
+            pluralStringResource(Res.plurals.download_remaining_songs, remaining, remaining)
+        } else {
+            stringResource(Res.string.action_download)
+        }
     val downloadDescLabel = stringResource(Res.string.download_desc)
     val downloadingPercentLabel =
         stringResource(
@@ -886,6 +911,7 @@ internal fun downloadAction(
         )
     val removeLabel = removeDownloadLabel ?: stringResource(Res.string.remove_download)
     val deleteEpisodesLabel = stringResource(Res.string.delete_downloaded_episodes)
+    val partlyDownloadedLabel = stringResource(Res.string.partly_downloaded)
 
     return onDownload?.let {
         when (state) {
@@ -895,7 +921,7 @@ internal fun downloadAction(
                     downloadActionLabel,
                     onDismiss,
                     it,
-                    downloadDescLabel,
+                    if (remaining > 0) partlyDownloadedLabel else downloadDescLabel,
                 )
             }
 

@@ -2,8 +2,6 @@
 
 package com.music.ortol.android.ui
 
-import com.music.ortol.shared.ui.components.PlaylistImportIndicator
-import com.music.ortol.shared.ui.components.PlaylistImportDialog
 import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
@@ -239,6 +237,7 @@ import com.music.ortol.shared.generated.resources.downloads
 import com.music.ortol.shared.generated.resources.error
 import com.music.ortol.shared.generated.resources.filter_library
 import com.music.ortol.shared.generated.resources.home
+import com.music.ortol.shared.generated.resources.library_sync_removed_here_only
 import com.music.ortol.shared.generated.resources.menu_history
 import com.music.ortol.shared.generated.resources.menu_stop
 import com.music.ortol.shared.generated.resources.mysterious_fourth_tab
@@ -275,6 +274,8 @@ import com.music.ortol.shared.ui.components.EXPANDED_ANCHOR
 import com.music.ortol.shared.ui.components.LocalDownloadedSongIds
 import com.music.ortol.shared.ui.components.LocalSongDownloader
 import com.music.ortol.shared.ui.components.PastedLinkHost
+import com.music.ortol.shared.ui.components.PlaylistImportDialog
+import com.music.ortol.shared.ui.components.PlaylistImportIndicator
 import com.music.ortol.shared.ui.components.PlaylistSaveFeedback
 import com.music.ortol.shared.ui.components.PlaylistSnackbarHost
 import com.music.ortol.shared.ui.components.PopupContent
@@ -633,6 +634,11 @@ fun OrtolApp(
         LaunchedEffect(Unit) {
             PlaybackSnackbarEvents.messages.collect { message ->
                 snackbarHostState.showSnackbar(message)
+            }
+        }
+        LaunchedEffect(Unit) {
+            com.music.ortol.shared.sync.SyncDeletions.removedHere.collect {
+                snackbarHostState.showSnackbar(org.jetbrains.compose.resources.getString(Res.string.library_sync_removed_here_only))
             }
         }
 

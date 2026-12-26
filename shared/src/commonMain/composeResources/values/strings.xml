@@ -1953,7 +1953,7 @@
     <!-- Translators: Settings group title for copying songs and playlists between paired devices. -->
     <string name="library_sync_title">Library sync</string>
     <!-- Translators: Explains library sync under its group title. -->
-    <string name="library_sync_description">Copy downloaded songs and playlists between paired devices over Wi-Fi or a phone hotspot. Only what the other device is missing is sent, and both devices end up with everything.</string>
+    <string name="library_sync_description">Copy downloaded songs and playlists between paired devices over Wi-Fi or a phone hotspot. Only what the other device is missing is sent, and both devices end up with everything. Only playlists you made in Ortol sync; saved YouTube playlists stay on each device.</string>
     <!-- Translators: Button to sync with a paired device. %1$s is the device name. -->
     <string name="library_sync_with">Sync with %1$s</string>
     <!-- Translators: Shown when no paired device is on the network. -->
@@ -1989,7 +1989,34 @@
     <!-- Translators: Settings group listing this device's playlists, each with a switch to include it in library sync. -->
     <string name="library_sync_playlists_title">Playlists to sync</string>
     <!-- Translators: Description of the playlists to sync group. -->
-    <string name="library_sync_playlists_description">A playlist that is off stays on this device: it is not sent, and other devices' copies do not change it. Downloaded songs still sync.</string>
+    <string name="library_sync_playlists_description">A playlist that is off stays on this device: it is not sent, and other devices' copies do not change it. You can also switch this from a playlist's menu.</string>
+    <!-- Translators: Name of a playlist holding another device's liked songs. %1$s is that device's name. -->
+    <string name="library_sync_liked_on">Liked on %1$s</string>
+    <!-- Translators: Settings switch under Library sync. -->
+    <string name="library_sync_liked_title">Sync liked songs</string>
+    <!-- Translators: Explains the Sync liked songs switch. -->
+    <string name="library_sync_liked_description">Share this device's liked songs, and show another device's liked songs as a separate "Liked on …" playlist. Your own Liked list only changes when you like a song.</string>
+    <!-- Translators: Settings switch under Library sync. -->
+    <string name="library_sync_all_downloads_title">Sync all downloads</string>
+    <!-- Translators: Explains the Sync all downloads switch. -->
+    <string name="library_sync_all_downloads_description">Copy every downloaded song. When off, only songs in synced playlists are copied.</string>
+    <!-- Translators: Playlist menu action that includes the playlist in library sync. -->
+    <string name="library_sync_playlist_include">Sync to other devices</string>
+    <!-- Translators: Playlist menu action that keeps the playlist out of library sync. -->
+    <string name="library_sync_playlist_exclude">Stop syncing to other devices</string>
+    <!-- Translators: Playlist menu action on a "Liked on …" playlist that likes every song in it. -->
+    <string name="library_sync_like_all">Add all to my Liked</string>
+    <!-- Translators: Menu action on a playlist where some songs are already downloaded. %1$d is how many are left. -->
+    <plurals name="download_remaining_songs">
+        <item quantity="one">Download %1$d remaining song</item>
+        <item quantity="other">Download %1$d remaining songs</item>
+    </plurals>
+    <!-- Translators: Supporting text under the Download remaining songs action. -->
+    <string name="partly_downloaded">Some songs are already downloaded</string>
+    <!-- Translators: Song menu action that starts selecting songs, beginning with this one. -->
+    <string name="select_this_song">Select</string>
+    <!-- Translators: Snackbar after removing a synced song or playlist on one device. -->
+    <string name="library_sync_removed_here_only">Removed on this device only. Your other devices keep it, and sync will not copy it back here.</string>
     <string name="device_connect_device_type_android_phone">Android phone</string>
     <string name="device_connect_device_type_desktop">Desktop</string>
     <string name="device_connect_device_type_android_auto">Android Auto</string>

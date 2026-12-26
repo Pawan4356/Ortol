@@ -12,6 +12,7 @@ import com.music.ortol.shared.db.entities.toSongItem
 import com.music.ortol.shared.db.upsertHistorySongs
 import com.music.ortol.shared.db.withDatabaseTransaction
 import com.music.ortol.shared.model.SongItem
+import com.music.ortol.shared.state.SongLikeState
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -35,6 +36,22 @@ internal suspend fun MusicDatabase.localSyncPlaylists(deviceId: String): Pair<Li
             )
         }
     return playlists to songs.values.toList()
+}
+
+/**
+ * This device's liked songs for the manifest, most recently liked first. Likes live in [SongLikeState] (the
+ * database's liked column is only a legacy copy), the same list the Liked screen shows.
+ */
+internal fun localLikedSongs(): List<SongItem> {
+    val songs = SongLikeState.likedSongs.value.associateBy { it.id }
+    val recency = SongLikeState.likedSongRecency.value
+    return (recency.mapNotNull(songs::get) + songs.values).distinctBy { it.id }
+}
+
+/** This device's copy of a playlist sync keeps outside the manifest (a "Liked on …" list), to compare with a peer's. */
+internal suspend fun MusicDatabase.localPlaylistSnapshot(id: String): SyncPlaylist? {
+    val entity = dao().findPlaylistEntity(id)?.takeIf { it.id == id } ?: return null
+    return SyncPlaylist(id = entity.id, name = entity.name, trackIds = dao().playlistSongs(id).first().map { it.song.id }, updatedAt = 0L)
 }
 
 /**

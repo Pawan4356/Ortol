@@ -545,6 +545,11 @@ Windows protection). Music is kept as ordinary audio files.
      then asks the peer to sync back. Both end up with the union.
    - Songs match by video ID. Deleting something adds it to a private "don't re-sync" list instead of deleting
      it on the other device.
+   - Liked songs travel as a list of IDs when **Sync liked songs** is on. The other device shows them as a separate
+     "Liked on <device>" playlist (id `LP_SYNCLIKED_…`, never sent back) and only changes its own Liked list when
+     you like a song or use "Add all to my Liked".
+   - **Sync all downloads** off: only songs in synced playlists are copied. Only playlists made in Ortol sync;
+     saved YouTube playlists stay on each device.
 
 ```mermaid
 sequenceDiagram

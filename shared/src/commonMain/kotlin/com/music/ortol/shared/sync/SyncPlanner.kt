@@ -40,11 +40,13 @@ data class SyncPlan(
  * - A playlist both have takes the copy edited most recently. Equal times with different contents fall
  *   back to the higher deviceId's copy, so both devices settle on the same one.
  * - Songs in an adopted playlist that are missing here are pulled too, when the peer has them.
+ * - With [pullAllTracks] off, only songs in the peer's synced playlists are pulled, not its whole download list.
  */
 fun planSync(
     local: LibraryManifest,
     remote: LibraryManifest,
     doNotResync: DoNotResync = DoNotResync.EMPTY,
+    pullAllTracks: Boolean = true,
     syncPlaylist: (SyncPlaylist) -> Boolean = { true },
 ): SyncPlan {
     require(local.deviceId != remote.deviceId) { "Cannot sync a device with itself" }
@@ -54,20 +56,26 @@ fun planSync(
 
     val created = mutableListOf<SyncPlaylist>()
     val replaced = mutableListOf<SyncPlaylist>()
+    val kept = mutableListOf<SyncPlaylist>()
     for (theirs in remote.playlists.distinctBy { it.id }) {
         if (!syncPlaylist(theirs)) continue
         val ours = localPlaylists[theirs.id]
         when {
             ours == null -> if (theirs.id !in doNotResync.playlistIds) created += theirs
-            ours.sameContentAs(theirs) -> Unit
+            ours.sameContentAs(theirs) -> kept += theirs
             remoteWins(ours, local.deviceId, theirs, remote.deviceId) -> replaced += theirs
+            else -> kept += ours
         }
     }
 
     val wanted = LinkedHashSet<String>()
     // Playlist songs first, so an adopted playlist fills in before the rest of the library.
     (created + replaced).forEach { playlist -> wanted += playlist.trackIds }
-    remote.tracks.sortedByDescending { it.addedAt }.forEach { wanted += it.videoId }
+    if (pullAllTracks) {
+        remote.tracks.sortedByDescending { it.addedAt }.forEach { wanted += it.videoId }
+    } else {
+        kept.forEach { playlist -> wanted += playlist.trackIds }
+    }
     val pull =
         wanted.mapNotNull { id ->
             remoteTracks[id]?.takeIf { id !in localTrackIds && id !in doNotResync.trackIds }
@@ -89,3 +97,27 @@ private fun remoteWins(
         theirs.updatedAt != ours.updatedAt -> theirs.updatedAt > ours.updatedAt
         else -> remoteDeviceId > localDeviceId
     }
+
+private const val SYNCED_LIKES_PREFIX = "LP_SYNCLIKED_"
+
+/** True for a "Liked on <device>" playlist made from another device's liked songs. */
+fun isSyncedLikesPlaylist(playlistId: String?): Boolean = playlistId?.startsWith(SYNCED_LIKES_PREFIX) == true
+
+/**
+ * The peer's liked songs as a playlist this device keeps apart from its own likes. Its id contains '_', so
+ * it is never sent back as an ordinary playlist. Null when the peer shares no likes.
+ */
+fun syncedLikesPlaylist(
+    remote: LibraryManifest,
+    name: String,
+): SyncPlaylist? {
+    if (remote.likedTrackIds.isEmpty()) return null
+    val safeId = remote.deviceId.filter { it.isLetterOrDigit() || it == '-' }.ifBlank { return null }
+    return SyncPlaylist(
+        id = SYNCED_LIKES_PREFIX + safeId,
+        name = name,
+        trackIds = remote.likedTrackIds.distinct(),
+        updatedAt = remote.updatedAt,
+        originDeviceId = remote.deviceId,
+    )
+}

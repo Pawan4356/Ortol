@@ -214,6 +214,10 @@ fun SongContextMenu(
     additionalActions: List<PlayerMenuAction> = emptyList(),
     onPlaybackAction: () -> Unit = {},
     queuePlaylistId: String? = null,
+    showLibraryAction: Boolean = true,
+    isQueueEntry: Boolean = false,
+    playNextOverride: (() -> Unit)? = null,
+    hidePlayNext: Boolean = false,
     onDismiss: () -> Unit,
 ) {
     var showDetails by remember(song.id) { mutableStateOf(false) }
@@ -271,7 +275,12 @@ fun SongContextMenu(
                 onDismiss()
             },
             onShare = { shareSong(song) },
-            onPlayNext = { sharedMenuQueueAdditions.enqueue(song, listOf(queueSong), playback) { playNext() } },
+            onPlayNext =
+                when {
+                    hidePlayNext -> null
+                    playNextOverride != null -> playNextOverride
+                    else -> ({ sharedMenuQueueAdditions.enqueue(song, listOf(queueSong), playback) { playNext() } })
+                },
             onAddToQueue = { sharedMenuQueueAdditions.enqueue(song, listOf(queueSong), playback) { addToQueue() } },
             pinMoves = HomeState.speedDialPinMoves(song.id),
             onTogglePin = {
@@ -295,6 +304,8 @@ fun SongContextMenu(
             removeLabel = removeLabel ?: stringResource(Res.string.remove_from_playlist),
             onShowDetails = { showDetails = true },
             onEdit = { showEditDialog = true },
+            showLibraryAction = showLibraryAction,
+            isQueueEntry = isQueueEntry,
             onGoToArtist = ArtistState::fetchArtistData,
             onGoToAlbum =
                 song.album?.id?.let { albumId ->
@@ -428,6 +439,7 @@ fun PlaylistContextMenu(
     downloadSongs: List<SongItem> = songs,
     pendingPlayState: PendingCollectionPlayState? = null,
     onPlaybackAction: () -> Unit = {},
+    showPlayback: Boolean = true,
 ) {
     val playlist = localizedBuiltinPlaylist(playlist)
     var showExportDialog by remember(playlist.id) { mutableStateOf(false) }
@@ -458,7 +470,10 @@ fun PlaylistContextMenu(
             } else {
                 downloadActionSongs.mapTo(mutableSetOf(), SongItem::id)
             }
-        val loadedDownloadState = playlistDownloadState(songIds, LibraryState.downloadStates)
+        // Unavailable songs can never download, so they must not keep a playlist from counting as downloaded.
+        val unavailableIds = downloadActionSongs.filter { it.isUnavailable }.mapTo(mutableSetOf(), SongItem::id)
+        val downloadableIds = songIds - unavailableIds
+        val loadedDownloadState = playlistDownloadState(downloadableIds, LibraryState.downloadStates)
         val downloadKey = "playlist:${playlist.id.removePrefix("VL")}"
         val downloadedKeys =
             if (isAuto) {
@@ -477,7 +492,8 @@ fun PlaylistContextMenu(
             if (isAuto) {
                 loadedDownloadState == DownloadState.DOWNLOADED || (songIds.isEmpty() && playlist.isDownloaded)
             } else {
-                downloadKey in downloadedKeys
+                // Songs can arrive one by one (single downloads, library sync) without the playlist being marked.
+                downloadKey in downloadedKeys || loadedDownloadState == DownloadState.DOWNLOADED
             }
         val downloadState =
             when {
@@ -486,7 +502,15 @@ fun PlaylistContextMenu(
                 else -> MediaDownloadState.NOT_DOWNLOADED
             }
         val downloadProgress =
-            playlistDownloadProgress(songIds, LibraryState.downloadStates, LibraryState.downloadProgress)
+            playlistDownloadProgress(downloadableIds, LibraryState.downloadStates, LibraryState.downloadProgress)
+        val downloadRemaining =
+            if (downloadState == MediaDownloadState.NOT_DOWNLOADED &&
+                downloadableIds.any { LibraryState.downloadStates[it] == DownloadState.DOWNLOADED }
+            ) {
+                downloadableIds.count { LibraryState.downloadStates[it] != DownloadState.DOWNLOADED }
+            } else {
+                0
+            }
         playlistMediaMenuModel(
             playlist = playlist,
             isFavorite = isFavorite,
@@ -496,26 +520,29 @@ fun PlaylistContextMenu(
             fallbackIcon = fallbackIcon,
             downloadState = downloadState,
             downloadProgress = downloadProgress,
-            onPlay = {
-                launchTrackedMenuPlayback(
-                    playlist,
-                    songs,
-                    playback,
-                    pendingPlayState = pendingPlayState,
-                    onPlaybackAction = onPlaybackAction,
-                    invoke = MediaMenuPlaybackActions::play,
-                )
-            },
-            onShuffle = {
-                launchTrackedMenuPlayback(
-                    playlist,
-                    songs,
-                    playback,
-                    pendingPlayState = pendingPlayState,
-                    onPlaybackAction = onPlaybackAction,
-                    invoke = MediaMenuPlaybackActions::shuffle,
-                )
-            },
+            downloadRemaining = downloadRemaining,
+            onPlay =
+                {
+                    launchTrackedMenuPlayback(
+                        playlist,
+                        songs,
+                        playback,
+                        pendingPlayState = pendingPlayState,
+                        onPlaybackAction = onPlaybackAction,
+                        invoke = MediaMenuPlaybackActions::play,
+                    )
+                }.takeIf { showPlayback },
+            onShuffle =
+                {
+                    launchTrackedMenuPlayback(
+                        playlist,
+                        songs,
+                        playback,
+                        pendingPlayState = pendingPlayState,
+                        onPlaybackAction = onPlaybackAction,
+                        invoke = MediaMenuPlaybackActions::shuffle,
+                    )
+                }.takeIf { showPlayback },
             onShare =
                 if (isLocal) {
                     null

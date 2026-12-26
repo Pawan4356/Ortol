@@ -333,6 +333,18 @@ private fun SettingsPageRegistryBuilder.librarySyncGroup(
                 onClick = onScanQr,
             )
         }
+        switch(
+            id = "librarySyncLiked",
+            title = stringResource(Res.string.library_sync_liked_title),
+            description = stringResource(Res.string.library_sync_liked_description),
+            checked = Settings.shared.syncLikedSongs,
+        ) { Settings.shared.syncLikedSongs = it }
+        switch(
+            id = "librarySyncAllDownloads",
+            title = stringResource(Res.string.library_sync_all_downloads_title),
+            description = stringResource(Res.string.library_sync_all_downloads_description),
+            checked = Settings.shared.syncAllDownloads,
+        ) { Settings.shared.syncAllDownloads = it }
         action(
             id = "librarySyncDeleted",
             title = stringResource(Res.string.library_sync_deleted_items, deleted.trackIds.size + deleted.playlistIds.size),

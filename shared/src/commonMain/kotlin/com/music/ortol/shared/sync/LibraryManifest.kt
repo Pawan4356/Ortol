@@ -11,7 +11,9 @@ import kotlinx.serialization.json.Json
 
 /**
  * What one device holds: its downloaded songs and its playlists. Devices exchange manifests and then
- * move only the files the other side is missing. Likes, history, stats and settings never sync.
+ * move only the files the other side is missing. Liked songs travel as a list of ids (when the user allows
+ * it) and arrive as a separate playlist; they never change the other device's own likes. History, stats and
+ * settings never sync.
  */
 @Serializable
 data class LibraryManifest(
@@ -23,6 +25,8 @@ data class LibraryManifest(
     val playlists: List<SyncPlaylist> = emptyList(),
     /** Metadata for playlist songs this device has not downloaded, so a copied playlist can still list them. */
     val extraSongs: List<SongItem> = emptyList(),
+    /** This device's liked songs, newest first. Empty when the user keeps likes out of sync. */
+    val likedTrackIds: List<String> = emptyList(),
 ) {
     companion object {
         const val VERSION = 1

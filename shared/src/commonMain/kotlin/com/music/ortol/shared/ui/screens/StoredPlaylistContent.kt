@@ -80,6 +80,9 @@ import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.navigation.navigationPopupSource
 import com.music.ortol.shared.ui.playback.LocalPlaybackController
 import com.music.ortol.shared.ui.playback.listState
+import com.music.ortol.shared.ui.selection.SelectionState
+import com.music.ortol.shared.ui.selection.SongSelectionShortcuts
+import com.music.ortol.shared.ui.selection.rememberSelectionClick
 import com.music.ortol.shared.ui.selection.rememberSelectionState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -149,6 +152,7 @@ fun StoredPlaylistContent(
     onDownload: (List<SongItem>) -> Unit,
     onAddToPlaylist: (List<SongItem>) -> Unit,
     trackContainer: @Composable (SongItem, Boolean, @Composable () -> Unit) -> Unit = { _, _, content -> content() },
+    selection: SelectionState = rememberSelectionState(id),
 ) {
     val isDownloadedCollection = id == "local:downloaded"
     val isCachedCollection = id == "local:cached"
@@ -201,7 +205,6 @@ fun StoredPlaylistContent(
     var playlistSort by remember(id) { mutableStateOf(defaultPlaylistSorting.sort) }
     var playlistSortDirection by remember(id) { mutableStateOf(defaultPlaylistSorting.direction) }
     val reorderMode = playlistSort.isReordering(Settings.shared.playlistEditLock, onReorderSongs != null, hasMoreSongs)
-    val selection = rememberSelectionState(id)
     val downloadFilter = downloadFilterDatabase?.let { rememberDownloadPlaylistFilter(it) }
     val downloadFilterState = downloadFilter?.state?.collectAsState()?.value
     LaunchedEffect(downloadFilterState) { selection.exit() }
@@ -287,6 +290,8 @@ fun StoredPlaylistContent(
     LaunchedEffect(songs) {
         selection.retain(songs.map { it.id })
     }
+    val selectionClick = rememberSelectionClick(selection, enabled = !reorderMode)
+    SongSelectionShortcuts.Register(selection, displayedSongs.map { it.id }, enabled = !reorderMode)
 
     val customCover = Settings.shared.collectionCovers[id.removePrefix("local:")]
     val scope = rememberCoroutineScope()
@@ -362,11 +367,7 @@ fun StoredPlaylistContent(
         onPlayAll = { playCollection() },
         onShuffle = { playCollection(shuffle = true) },
         onTrackClick = { song, _ ->
-            if (selection.active) {
-                selection.toggle(song.id)
-            } else {
-                playCollection(song)
-            }
+            selectionClick(song.id, displayedSongs.map { it.id }) { playCollection(song) }
         },
         onTrackMenuClick = { song, _ -> onTrackMenu(song) },
         searchQuery = query,

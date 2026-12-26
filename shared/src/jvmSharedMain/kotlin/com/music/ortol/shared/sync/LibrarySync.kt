@@ -9,9 +9,12 @@ import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.deviceconnect.DeviceConnectManager
 import com.music.ortol.shared.deviceconnect.DeviceCrypto
 import com.music.ortol.shared.deviceconnect.createDeviceConnectHttpClient
+import com.music.ortol.shared.generated.resources.Res
+import com.music.ortol.shared.generated.resources.library_sync_liked_on
 import com.music.ortol.shared.model.AlbumTiny
 import com.music.ortol.shared.model.ArtistTiny
 import com.music.ortol.shared.model.SongItem
+import com.music.ortol.shared.settings.Settings
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
@@ -37,6 +40,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getString
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -150,14 +154,18 @@ object LibrarySync {
             served = downloads.associateBy { it.song.id }
             val state = manager.state.value
             val (playlists, playlistSongs) = database.localSyncPlaylists(state.localDeviceId)
+            val likedSongs = if (Settings.shared.syncLikedSongs) localLikedSongs() else emptyList()
             val trackIds = tracks.mapTo(HashSet()) { it.videoId }
+            val extraSongs = LinkedHashMap<String, SongItem>()
+            (playlistSongs + likedSongs).forEach { song -> if (song.id !in trackIds) extraSongs.putIfAbsent(song.id, song) }
             LibraryManifest(
                 deviceId = state.localDeviceId,
                 deviceName = state.localDeviceName,
                 updatedAt = System.currentTimeMillis(),
                 tracks = tracks,
                 playlists = playlists,
-                extraSongs = playlistSongs.filter { it.id !in trackIds }.map { it.forSync() },
+                extraSongs = extraSongs.values.map { it.forSync() },
+                likedTrackIds = likedSongs.map { it.id },
             )
         }
 
@@ -187,7 +195,21 @@ object LibrarySync {
             val local = buildManifest()
             val remote = fetchManifest(endpoint)
             check(remote.deviceId == peerDeviceId) { "$peerName answered with another device's library" }
-            val plan = planSync(local, remote, SyncDeletions.state.value) { SyncPlaylistChoice.isIncluded(it.id) }
+            SyncDeletions.rememberPeerItems(remote.tracks.map { it.videoId } + remote.playlists.map { it.id })
+            // The peer's likes arrive as their own "Liked on …" playlist, never as this device's likes.
+            val likes =
+                if (Settings.shared.syncLikedSongs) {
+                    syncedLikesPlaylist(remote, getString(Res.string.library_sync_liked_on, remote.deviceName.ifBlank { peerName }))
+                } else {
+                    null
+                }
+            val remoteWithLikes = if (likes == null) remote else remote.copy(playlists = remote.playlists + likes)
+            val ourLikesCopy = likes?.let { checkNotNull(database).localPlaylistSnapshot(it.id) }
+            val localWithLikes = if (ourLikesCopy == null) local else local.copy(playlists = local.playlists + ourLikesCopy)
+            val plan =
+                planSync(localWithLikes, remoteWithLikes, SyncDeletions.state.value, pullAllTracks = Settings.shared.syncAllDownloads) {
+                    SyncPlaylistChoice.isIncluded(it.id)
+                }
             status.value = LibrarySyncStatus.Running(peerName, songsTotal = plan.tracksToPull.size, bytesTotal = plan.bytesToPull)
 
             val received = AtomicInteger()
@@ -228,6 +250,7 @@ object LibrarySync {
             (plan.playlistsToCreate + plan.playlistsToReplace).forEach { database.applySyncPlaylist(it, knownSongs) }
 
             if (askPeerToSyncBack) runCatching { requestSyncBack(endpoint) }
+            Settings.shared.librarySyncUsed = true
             status.value =
                 LibrarySyncStatus.Finished(
                     peerName,

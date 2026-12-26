@@ -1,8 +1,12 @@
 package com.music.ortol.android.ui.menu
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.music.ortol.android.playback.SongDownloadManager
+import com.music.ortol.shared.db.MusicDatabase
 import com.music.ortol.shared.generated.resources.Res
 import com.music.ortol.shared.generated.resources.stop_downloading
 import com.music.ortol.shared.model.PlaylistItem
@@ -52,6 +56,10 @@ fun PlaylistMenu(
             null
         }
     val pin = rememberSpeedDialToggle(playlist)
+    val database: MusicDatabase = koinInject()
+    val downloadRemaining by remember(playlist.id) {
+        database.dao().playlistDownloadRemaining(playlist.id.removePrefix("VL"))
+    }.collectAsState(initial = 0)
     val model =
         playlistMediaMenuModel(
             playlist = playlist,
@@ -62,6 +70,7 @@ fun PlaylistMenu(
             isPinned = pin.isPinned,
             showPinAction = showSpeedDialAction,
             downloadState = if (download.isDownloaded) MediaDownloadState.DOWNLOADED else MediaDownloadState.NOT_DOWNLOADED,
+            downloadRemaining = if (download.isDownloaded) 0 else downloadRemaining ?: 0,
             onPlay = onPlay,
             onShuffle = onShuffle,
             onShare = onShare.takeUnless { playlist.isLocal || playlist.id.startsWith("auto:") },

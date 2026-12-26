@@ -50,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -95,6 +96,7 @@ import com.music.ortol.shared.generated.resources.filter_downloaded
 import com.music.ortol.shared.generated.resources.filter_library
 import com.music.ortol.shared.generated.resources.library_albums_liked_empty
 import com.music.ortol.shared.generated.resources.library_load_failed
+import com.music.ortol.shared.generated.resources.library_sync_title
 import com.music.ortol.shared.generated.resources.liked
 import com.music.ortol.shared.generated.resources.playlist_direction_ascending
 import com.music.ortol.shared.generated.resources.playlist_direction_descending
@@ -136,6 +138,8 @@ import com.music.ortol.shared.settings.moveLibraryItems
 import com.music.ortol.shared.settings.orderLibraryItems
 import com.music.ortol.shared.state.SongLikeState
 import com.music.ortol.shared.state.SongMetadataState
+import com.music.ortol.shared.sync.SyncPlaylistChoice
+import com.music.ortol.shared.sync.isSyncedLikesPlaylist
 import com.music.ortol.shared.ui.components.AiBadge
 import com.music.ortol.shared.ui.components.ChipShelf
 import com.music.ortol.shared.ui.components.CollectionPreviews
@@ -158,6 +162,7 @@ import com.music.ortol.shared.ui.haptics.rememberOrtolHaptics
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.icons.SongStatusIcons
 import com.music.ortol.shared.ui.menu.ExpressiveSelectionMenu
+import com.music.ortol.shared.ui.menu.isLibrarySyncable
 import com.music.ortol.shared.ui.menu.trackPressPosition
 import com.music.ortol.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.music.ortol.shared.ui.navigation.LocalRootContentActive
@@ -1213,9 +1218,23 @@ private fun LibraryItem(
         }
     val isDownloaded = (item as? PlaylistItem)?.isDownloaded == true || (item as? AlbumItem)?.isDownloaded == true
     val artistId = (item as? ArtistItem)?.id
+    val syncExcluded by SyncPlaylistChoice.excluded.collectAsState()
+    val showsSyncBadge =
+        (item as? PlaylistItem)?.let { playlist ->
+            Settings.shared.librarySyncUsed &&
+                (isSyncedLikesPlaylist(playlist.id) || (playlist.isLibrarySyncable() && playlist.id !in syncExcluded))
+        } == true
     val subtitleBadge: (@Composable () -> Unit)? =
         if (item is SongItem && item.isAiLabeled()) {
             { AiBadge(Modifier.padding(end = 4.dp)) }
+        } else if (showsSyncBadge) {
+            {
+                Icon(
+                    OrtolIcons.Outlined.Sync,
+                    contentDescription = stringResource(Res.string.library_sync_title),
+                    modifier = Modifier.padding(end = 4.dp).size(14.dp),
+                )
+            }
         } else {
             null
         }

@@ -251,6 +251,18 @@ interface CacheDao {
     )
     fun isPlaylistDownloaded(id: String): Flow<Boolean>
 
+    /** Songs still to download in a partly downloaded playlist; 0 when none or all of it is downloaded. */
+    @Query(
+        """
+        SELECT CASE WHEN SUM(c.songId IS NOT NULL) > 0 THEN SUM(c.songId IS NULL AND NOT s.isUnavailable) ELSE 0 END
+        FROM playlist p JOIN playlist_song_map m ON m.playlistId = p.id
+        JOIN song s ON s.id = m.songId
+        LEFT JOIN cached_audio c ON c.songId = m.songId AND c.kind = 'DOWNLOAD' AND c.fileSize > 0
+        WHERE p.id = :id OR p.browseId = :id OR p.browseId = 'VL' || :id
+        """,
+    )
+    fun playlistDownloadRemaining(id: String): Flow<Int?>
+
     @Query(
         """
         SELECT EXISTS(

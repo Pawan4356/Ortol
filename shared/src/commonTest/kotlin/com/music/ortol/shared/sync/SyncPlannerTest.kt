@@ -112,4 +112,27 @@ class SyncPlannerTest {
     fun refusesToSyncWithItself() {
         assertFailsWith<IllegalArgumentException> { planSync(manifest("a"), manifest("a")) }
     }
+
+    @Test
+    fun withoutAllDownloadsOnlyPlaylistSongsArePulled() {
+        val local = manifest("a", playlists = listOf(SyncPlaylist("LPkept", "Kept", listOf("k1"), 5)))
+        val remote =
+            manifest(
+                "b",
+                listOf(track("loose"), track("k1"), track("n1")),
+                listOf(SyncPlaylist("LPkept", "Kept", listOf("k1"), 5), SyncPlaylist("LPnew", "New", listOf("n1"), 5)),
+            )
+        val plan = planSync(local, remote, pullAllTracks = false)
+        assertEquals(listOf("n1", "k1"), plan.tracksToPull.map { it.videoId })
+    }
+
+    @Test
+    fun peerLikesBecomeASeparatePlaylistThatIsNeverSentBack() {
+        val remote = manifest("peer-1").copy(likedTrackIds = listOf("x", "y", "x"), deviceName = "Pixel")
+        val likes = syncedLikesPlaylist(remote, "Liked on Pixel")!!
+        assertEquals(listOf("x", "y"), likes.trackIds)
+        assertTrue(isSyncedLikesPlaylist(likes.id))
+        assertTrue('_' in likes.id)
+        assertEquals(null, syncedLikesPlaylist(manifest("peer-1"), "Liked on Pixel"))
+    }
 }

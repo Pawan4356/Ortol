@@ -19,6 +19,18 @@ class SelectionState {
 
     fun isSelected(id: String): Boolean = id in selectedIds
 
+    /** Turns selection on with nothing selected yet, for a "Select songs" menu action. */
+    fun start() {
+        active = true
+    }
+
+    /** Turns selection on with every id in [ids] selected (Ctrl+A). */
+    fun selectAll(ids: List<String>) {
+        active = true
+        selectedIds = ids.toSet()
+        anchorId = ids.firstOrNull()
+    }
+
     fun begin(id: String) {
         active = true
         selectedIds = selectedIds + id

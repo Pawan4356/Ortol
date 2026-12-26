@@ -1,5 +1,8 @@
 package com.music.ortol.shared.ui.menu
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
@@ -17,6 +20,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -69,18 +78,58 @@ internal fun DesktopDropdownMenu(
             tonalElevation = tonalElevation,
             shadowElevation = MenuDefaults.ShadowElevation,
         ) {
-            Column(
-                modifier =
-                    modifier
-                        .blockInput(!expanded)
-                        .widthIn(min = 200.dp, max = 400.dp)
-                        .heightIn(max = maxHeight)
-                        .verticalScrollWithDrag(rememberScrollState())
-                        .padding(vertical = 8.dp),
-                content = content,
-            )
+            val scrollState = rememberScrollState()
+            Box {
+                Column(
+                    modifier =
+                        modifier
+                            .blockInput(!expanded)
+                            .widthIn(min = 200.dp, max = 400.dp)
+                            .heightIn(max = maxHeight)
+                            .verticalScrollWithDrag(scrollState)
+                            .padding(vertical = 8.dp),
+                    content = content,
+                )
+                // A menu taller than the window scrolls; show that there is more instead of looking cut off.
+                if (scrollState.maxValue > 0) MenuScrollHint(scrollState, Modifier.matchParentSize())
+            }
         }
     }
+}
+
+@Composable
+private fun BoxScope.MenuScrollHint(
+    scrollState: ScrollState,
+    modifier: Modifier,
+) {
+    val fadeColor = MenuDefaults.containerColor
+    val thumbColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+    Box(
+        modifier.drawBehind {
+            val fade = 28.dp.toPx()
+            if (scrollState.canScrollBackward) {
+                drawRect(Brush.verticalGradient(listOf(fadeColor, Color.Transparent), startY = 0f, endY = fade))
+            }
+            if (scrollState.canScrollForward) {
+                drawRect(
+                    Brush.verticalGradient(listOf(Color.Transparent, fadeColor), startY = size.height - fade, endY = size.height),
+                    topLeft = Offset(0f, size.height - fade),
+                    size = Size(size.width, fade),
+                )
+            }
+            val viewport = size.height
+            val content = viewport + scrollState.maxValue
+            val thumbHeight = (viewport * viewport / content).coerceAtLeast(24.dp.toPx()).coerceAtMost(viewport)
+            val thumbTop = (viewport - thumbHeight) * scrollState.value / scrollState.maxValue.coerceAtLeast(1)
+            val width = 4.dp.toPx()
+            drawRoundRect(
+                color = thumbColor,
+                topLeft = Offset(size.width - width - 3.dp.toPx(), thumbTop),
+                size = Size(width, thumbHeight),
+                cornerRadius = CornerRadius(width / 2),
+            )
+        },
+    )
 }
 
 internal class DesktopMenuAnchor {

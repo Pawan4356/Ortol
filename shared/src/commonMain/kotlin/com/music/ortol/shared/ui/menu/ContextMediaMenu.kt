@@ -14,6 +14,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -537,13 +540,20 @@ private fun MediaContextMenuHeader(
                     MediaMenuExplicitBadge()
                     Spacer(Modifier.width(6.dp))
                 }
+                val titleHover = remember { MutableInteractionSource() }
+                val titleHovered by titleHover.collectIsHoveredAsState()
                 Text(
                     title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).playbackMarquee(),
+                    // Starts at the beginning with an ellipsis; scrolls only while hovered, so it never opens mid-scroll.
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .hoverable(titleHover)
+                            .then(if (titleHovered) Modifier.playbackMarquee(initialDelayMillis = 300) else Modifier),
                 )
             }
             subtitle?.takeIf(String::isNotBlank)?.let {
@@ -558,10 +568,7 @@ private fun MediaContextMenuHeader(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier =
-                            Modifier.weight(1f, fill = false).then(
-                                if (subtitleLinks == null) Modifier.playbackMarquee() else Modifier,
-                            ),
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                 }
             }

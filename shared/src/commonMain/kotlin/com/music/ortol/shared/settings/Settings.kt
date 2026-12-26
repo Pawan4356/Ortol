@@ -725,6 +725,18 @@ class Settings(
     /** JSON list of playlist ids kept out of library sync; see [com.music.ortol.shared.sync.SyncPlaylistChoice]. */
     var syncExcludedPlaylists by preference("")
 
+    /** Library sync shares liked songs: this device sends its likes and shows other devices' likes as playlists. */
+    var syncLikedSongs by preference(true)
+
+    /** Library sync copies every downloaded song; off copies only songs that are in synced playlists. */
+    var syncAllDownloads by preference(true)
+
+    /** Set after the first finished library sync, so synced playlists get a sync badge only once sync is in use. */
+    var librarySyncUsed by preference(false)
+
+    /** JSON: song and playlist ids that paired devices had at the last sync; see [com.music.ortol.shared.sync.SyncDeletions]. */
+    var syncPeerKnownIds by preference("")
+
     /** JSON list of videoIds whose downloaded files went missing; see MissingDownloads. */
     var missingDownloads by preference("")
     var deviceConnectDeviceId by preference("")

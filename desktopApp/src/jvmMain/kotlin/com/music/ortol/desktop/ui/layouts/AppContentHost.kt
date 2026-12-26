@@ -53,6 +53,7 @@ import com.music.ortol.desktop.ui.screens.StatsScreen
 import com.music.ortol.shared.db.isHistoryPlaylistId
 import com.music.ortol.shared.deviceconnect.DeviceConnectPairingHost
 import com.music.ortol.shared.generated.resources.Res
+import com.music.ortol.shared.generated.resources.library_sync_removed_here_only
 import com.music.ortol.shared.generated.resources.linux_audio_legacy_fallback
 import com.music.ortol.shared.playback.ffmpeg.LinuxAudioOutput
 import com.music.ortol.shared.ui.components.CollectionHeaderNavigation
@@ -90,6 +91,11 @@ fun AppContentHost(
     LaunchedEffect(usingLegacyAudio) {
         if (usingLegacyAudio && LinuxAudioOutput.claimFallbackNotice()) {
             AppState.snackbarHostState.showSnackbar(getString(Res.string.linux_audio_legacy_fallback))
+        }
+    }
+    LaunchedEffect(Unit) {
+        com.music.ortol.shared.sync.SyncDeletions.removedHere.collect {
+            AppState.snackbarHostState.showSnackbar(getString(Res.string.library_sync_removed_here_only))
         }
     }
     HiddenHomeItemsSnackbar(AppState.snackbarHostState)
