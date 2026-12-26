@@ -1,3 +1,18 @@
+---v1.0.1
+# Ortol 1.0.1
+A bug-fix release for device pairing, magic shuffle and the desktop app.
+
+## Fixes
+- Device Connect pairs on Linux computers without `secret-tool`, instead of failing with "Account identity unavailable"
+- Magic shuffle spreads its recommendations through the queue instead of stacking them next
+- The desktop window and taskbar show the Ortol icon instead of the old music note
+
+## Changes
+- Device Connect opens straight from the profile menu, replacing the one-item Integrations page
+- Backspace goes back on desktop, like the back arrow
+- The version and licence lines are gone from the bottom of the profile menu
+- DESIGN.md now explains how the whole app works
+
 ---v1.0.0
 # Ortol 1.0.0
 The first Ortol release: an offline-first music player built from Metrolist, with no account and no tracking.
