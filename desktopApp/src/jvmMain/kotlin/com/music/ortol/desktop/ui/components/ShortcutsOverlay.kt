@@ -80,6 +80,7 @@ import com.music.ortol.shared.generated.resources.search_shortcuts
 import com.music.ortol.shared.generated.resources.shortcut_cycle_repeat
 import com.music.ortol.shared.generated.resources.shortcut_developer_log
 import com.music.ortol.shared.generated.resources.shortcut_dismiss_dialogs
+import com.music.ortol.shared.generated.resources.shortcut_go_back
 import com.music.ortol.shared.generated.resources.shortcut_jump_percent
 import com.music.ortol.shared.generated.resources.shortcut_mute_unmute
 import com.music.ortol.shared.generated.resources.shortcut_next_track
@@ -453,6 +454,7 @@ private fun shortcutCategories(
                     ShortcutItem(stringResource(Res.string.shortcut_open_settings), listOf(listOf(modKey, ","))),
                     ShortcutItem(stringResource(Res.string.shortcut_toggle_shortcuts), listOf(listOf(modKey, "`"))),
                     ShortcutItem(stringResource(Res.string.shortcut_developer_log), listOf(listOf(modKey, shiftKey, "L"))),
+                    ShortcutItem(stringResource(Res.string.shortcut_go_back), listOf(listOf("Backspace"))),
                     ShortcutItem(stringResource(Res.string.shortcut_dismiss_dialogs), listOf(listOf("Esc"))),
                     ShortcutItem(stringResource(Res.string.shortcut_reload_app), listOf(listOf("F5"))),
                 ),

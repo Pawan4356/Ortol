@@ -608,6 +608,11 @@ internal fun handleShortcut(
     }
 
     return when {
+        // Like the page's back arrow; skipped while typing because unmodified keys are suppressed in text fields.
+        !shift && keyCodeMatches(keyCode, Key.Backspace, AwtKeyEvent.VK_BACK_SPACE) -> {
+            DesktopNavigation.goBack()
+        }
+
         !ctrl && !meta && !shift && keyCodeMatches(keyCode, Key.D, AwtKeyEvent.VK_D) -> {
             UiState.toggleDeviceConnectPanel()
             true
