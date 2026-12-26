@@ -38,10 +38,12 @@ fun SharedIntegrationsScreen(
         SharedSettingsHost(
             platform = host.platform,
             onClose = host.onClose,
-            title = stringResource(Res.string.integrations),
+            title = stringResource(Res.string.device_connect_title),
             bottomContentPadding = host.bottomContentPadding,
-            initialPage = host.initialPage,
+            // Device Connect is the only page here, so open it directly and close instead of showing a one-item list.
+            initialPage = host.initialPage ?: SettingsPageId.DEVICE_CONNECT.takeIf { host.deviceConnect != null },
             singlePane = true,
+            closeFromInitialPage = true,
         )
 
     SharedSettingsRegistryScreen(

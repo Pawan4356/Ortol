@@ -206,7 +206,14 @@ internal fun SharedSettingsRegistryScreen(
         }
     }
 
+    // At the initial page of a screen that closes from it, back leaves the screen; the platform handles that gesture.
+    val atClosingRoot = host.closeFromInitialPage && host.initialPage != null && pageStack.size <= 1
+
     fun closePage() {
+        if (atClosingRoot) {
+            host.onClose()
+            return
+        }
         highlightedItemId = null
         pageStack = pageStack.dropLast(1)
     }
@@ -345,7 +352,7 @@ internal fun SharedSettingsRegistryScreen(
             PredictiveNavigationContent(
                 targetState = selectedPageId,
                 previousState = previousPageId,
-                backEnabled = canNavigateBackFromSettings(pageStack, expanded = false),
+                backEnabled = canNavigateBackFromSettings(pageStack, expanded = false) && !atClosingRoot,
                 onBack = ::closePage,
                 modifier = Modifier.fillMaxSize(),
             ) { pageId ->

@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -27,15 +26,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -44,11 +40,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import com.music.ortol.shared.BuildConfig
 import com.music.ortol.shared.generated.resources.Res
-import com.music.ortol.shared.generated.resources.account_menu_license
-import com.music.ortol.shared.generated.resources.account_menu_title
-import com.music.ortol.shared.generated.resources.integrations
+import com.music.ortol.shared.generated.resources.device_connect_title
 import com.music.ortol.shared.generated.resources.menu_history
 import com.music.ortol.shared.generated.resources.offline_mode
 import com.music.ortol.shared.generated.resources.settings
@@ -56,7 +49,6 @@ import com.music.ortol.shared.generated.resources.statistics
 import com.music.ortol.shared.settings.Settings
 import com.music.ortol.shared.ui.icons.OrtolIcons
 import com.music.ortol.shared.ui.settings.SettingsNavigationRow
-import com.music.ortol.shared.ui.utils.rememberCopyAppDiagnostics
 import com.music.ortol.shared.ui.utils.verticalScrollWithDrag
 import com.music.ortol.shared.youtube.playback.PlaybackNetworkStateStore
 import org.jetbrains.compose.resources.stringResource
@@ -174,7 +166,6 @@ internal fun AccountMenuContent(
     val colorScheme = MaterialTheme.colorScheme
     val showHistory = onNavigateToHistory != null
     val statisticsVisible = showStatistics && onNavigateToStatistics != null
-    val copyDiagnostics = rememberCopyAppDiagnostics(isSignedIn = false)
 
     Column(
         modifier = Modifier.verticalScrollWithDrag(rememberScrollState()).then(modifier),
@@ -232,8 +223,8 @@ internal fun AccountMenuContent(
         AccountMenuGroup(Modifier.expressiveEntrance(3)) {
             if (showIntegrations) {
                 SettingsNavigationRow(
-                    title = stringResource(Res.string.integrations),
-                    icon = OrtolIcons.Outlined.Api,
+                    title = stringResource(Res.string.device_connect_title),
+                    icon = OrtolIcons.Outlined.AccountTree,
                     iconSize = 28.dp,
                     iconTint = colorScheme.primary,
                     trailingContent = null,
@@ -261,26 +252,6 @@ internal fun AccountMenuContent(
         }
 
         afterMenuContent?.invoke(this, onDismiss)
-
-        Column(
-            modifier = Modifier.fillMaxWidth().expressiveEntrance(4).padding(top = 4.dp, bottom = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                stringResource(Res.string.account_menu_title, BuildConfig.APP_VERSION),
-                modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = copyDiagnostics).padding(12.dp),
-                style = MaterialTheme.typography.labelLarge,
-                color = colorScheme.primary,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                stringResource(Res.string.account_menu_license),
-                style = MaterialTheme.typography.bodySmall,
-                color = colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
     }
 }
 

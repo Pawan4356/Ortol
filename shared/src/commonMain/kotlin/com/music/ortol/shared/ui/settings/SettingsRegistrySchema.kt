@@ -109,6 +109,8 @@ data class SharedSettingsHost(
     val externalPages: Set<SettingsPageId> = emptySet(),
     val initialPage: SettingsPageId? = null,
     val singlePane: Boolean = false,
+    /** Going back from [initialPage] closes the screen instead of showing the page list. */
+    val closeFromInitialPage: Boolean = false,
     val supportsHyprlandMiniplayerPin: Boolean = false,
     val onPageChanged: (SettingsPageId?) -> Unit = {},
     val onOpenPage: (SettingsPageId) -> Unit = {},
